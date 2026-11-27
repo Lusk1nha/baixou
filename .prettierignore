@@ -1,0 +1,9 @@
+node_modules
+dist
+target
+coverage
+pnpm-lock.yaml
+Cargo.lock
+apps/desktop/src-tauri/gen
+apps/desktop/src-tauri/icons
+*.md

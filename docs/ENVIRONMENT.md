@@ -19,7 +19,7 @@ Goal: **clone, run one command, and it works**. Dev and production use the same 
 
 ```bash
 pnpm install
-pnpm doctor    # diagnoses the machine, prints the install command per OS
+pnpm run doctor  # diagnoses the machine, prints the install command per OS (`pnpm doctor` is pnpm's own)
 pnpm dev       # tauri dev
 pnpm dev:web   # UI only, in a browser, with the fake gateway (no Rust)
 pnpm check     # everything CI runs

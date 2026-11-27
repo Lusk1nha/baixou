@@ -1,0 +1,26 @@
+{
+  "name": "baixou",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@12.20.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "doctor": "node scripts/doctor.mjs",
+    "dev": "pnpm --filter @baixou/desktop tauri dev",
+    "dev:web": "pnpm --filter @baixou/desktop dev:web",
+    "build": "pnpm --filter @baixou/desktop tauri build",
+    "format": "prettier --write . && cargo fmt --all",
+    "format:check": "prettier --check . && cargo fmt --all --check",
+    "lint": "pnpm -r lint && cargo clippy --workspace --all-targets -- -D warnings",
+    "typecheck": "pnpm -r typecheck && cargo check --workspace --all-targets",
+    "test": "pnpm -r test && cargo test --workspace",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test"
+  },
+  "devDependencies": {
+    "prettier": "^3.8.0",
+    "prettier-plugin-tailwindcss": "^0.8.1"
+  }
+}

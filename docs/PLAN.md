@@ -10,7 +10,7 @@ users see, and it can be built and judged without waiting on the stores' behavio
 | Phase | Description                                  | State | Notes                                          |
 | ----- | -------------------------------------------- | ----- | ---------------------------------------------- |
 | -     | Design docs and GitHub repo                  | ✅    |                                                |
-| 1     | Foundation and UI shell                      | ❌    |                                                |
+| 1     | Foundation and UI shell                      | ⚠️    | pnpm + Cargo workspace, Tauri shell, shadcn `base-nova` on Base UI, `theme.css` (indigo, D14), sidebar + Lista/Alertas/Configurações, theme switch; `pnpm check` green; checked in the browser (light, dark, narrow) and the desktop window opens on Linux. Gap: Windows not tried; CI not yet run on GitHub |
 | 2     | UI on fake data (the polished product)       | ❌    |                                                |
 | S     | Spikes S1–S5 (SOURCES.md), run beside 1–2    | ❌    | Decide what is feasible for Phase 3            |
 | 3     | Real engine: domain, SQLite, store source    | ❌    |                                                |

@@ -66,3 +66,9 @@ Google Flights' own tracking covers the gap meanwhile. **Revisit when:** product
 ## D13 — Sharing by sending the installer
 
 No store, no public release, no auto-update. **Revisit when:** more than a handful of people use it.
+
+## D14 — Identity: indigo accent, shadcn `base-nova`, Inter
+
+Indigo as the brand colour keeps green and red free to mean "price down" and "price up", so a drop is always the loudest
+thing on screen. `base-nova` is the shadcn preset `leadpulse` also uses; Inter Variable with tabular figures for prices. Values
+live in the BRAND block of `theme.css`. **Revisit when:** the polished watchlist (Phase 2) looks off in either theme.

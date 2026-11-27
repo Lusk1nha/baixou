@@ -1,0 +1,22 @@
+[package]
+name = "baixou"
+version.workspace = true
+description = "Personal price tracker"
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+# `_lib` keeps the library name distinct from the bin name (Windows, rust-lang/cargo#8519).
+name = "baixou_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { workspace = true }
+
+[dependencies]
+tauri = { workspace = true }
+
+[lints]
+workspace = true
