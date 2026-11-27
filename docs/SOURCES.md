@@ -8,12 +8,40 @@ without notice, so the design assumes every source can break and says what happe
 ```rust
 trait PriceSource {
     fn supports(&self, kind: &WatchKind) -> bool;
-    async fn fetch(&self, kind: &WatchKind) -> Result<Observation, SourceError>;
+    async fn fetch(&self, kind: &WatchKind) -> CheckOutcome;
 }
 ```
 
-`SourceError` is typed: `Blocked`, `Timeout`, `PriceNotFound`, `Unavailable` (out of stock is a valid observation,
-not an error), `Unauthorized`, `Network`.
+A source never returns an error for an expected situation: it returns a `CheckOutcome` (discriminated result, the
+`leadpulse` gateway pattern). Sources are chosen by `SourceRegistry` and wrapped by the `RateLimited`, `CircuitBreaker` and
+`Fallback` decorators (ARCHITECTURE.md).
+
+## Check outcomes and item health
+
+Every check is stored with its outcome (DATA.md, `check`). How each one is detected and what the user sees:
+
+| Outcome          | Detected by                                                        | Shown as                              | Counts as failure |
+| ---------------- | ------------------------------------------------------------------ | ------------------------------------- | ----------------- |
+| `Read`           | JSON-LD, embedded state or API gave a valid price                   | Updated, "seen 2 h ago"               | no                |
+| `OutOfStock`     | The page or API says unavailable                                    | Out of stock, "we'll tell you when it's back" | no        |
+| `Blocked`        | 403/429, a challenge or CAPTCHA page signature                      | Blocked                               | yes               |
+| `PriceNotFound`  | Page loaded (200) but no price could be extracted                   | Price not found                       | yes               |
+| `Gone`           | 404/410, or redirected to a home or a different product (SKU/title mismatch) | Link no longer valid        | yes               |
+| `Network`        | Timeout or connection error **while the connectivity probe passes** | Store unreachable                     | yes               |
+| `Suspicious`     | The sanity policy rejected a read (jump of more than ~40%)          | Nothing yet; re-checked soon          | no                |
+
+If the connectivity probe fails, the run stops and nothing is recorded as a failure: the UI shows "No connection" instead.
+
+Derived item health (ARCHITECTURE.md, `ItemHealth`):
+
+- **Healthy:** last good read within 2 intervals.
+- **Stale:** no good read for more than 2 intervals. The price is shown greyed with "last seen …". Never shown as current.
+- **Needs attention:** 3 consecutive failures → item `Broken`, one notification, tray badge, filter "Needs attention".
+- **Store blocked:** the host's circuit breaker is open (several `Blocked` across items). One banner for the store with
+  **Try with browser** (one rung up the ladder) and **Pause store 24 h**.
+
+Rules: alerts only fire from a `Read`. A stale or failed item never triggers a goal. For debugging extractors, the last page that
+returned `PriceNotFound` per host is kept on disk (one file per host, overwritten, never sent anywhere).
 
 ## Stores (`source-store`)
 
@@ -57,7 +85,7 @@ Prefer the official API over scraping. The public endpoints have required an OAu
 app is free. **To verify in spike S4:** which endpoints work with an app token, and the per-user setup (each person
 creates their own app, or the author's app is shared, which has terms-of-use implications for sharing).
 
-## Flights (`source-flights`, Phase 7)
+## Flights (`source-flights`, Phase 6)
 
 Candidates, best first. All need a spike before any is chosen.
 
@@ -90,4 +118,6 @@ Design points:
 | S4  | Mercado Livre API: which endpoints and what auth work, and what each user must set up?         | A working call and the setup steps written down                        |
 | S5  | Does the tray icon + autostart work on the author's desktop environment and on Windows?        | Checked by hand on both                                                |
 
-Record each result in this file (replace the question with the finding) and update `PLAN.md`.
+Record each result in [spikes.md](spikes.md) and update `PLAN.md`. A local **fake store** (`scripts/fake-store`) serves
+pages with JSON-LD and scripted behaviour (price changes, 403, CAPTCHA page, missing price, redirect) so the pipeline and every
+health state can be tested without touching real stores.

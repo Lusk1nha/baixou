@@ -1,67 +1,109 @@
 # Frontend
 
-React + Vite + TypeScript (strict), inside the Tauri webview. Same stack and conventions as `ouvidinho` so the author
-can carry patterns across: Tailwind 4, CSS-variable tokens with `data-theme`, TanStack Query, zod at the IPC boundary,
-zustand for UI-only state. Calm and dense, made for glancing at a list of prices.
+React + Vite + TypeScript (strict), inside the Tauri webview. The stack follows `ouvidinho`; the folder layout and the
+quality bar follow `leadpulse` (feature-first, one place for colours, every state designed). Screens and routes are in
+[SCREENS.md](SCREENS.md); colours are in [THEME.md](THEME.md).
+
+## Design direction
+
+The goal is an app that feels like a modern consumer product, not an admin panel. Easy first, pretty second, never at the
+cost of the first.
+
+- **One obvious action:** a big "paste a link" field at the top of the watchlist. Paste, Enter, a preview card appears
+  (image, name, store, the price we just read), a suggested goal is pre-filled, one click to confirm. No wizard.
+- **The list is the product.** Each row is a card: image, name, store chip, current price large, change since the last
+  check (green down / red up), a sparkline, the goal or a "lowest in 30 days" badge. Drops are the loudest thing on screen.
+- **Calm by default, loud on a drop.**
+- **Fast feedback:** optimistic add, skeleton loaders, instant filter, `Ctrl K` palette (add, search, jump, theme).
+- **Every state designed:** empty, loading, healthy, stale, blocked, price not found, out of stock, paused, offline.
+  The health states and their wording are defined in [SOURCES.md](SOURCES.md#check-outcomes-and-item-health).
+- **Charts that read at a glance:** a clean line, the goal as a dashed line, the lowest point marked, a 7d/30d/90d/all
+  switch, hover values. Periods where the app did not see the price are drawn as gaps (dashed or grey), never interpolated.
+- **Looks:** light and dark following the OS, one accent colour, generous spacing, rounded cards, tabular figures for
+  prices, short purposeful motion that respects reduced motion.
+- **Words:** short, human pt-BR ("Caiu R$ 120", "Menor preço dos últimos 30 dias"), never error codes.
+- **Fake data is a design tool:** the fake gateway can force every state so each one can be polished.
+
+### Quality bar (a requirement, not polish)
+
+Every screen: hierarchy that makes the next action obvious; loading, empty and error states; light and dark; works from a
+narrow window to a wide one; keyboard reachable with visible focus; text that helps. Every list has loading, empty and error.
+A screen is not done until it was looked at in both themes with the fake gateway forcing each state.
 
 ## Stack
 
-| Need           | Choice                                                                                 |
-| -------------- | -------------------------------------------------------------------------------------- |
-| Base           | React, Vite, TypeScript strict                                                         |
-| Styling        | Tailwind 4, tokens as CSS variables                                                    |
-| Components     | shadcn on Base UI, copied from `ouvidinho/packages/ui` (no cross-repo dependency)      |
-| Server state   | TanStack Query                                                                         |
-| IPC contract   | `tauri-specta` generated `bindings.ts` + zod validation at the boundary                |
-| UI state       | zustand (theme, selection, filters) and nothing that belongs to the backend            |
-| Routing        | TanStack Router, typed search params                                                   |
-| Charts         | one small chart lib (decided in Phase 5); price history is a line chart per item       |
-| Tests          | vitest + Testing Library                                                               |
+| Need            | Choice                                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Base            | React 19, Vite, TypeScript strict, **React Compiler** (no manual `useMemo`/`useCallback`/`memo` without a measurement) |
+| Styling         | Tailwind 4, CSS-first (`@theme inline`), tokens in one file ([THEME.md](THEME.md))                                  |
+| Components      | **shadcn CLI on Base UI** (`-b base`), generated into `src/components/ui`, used as generated                        |
+| Server state    | TanStack Query                                                                                                      |
+| IPC contract    | `tauri-specta` generated `bindings.ts` + zod validation at the boundary                                             |
+| UI state        | zustand (theme, filters, selection) and nothing that belongs to the backend                                         |
+| Routing         | TanStack Router                                                                                                     |
+| Charts          | Recharts through shadcn's `chart`; list sparklines are plain SVG                                                    |
+| Palette         | shadcn `command` (Ctrl K)                                                                                           |
+| Icons / toasts  | `lucide-react` / `sonner` (switch to Base UI's `Toast` if the CSP is ever tightened)                                |
+| Motion          | `motion`, with `MotionConfig reducedMotion="user"`                                                                  |
+| Font            | Inter Variable, tabular figures for prices                                                                          |
+| Dates / money   | `Intl` (`pt-BR`), no library                                                                                        |
+| Tests           | vitest + Testing Library                                                                                            |
 
-UI language: pt-BR, strings in one catalog (`shared/strings.ts`), structure ready for more.
+Setup (Phase 1): `pnpm dlx shadcn@latest init -t vite -b base -p <preset> -y --no-monorepo`, then `shadcn add button input
+badge card dialog dropdown-menu tooltip tabs switch select skeleton sonner command chart toggle-group`. Check that `command` and
+`chart` have Base UI variants when adding; if not, adapt the Radix version or copy from `ouvidinho/packages/ui`.
 
-## Layers (per feature)
+UI language: pt-BR, texts only in `strings.ts`.
+
+## Layout (feature-first)
 
 ```
 src/
-├── app/                  # providers, event bridge, error boundaries
-├── features/
-│   ├── watchlist/        # list, add/edit item, per-item alert rules
-│   │   ├── domain/       #   zod schemas, types, pure functions (price delta, status labels)
-│   │   ├── application/  #   hooks: useItems, useAddItem, usePause (TanStack Query)
-│   │   ├── infrastructure/ # gateway: the only place that touches bindings.ts
-│   │   └── presentation/ #   components and pages
-│   ├── history/          # price chart + observations table for one item
-│   ├── alerts/           # triggered alerts feed
-│   └── settings/         # theme, intervals, Telegram, autostart, tray behaviour
-└── shared/               # formatters (BRL), error catalog, test utils
+├── app/                  # composition only: providers/, router/ (routes.ts), shell/ (AppShell, sidebar, boundaries)
+├── components/ui/        # shadcn output, used as generated
+├── features/<name>/      # watchlist, item, alerts, settings (+ flights later)
+│   ├── pages/            #   thin screens, one per route, lazy-loaded
+│   ├── components/       #   components of this feature
+│   ├── hooks/            #   orchestration: mutation + toast + navigation
+│   ├── queries/          #   TanStack Query hooks; the only place that calls the gateway
+│   ├── domain/           #   types and pure functions (price delta, status presenters); imports nothing
+│   ├── strings.ts        #   this feature's texts
+│   └── index.ts          #   public API of the feature
+├── stores/               # zustand, UI-only
+└── shared/               # gateway/ (interfaces + tauri + fake), states/ (loading, empty, error), components/, i18n/strings.ts, testing/
 ```
 
-Rules: `presentation → application → infrastructure`; `domain` imports nothing; components never import
-`invoke`/bindings; each feature exposes a public `index.ts`.
+Direction is one way: **`app → features → shared`**. `shared` knows neither `app` nor `features`; a feature talks to another only
+through its `index.ts`. `pages`, `components` and `hooks` never call the gateway or `bindings.ts`; only `queries/` and
+`shared/gateway/` do. Colours only through tokens, texts only through `strings.ts`.
+
+Technical names in English (`WatchRow`, `useAddItem`); product words in pt-BR only on screen.
 
 ## Gateway with a fake
 
-Each feature has a gateway interface with a `tauriGateway` and an in-memory `fakeGateway`, composed in
-`app/gateways.tsx`. The UI runs in a plain browser (`pnpm dev:web`) with fake prices, so UI work and tests need no Rust.
+`shared/gateway/` defines the interface; `tauriGateway` calls the generated bindings (validated with zod) and `fakeGateway` is in-memory
+with believable price histories and a switch to force any state. A provider chooses one, so the UI runs in a plain browser
+(`pnpm dev:web`) and tests need no Rust.
 
-## Screens
+## Patterns
 
-- **Watchlist** (home): rows with name, store/route, current price, change since the last check and over 7 days,
-  lowest price ever, status (active / paused / needs attention), and a sparkline. Add by pasting a link.
-- **Item**: full price chart, observation table, alert rules, "check now", and the last failures with a plain-language reason.
-- **Alerts**: what fired and when.
-- **Settings**: check intervals, tray/close behaviour, autostart, Telegram setup with a "send test message" button, export.
-- **Flights** (Phase 7): a form for origin, destination, date window and passengers; results show the cheapest day found.
+| Pattern               | Where                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------- |
+| Boundary + suspense   | `QueryBoundary`: screens read with `useSuspenseQuery` and render the happy path        |
+| Presenter per state   | `item-health-view.ts`, `alert-view.ts`: label, colour token and icon per state, no `if` chains in cards |
+| Compound components   | `WatchRow.*`, `PriceChart.*`                                                           |
+| Optimistic mutation   | add, pause, archive: snapshot, apply, roll back, reconcile                             |
+| Event bridge          | one subscription at the root patches the Query cache from backend events               |
 
 ## Live updates
 
-A single **EventBridge** subscribes to typed backend events (`PriceObserved`, `CheckFailed`, `AlertTriggered`) and patches the
-Query cache. No polling. Resync on window focus.
+A single bridge subscribes to typed backend events (`PriceObserved`, `CheckFinished`, `AlertTriggered`) and patches the Query
+cache. No polling. Resync on window focus.
 
 ## Native integration
 
-- **Tray and close:** closing hides the window; quitting is explicit. Behaviour is a setting.
-- **Notifications:** OS notification when an alert fires, with a button that opens the product page in the default browser
-  through a dedicated command that only accepts URLs already stored on a watch item.
+- **Tray and close:** closing hides the window; quitting is explicit. A badge counts items that need attention.
+- **Notifications:** OS notification when an alert fires, with an action that opens the product page in the default browser
+  through a dedicated command that only accepts URLs already stored on an item.
 - **Clipboard:** pasting a link into "add" is the primary flow.
+- **Images:** the backend caches each product image locally; the UI shows the cached file, with a category icon as fallback.

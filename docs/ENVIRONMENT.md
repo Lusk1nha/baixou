@@ -23,7 +23,11 @@ pnpm doctor    # diagnoses the machine, prints the install command per OS
 pnpm dev       # tauri dev
 pnpm dev:web   # UI only, in a browser, with the fake gateway (no Rust)
 pnpm check     # everything CI runs
+pnpm fake-store  # local store pages with scripted prices, blocks and failures (Phase 3)
 ```
+
+With `BAIXOU_FAKE_SOURCES=1` the desktop app uses fake sources and a fake notifier: the whole app runs with no network and no
+credentials, like the browser build with the fake gateway.
 
 `doctor` checks rustc/cargo, node/pnpm, Tauri system libs per OS (WebKitGTK on Linux, WebView2 on Windows) and the
 tray prerequisites (AppIndicator on GNOME).
@@ -56,5 +60,5 @@ Consequences that shape the design:
 
 ## CI (Phase 1)
 
-GitHub Actions on Linux and Windows: format, lint, typecheck, tests, `cargo deny`/`audit`, and an installer build per OS
-uploaded as a private artifact. The repository is private.
+GitHub Actions on Linux and Windows: format, lint, typecheck, tests, and an installer build per OS uploaded as a private
+artifact. No security gates for now (see SECURITY.md). The repository is private.

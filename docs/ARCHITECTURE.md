@@ -1,123 +1,234 @@
 # Architecture
 
-Baixou checks prices on a schedule, stores every observation locally and notifies the user when an alert rule fires.
-It is a desktop app that lives in the tray. The structure mirrors the author's `ouvidinho`: a Rust core split into
-bounded contexts and adapters, a thin Tauri shell, and a React frontend behind typed IPC.
+Baixou checks prices on a schedule, stores every check locally and notifies the user when a goal is met. It is a desktop
+app that lives in the tray: a **Rust core** (the "backend") inside the Tauri process, a React frontend behind typed IPC, and
+one SQLite file. No server.
+
+The shape comes from two sibling projects: the crate split and the Tauri shell from `ouvidinho`, and the backend patterns from
+`leadpulse` (layers per context, ports with fakes, discriminated results from gateways, strategy + registry, decorators,
+transactional outbox, read-side queries, never deleting). Each pattern below is here because it solves a concrete problem
+in this app; the table at the end says which.
 
 ## At a glance
 
 ```
-┌──────────────────────────── Desktop app (single process tree) ────────────────────────────┐
-│                                                                                            │
-│  WebView: React + Vite                      Rust (Tauri core)                              │
-│  ┌──────────────────────────┐   typed IPC   ┌────────────────────────────────────────────┐ │
-│  │ features/ (UI, hooks,    │◀────────────▶│ apps/desktop/src-tauri   (thin shell)      │ │
-│  │ zod, TanStack Query)     │  commands +   │   commands, DTOs, DI wiring, tray, autostart│ │
-│  └──────────────────────────┘  events       │                  │                         │ │
-│                                              │                  ▼                         │ │
-│                                              │ crates/watch (application + domain)        │ │
-│                                              │   use cases · ports · aggregate · events   │ │
-│                                              │        ▲            ▲            ▲         │ │
-│                                              │   adapters implement the ports             │ │
-│                                              │ source-store  source-flights  storage-sqlite│ │
-│                                              │ notify-telegram                            │ │
-│                                              └──────┬─────────────┬─────────────┬─────────┘ │
-└─────────────────────────────────────────────────────┼─────────────┼─────────────┼───────────┘
-                                                      ▼             ▼             ▼
-                                                 store pages    Google Flights   SQLite file
-                                                 / ML API       / flight API     (app data dir)
+┌──────────────────────────────── Desktop app (one process) ─────────────────────────────────┐
+│                                                                                             │
+│  WebView: React + Vite                       Rust core                                      │
+│  ┌──────────────────────────┐   typed IPC   ┌─────────────────────────────────────────────┐ │
+│  │ features/ (screens,      │◀─────────────▶│ apps/desktop/src-tauri   (thin shell)       │ │
+│  │ queries, TanStack Query) │  commands +   │   commands, DTOs, wiring, tray, autostart,  │ │
+│  └──────────────────────────┘  events       │   desktop notifier                          │ │
+│                                              │                  │                          │ │
+│                                              │                  ▼                          │ │
+│                                              │ crates/watch   domain + application         │ │
+│                                              │   WatchItem · rules · health · use cases    │ │
+│                                              │   ports: repositories, PriceSource,         │ │
+│                                              │          Notifier, Clock                    │ │
+│                                              │        ▲              ▲             ▲       │ │
+│                                              │ source-store   storage-sqlite  notify-telegram│
+│                                              │ (source-flights)  (repos + read queries)    │ │
+│                                              │                                             │ │
+│                                              │ background: scheduler task · notifier task  │ │
+│                                              └──────┬──────────────┬──────────────┬────────┘ │
+└─────────────────────────────────────────────────────┼──────────────┼──────────────┼──────────┘
+                                                      ▼              ▼              ▼
+                                               store pages /    SQLite file    api.telegram.org
+                                               ML API / flights (app data dir)
 ```
 
-Everything runs on the user's machine and uses the user's own residential IP, which is what keeps stores from
-blocking it. The only outbound traffic is price lookups and the optional Telegram message.
+Everything runs on the user's machine and uses the user's residential IP, which is what keeps most stores from blocking it.
 
 ## Principles
 
 1. **Boundaries before features.** The domain knows nothing about Tauri, SQLite, HTTP or any store.
-2. **A source is a plugin.** Stores and flight providers fail, change and get blocked; each lives behind the same port.
-3. **Right-sized.** `tokio` timers and channels inside the process; no broker, no extra service.
-4. **Explicit failures.** Every fallible path returns a typed `Result`. A failed check is data (stored, shown), not a crash.
-5. **Polite by default.** Per-host rate limit with jitter, long intervals, no parallel hammering of one store.
-6. **Light.** Idle in the tray costs almost nothing; no dependency a little code can replace.
-7. **English in code and docs.**
+2. **A source is a plugin.** Stores and flight providers fail, change and get blocked; each lives behind the same port and is
+   picked by a registry.
+3. **Expected outcomes are values, not errors.** "Blocked", "out of stock" and "price not found" are normal results of a check,
+   stored and shown. Only bugs and broken infrastructure are errors.
+4. **No alert lost, none sent twice.** An alert is written in the same transaction as the price that triggered it, then
+   delivered by a separate task that marks it sent (outbox).
+5. **Every external thing has a fake.** The whole app runs with no network: fake sources, a local fake store server, fake notifier.
+6. **Never delete history.** Items are archived or marked bought, never removed; their prices stay.
+7. **Polite by default.** Per-host gap + jitter, a circuit breaker per host, long intervals.
+8. **Transport-agnostic core.** Today the shell calls use cases over Tauri IPC; a headless daemon or an HTTP server could call the
+   same use cases later without touching `watch`.
+9. **Right-sized.** `tokio` tasks and channels in one process; no broker, no queue library.
+10. **English in code and docs, pt-BR on screen.**
 
 ## Repository layout
 
 ```
 baixou/
 ├── apps/desktop/                # Tauri shell + React/Vite frontend
-│   ├── src/                     #   frontend (see FRONTEND.md)
-│   └── src-tauri/               #   IPC commands, DTOs, wiring, tray, autostart, capabilities
+│   ├── src/                     #   frontend (FRONTEND.md)
+│   └── src-tauri/               #   commands, DTOs, composition root, tray, autostart, desktop notifier
 ├── crates/
-│   ├── kernel/                  # reusable base: ids, AppError, Money, Clock, events, cancellation
-│   ├── watch/                   # bounded context: domain + application (use cases, ports)
-│   ├── source-store/            # adapter: PriceSource for store pages (fetch ladder + JSON-LD, see SOURCES.md)
-│   ├── source-flights/          # adapter: PriceSource for flights (Phase 7)
-│   ├── storage-sqlite/          # adapter: repositories, migrations (see DATA.md)
-│   └── notify-telegram/         # adapter: Notifier over the Telegram Bot API
-├── scripts/                     # doctor and dev helpers
+│   ├── kernel/                  # ids (uuidv7), AppError, Money, Clock, EventPublisher, cancellation
+│   ├── watch/                   # bounded context: domain + application (below)
+│   ├── source-store/            # PriceSource adapters for stores: registry, JSON-LD, Mercado Livre API, fetch ladder
+│   ├── source-flights/          # PriceSource adapters for flights (Phase 6)
+│   ├── storage-sqlite/          # repositories, read-side queries, migrations (DATA.md)
+│   └── notify-telegram/         # Notifier over the Telegram Bot API
+├── scripts/                     # doctor, fake-store (local server with scripted store pages)
 └── docs/
 ```
 
-Dependencies point inward: `shell → adapters → application → domain → kernel`. Heavy or fragile dependencies
-(HTTP impersonation, HTML parsing, SQLite) live in adapter crates and never reach the domain.
+Dependencies point inward: `shell → adapters → application → domain → kernel`. Heavy or fragile dependencies (HTTP
+impersonation, HTML parsing, SQLite) live in adapter crates and never reach `watch`.
 
-## Domain (`watch` context)
+## Inside the `watch` crate
 
-- **`WatchItem`** (aggregate root): what to watch plus how to alert. Kind is a sum type:
-  `Product { url, store }` or `Flight { origin, destination, depart_window, return_window?, passengers }`.
-  Holds its `AlertRule`s, check interval, and a status (`Active`, `Paused`, `Broken`). `Broken` means several
-  consecutive checks failed, so the UI says "needs attention" instead of silently showing stale data.
-- **`PriceObservation`**: `{ item_id, price: Money, availability, observed_at, source }`. Append-only.
-  For flights with a date window the observation also carries the cheapest `departure_date` found.
-- **`AlertRule`**: `BelowTarget(Money)`, `DropPercent { pct, window_days }` (vs the window average),
-  `NewLow` (lowest price ever recorded). An alert fires on the *transition* into the condition and not on every
-  check, otherwise the user gets the same message every few hours.
-- **`Money`**: integer minor units + ISO currency (BRL by default).
-- **Domain events**: `CheckStarted`, `PriceObserved`, `CheckFailed`, `AlertTriggered`, `ItemBroken`.
+```
+crates/watch/src/
+├── domain/
+│   ├── item.rs          # WatchItem aggregate: state machine, record_outcome(), events
+│   ├── observation.rs   # PriceObservation, Money-only
+│   ├── outcome.rs       # CheckOutcome (the discriminated result of a check)
+│   ├── health.rs        # ItemHealth derived from recent checks (healthy, stale, blocked, …)
+│   ├── rules/           # one file per AlertRule policy + the price sanity policy
+│   ├── events.rs        # PriceObserved, CheckFinished, AlertTriggered, ItemBroken, …
+│   └── ports.rs         # repository, PriceSource, Notifier, Clock traits
+├── application/
+│   ├── usecases/        # one struct per use case, one `execute`
+│   ├── uow.rs           # UnitOfWork trait: a transaction exposing the repositories
+│   └── sources.rs       # SourceRegistry + decorators (RateLimited, Fallback, CircuitBreaker)
+├── testing/             # builders (WatchItemBuilder, …) and in-memory fakes, behind the `testing` feature
+└── lib.rs               # facade: use cases, DTOs and ports only; domain internals stay `pub(crate)`
+```
+
+The shell and adapters only use what `lib.rs` exports. A second context (for example `flights` if it grows apart from `watch`)
+would talk to `watch` through that facade or through events, never through its `domain` module.
+
+## Domain
+
+- **`WatchItem`** (aggregate root). Kind is a sum type: `Product { url, store }` or
+  `Flight { origin, destination, depart_window, return_window?, passengers }`. It holds its rules, interval, `next_check_at`,
+  consecutive-failure counter and a **state machine**:
+
+  ```
+  Active ⇄ Paused
+  Active → Broken (N consecutive failures) → Active (next good read)
+  Active | Paused | Broken → Archived      (kept, hidden)
+  Active | Paused | Broken → Bought { price_paid, at }
+  ```
+
+  Invalid transitions are domain errors. `record_outcome(outcome, now)` is the only way a check changes an item: it updates the
+  counters, the status, the next check time (interval or backoff) and raises events.
+
+- **`CheckOutcome`** (what a source returns, see [SOURCES.md](SOURCES.md#check-outcomes-and-item-health)):
+  `Read { price, availability, detail }`, `OutOfStock`, `Blocked { signal }`, `PriceNotFound`, `Gone`, `Network`.
+  The use case adds `Suspicious` when the sanity policy rejects a read.
+- **`ItemHealth`** is derived, not stored: from the last good read and the recent outcomes (healthy, stale, blocked, price not
+  found, gone, out of stock, paused). The UI shows it through one presenter.
+- **`AlertRule`** policies, one struct each, implementing `fn evaluate(&self, history: &PriceWindow, current: &Observation) -> bool`:
+  `BelowTarget(Money)`, `DropPercent { pct, window_days }`, `NewLow`, `BackInStock`; every rule has an optional
+  `min_change` to ignore noise. A rule fires on the **transition** into its condition (`armed` flag), not on every check.
+  A new rule is one new struct.
+- **Price sanity policy:** a read that moves more than ~40% from the last good price is `Suspicious`: no alert, quick re-check;
+  two matching reads confirm it.
+- **`Money`**: integer minor units + ISO currency. Never floats.
 
 ## Application
 
-Use cases (`VerbNoun`, one `execute`): `AddWatchItem`, `UpdateWatchItem`, `RemoveWatchItem`, `PauseItem`,
-`CheckItem` (one check: fetch → store → evaluate rules → notify), `RunDueChecks` (what the scheduler calls),
-`GetPriceHistory`, `ListItems`, `GetSettings`, `UpdateSettings`, `TestNotification`.
+Use cases (`VerbNoun`, one `execute`): `AddItem` (runs a first check before saving), `PreviewLink`, `UpdateItem`, `PauseItem`,
+`ResumeItem`, `ArchiveItem`, `MarkBought`, `CheckItem`, `RunDueChecks`, `DeliverAlerts`, `GetSettings`, `UpdateSettings`,
+`TestNotification`. Screens read through queries (below), not use cases.
 
-Ports (traits): `PriceSource`, `WatchRepository`, `ObservationRepository`, `Notifier`, `SettingsStore`,
-`EventPublisher`, `Clock`. Each has an in-memory fake for tests. `PriceSource::supports(&WatchKind) -> bool` lets the
-composition root route an item to the right adapter.
+**`CheckItem`, step by step:**
 
-## Scheduling
+1. Load the item; pick the source from the registry.
+2. Fetch **outside** any transaction (network can take seconds; the database is never locked while waiting).
+3. Apply the sanity policy.
+4. In **one transaction**: insert the check row; insert the observation if there was a read; `item.record_outcome()`;
+   evaluate rules; insert one `alert` row per rule that fired (`delivered_at` empty); save the item.
+5. After commit: publish events to the UI and wake the notifier task.
+
+**Unit of Work.** A `UnitOfWork` trait opens a SQLite transaction and exposes the repositories; dropping it without `commit()`
+rolls back. Use cases only touch the database through it. One repository per aggregate root, no `find_all`.
+
+**Outbox for alerts.** `DeliverAlerts` (run by the notifier task) reads undelivered alerts, sends them through every enabled
+`Notifier` (desktop, Telegram), and records delivery per channel. Retries with backoff; a crash or a closed laptop only delays
+delivery. Delivery is idempotent by alert id.
+
+## Sources: registry and decorators
+
+- **`SourceRegistry`** (strategy + registry): chooses the adapter by item kind and host (Mercado Livre API for ML links, generic
+  JSON-LD for other stores, a flight provider for flights). Adding a store adapter never changes a use case.
+- **Anti-corruption:** a store's HTML, JSON-LD or API payload never leaves the adapter; it is translated to a `CheckOutcome`.
+- **Decorators** around any `PriceSource`, so adapters stay small:
+  - `RateLimited`: minimum gap + jitter per host, one request at a time per host.
+  - `CircuitBreaker`: after several `Blocked` outcomes from one host across items, the host cools down (no requests for a while)
+    and the UI shows one store-level banner instead of N item errors.
+  - `Fallback`: an ordered list of sources (for flights: Google Flights, then Travelpayouts); the next is tried on
+    `Blocked`/`PriceNotFound`, and the observation records which one answered.
+
+## Read side (light CQRS)
+
+Commands go through aggregates and repositories. **Screens never hydrate aggregates:** `storage-sqlite/src/queries/` has one query
+per screen returning the DTO the screen needs (`watchlist`, `item_detail`, `alerts_feed`, `store_health`). The watchlist query
+returns current price, change, sparkline points and health for all items in one SQL round trip.
+
+## Background execution
 
 ```
-tick (every minute) ─▶ RunDueChecks ─▶ items where next_check_at <= now
-                            │              ordered by next_check_at, grouped by host
-                            ▼
-                    per-host limiter (min gap + jitter) ─▶ CheckItem ─▶ PriceSource
+scheduler task (tick every minute)
+  └─▶ RunDueChecks: items with next_check_at <= now, ordered, grouped by host
+        └─▶ CheckItem per item, through RateLimited + CircuitBreaker
+              └─▶ tx: check + observation + item + alerts ─▶ commit ─▶ events ─▶ UI
+                                                                     └─▶ wake notifier task ─▶ DeliverAlerts
 ```
 
-- A single `tokio` task owns the loop. Concurrency across *different* hosts is allowed (small, default 3);
-  requests to the *same* host are serialised with a minimum gap plus random jitter.
-- Each item has its own interval (default 6 h for products, 12 h for flights) and `next_check_at` is persisted.
-- **Catch-up:** on app start and on wake from suspend, items past due are checked right away. The persisted
-  `next_check_at` is what makes a closed laptop lid harmless: nothing is lost except the time the machine was off.
-- Failures back off exponentially per item (`next_check_at` moves out); after N consecutive failures the item is `Broken`.
-- The tray keeps the process alive. Closing the window hides it; "Quit" in the tray menu stops the scheduler.
-  On GNOME/Wayland the tray needs the AppIndicator extension, so the fallback is a minimised window.
+- Concurrency across different hosts is small (default 3); the same host is serial.
+- **State lives in the database** (`next_check_at`, pending alerts), so a restart or a suspend loses nothing. On start and on wake,
+  overdue items are checked right away (catch-up).
+- **Connectivity probe:** before marking failures, one cheap request checks the connection. If the machine is offline, the run
+  stops, nothing is counted as a failure, and the UI shows the offline banner.
+- Closing the window hides it; the tray keeps the process alive. Quit stops both tasks gracefully (finish the current check, then exit).
+- On GNOME/Wayland the tray needs the AppIndicator extension; the fallback is a minimised window.
 
 ## Error model
 
-`kernel::AppError { code, message, details? }` with stable string codes (`source.blocked`, `source.price_not_found`,
-`source.timeout`, `notify.telegram_unauthorized`, …). Domain/application errors are enums (`thiserror`); the shell
-maps them to `AppError` once. The frontend maps codes to pt-BR messages. A failed check stores the **code**, never
-raw adapter text or page content.
+- `watch` returns typed errors (`thiserror` enums) with stable `snake_case` codes (`item.invalid_transition`,
+  `link.unsupported_scheme`, `notify.telegram_unauthorized`). The shell maps them once to `AppError { code, message, details? }`;
+  the frontend maps codes to pt-BR text.
+- Check outcomes are not errors (principle 3). Raw adapter text never reaches the database or the UI, only the code.
 
 ## Observability
 
-`tracing` with a span per check (`item_id`, `host`, `attempt`). Console in dev; rotating file in the data directory
-in production. Logs carry hosts, never full URLs with query strings, never tokens. No telemetry leaves the machine.
+- `tracing` with a span per check (`item_id`, `host`, `rung`, `outcome`, `duration_ms`). Console in dev; rotating file in the data
+  directory in production. No tokens, no query strings in logs. No telemetry.
+- **Diagnostics in Settings:** scheduler last tick and next run, pending alerts, database size, and per store: success rate over
+  7 days, current rung, circuit breaker state. This is how a person answers "is it working?" without logs.
+
+## Performance budgets
+
+| Path                        | Budget                   |
+| --------------------------- | ------------------------ |
+| App idle in the tray        | < 150 MB RAM, ~0% CPU    |
+| Cold start to watchlist     | < 1.5 s                  |
+| Watchlist query (200 items) | < 50 ms                  |
+| One store check (rungs 1–2) | < 5 s, hard timeout 20 s |
+
+Index, cache or denormalisation only after measuring.
+
+## Patterns in use
+
+| Pattern                   | Where                                               | Problem it solves                                        |
+| ------------------------- | --------------------------------------------------- | -------------------------------------------------------- |
+| Aggregate + state machine | `WatchItem`                                         | Status changes from one place; invalid moves are errors  |
+| Discriminated result      | `PriceSource::fetch → CheckOutcome`                 | Blocked or out of stock are data to show, not exceptions |
+| Strategy + registry       | `SourceRegistry`                                    | New store or flight provider without touching use cases  |
+| Decorator                 | `RateLimited`, `CircuitBreaker`, `Fallback`         | Politeness and fallback without bloating adapters        |
+| Anti-corruption layer     | inside each source adapter                          | Store payloads never leak into the domain                |
+| Policy                    | `AlertRule` structs, price sanity                   | New goal type = one struct; rules testable alone         |
+| Unit of Work + outbox     | `CheckItem` transaction + `alert.delivered_at`      | No alert lost on crash, none sent twice                  |
+| Read-side queries         | `storage-sqlite/src/queries`                        | Fast screens, aggregates stay about rules                |
+| Fakes for every port      | `watch/testing`, fake gateway, `scripts/fake-store` | Whole app runs and is tested without network             |
+| Builders                  | `WatchItemBuilder`, `PriceWindowBuilder`            | Short, readable tests                                    |
 
 ## Planned evolution (do not build now, do not block)
 
-1. More notifiers (email, ntfy) behind `Notifier`.
-2. A headless mode (`baixou-daemon`) reusing `watch`, for an always-on machine such as a home server.
-3. Import of wishlists (links pasted in bulk).
+1. `baixou-daemon`: the same use cases in a headless process for an always-on machine; the desktop app becomes a client.
+2. More notifiers (email, ntfy) behind `Notifier`.
+3. Bulk import of wishlists.

@@ -1,0 +1,68 @@
+# Decisions
+
+Each decision has the reason and the **trigger to revisit**. Without a trigger, it does not come back to the table.
+
+## D1 — Desktop app in the tray, no server
+
+Each person runs their own copy; checks use their residential IP, which is what keeps most stores from blocking us. No
+accounts, no hosting cost. **Revisit when:** someone wants alerts while their computer is off most of the day (then
+`baixou-daemon` on an always-on machine, same use cases).
+
+## D2 — Tauri 2 + Rust core + React
+
+Light in the tray, native notifications and autostart, and the author already runs this stack in `ouvidinho`.
+**Revisit when:** a store can only be read with a full browser engine on every check and the webview rung is not enough.
+
+## D3 — Backend patterns from `leadpulse`, sized for one process
+
+Layers per context, ports with fakes, discriminated results from sources, strategy + registry, decorators, Unit of Work with an
+outbox for alerts, read-side queries, never deleting. Left out: Postgres, a job queue, permissions, sessions, multi-tenant
+concerns. **Revisit when:** a pattern costs more code than the problem it solves here.
+
+## D4 — UI first, on fake data
+
+The polished UI is built and judged against a fake gateway before the real engine, while spikes find out what the stores allow.
+**Revisit when:** a spike shows the core idea is not feasible for the stores the users need.
+
+## D5 — shadcn CLI on Base UI, components used as generated
+
+Fastest path to good-looking components; `ouvidinho` confirmed the CLI supports Base UI (`-b base`). No separate `packages/ui`.
+**Revisit when:** a second app needs the same components.
+
+## D6 — Security intentionally light
+
+No login, no server, no shared data: the effort goes into the product. The cheap basics stay (SECURITY.md).
+**Revisit when:** the app is published or shared beyond a few people, or gains any network-exposed surface.
+
+## D7 — Prices from JSON-LD first, a fetch ladder per host
+
+One extractor for many stores, resistant to layout changes; heavier fetchers only for hosts that block. No proxies, no
+CAPTCHA solving. **Revisit when:** a store the users need cannot be read at any rung (then it is documented as unsupported).
+
+## D8 — Check outcomes are values, alerts go through an outbox
+
+Blocked or out of stock are normal and must be visible; an alert must survive a crash and never repeat. **Revisit:** no.
+
+## D9 — One SQLite file per install, nothing deleted by the user
+
+History is the product's memory (lowest price, savings). Archive instead of delete. **Revisit when:** the database passes a
+size that hurts startup (measure first).
+
+## D10 — Feature-first frontend from `leadpulse`, stack from `ouvidinho`
+
+`pages / components / hooks / queries / domain` per feature, React Compiler, texts in `strings.ts`, colours in one `theme.css`.
+TanStack Router instead of react-router: no auth guards here, and it is what `ouvidinho` uses. **Revisit:** no.
+
+## D11 — English names in code, pt-BR on screen
+
+Rust and its crates are English-first; `leadpulse` uses Portuguese domain names, but this is a small solo project where one
+language in the code is simpler. **Revisit when:** the domain vocabulary becomes ambiguous in English.
+
+## D12 — Flights after products
+
+Products are the main need and the most predictable sources; flights depend on an unofficial source or a small quota.
+Google Flights' own tracking covers the gap meanwhile. **Revisit when:** products are in daily use (Phase 5 done).
+
+## D13 — Sharing by sending the installer
+
+No store, no public release, no auto-update. **Revisit when:** more than a handful of people use it.

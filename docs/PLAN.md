@@ -2,77 +2,75 @@
 
 This file is the scope and the **state table**. Update the table whenever an item is completed.
 
+Order of work: **a polished UI on fake data first**, then the real engine behind the same interface. The UI is what the
+users see, and it can be built and judged without waiting on the stores' behaviour. The spikes run beside it.
+
 ## Current state
 
-| Phase | Description                      | State | Notes                                                |
-| ----- | -------------------------------- | ----- | ---------------------------------------------------- |
-| -     | Design docs and GitHub repo      | ✅    | This commit                                          |
-| 0     | Spikes S1–S5 (SOURCES.md)        | ❌    | Decide what is feasible before building the rest     |
-| 1     | Foundation                       | ❌    |                                                      |
-| 2     | Core and domain                  | ❌    |                                                      |
-| 3     | Store source + storage, one check end to end | ❌ |                                                  |
-| 4     | Scheduler, notifications, tray   | ❌    |                                                      |
-| 5     | UI                               | ❌    |                                                      |
-| 6     | Telegram and packaging for family | ❌   |                                                      |
-| 7     | Flights                          | ❌    |                                                      |
+| Phase | Description                                  | State | Notes                                          |
+| ----- | -------------------------------------------- | ----- | ---------------------------------------------- |
+| -     | Design docs and GitHub repo                  | ✅    |                                                |
+| 1     | Foundation and UI shell                      | ❌    |                                                |
+| 2     | UI on fake data (the polished product)       | ❌    |                                                |
+| S     | Spikes S1–S5 (SOURCES.md), run beside 1–2    | ❌    | Decide what is feasible for Phase 3            |
+| 3     | Real engine: domain, SQLite, store source    | ❌    |                                                |
+| 4     | Scheduler, notifications, tray, autostart    | ❌    |                                                |
+| 5     | Telegram and packaging for family            | ❌    |                                                |
+| 6     | Flights                                      | ❌    |                                                |
 
 Legend: ✅ done · ⚠️ partial (describe the gap in Notes) · ❌ not started.
 
-## First delivery scope (Phases 0–6)
+## First delivery scope (Phases 1–5)
 
-Watch products by link, check them on a schedule from the user's own machine, keep price history, alert on a target
-price, a percentage drop or a new low, notify by desktop notification and optionally Telegram, live in the tray, start
-with the OS, Linux and Windows, pt-BR UI. **Out:** flights (Phase 7), accounts, any server, auto-update, macOS,
-public distribution.
+Watch products by link, check them on a schedule from the user's own machine, keep price history, alert on a target price,
+a percentage drop or a new low, notify by desktop notification and optionally Telegram, live in the tray, start with the
+OS, Linux and Windows, pt-BR UI. **Out:** flights (Phase 6), accounts, any server, auto-update, macOS, public distribution.
 
-## Phase 0: Spikes
+## Phase 1: Foundation and UI shell
 
-Run the five spikes in [SOURCES.md](SOURCES.md) with the real stores and routes the author and the brother use.
-Throwaway code is fine; the output is the written finding. Spike S1 and S2 decide how much of the fetch ladder Phase 3 builds.
-**Done when:** the table in SOURCES.md has a result for every spike, and this plan is adjusted to match.
+- `pnpm` + Cargo workspace, `apps/desktop` Tauri scaffold, toolchain pinned (`rust-toolchain.toml`, `.nvmrc`).
+- Light quality baseline: Prettier + rustfmt, ESLint, strict tsconfig, `pnpm check`. No heavy gates.
+- Tailwind 4 with one `theme.css` ([THEME.md](THEME.md)), light + dark following the OS, shadcn CLI on Base UI, the
+  feature-first layout ([FRONTEND.md](FRONTEND.md)), app shell, `dev:web`. Accent colour and preset chosen and recorded in DECISIONS.md.
+- **Done when:** a clean clone runs `pnpm install && pnpm dev` and opens the empty, themed shell; `pnpm dev:web` shows it in a browser.
 
-## Phase 1: Foundation
+## Phase 2: UI on fake data
 
-- Monorepo: pnpm workspaces + Cargo workspace, `apps/desktop` Tauri scaffold, `rust-toolchain.toml`, `.nvmrc`.
-- Quality baseline from `ouvidinho`: Prettier + rustfmt, ESLint with layer boundaries, `[workspace.lints]` + clippy,
-  strict tsconfig, lefthook + commitlint, `pnpm check`, `pnpm doctor`.
-- Hardened baseline: strict CSP, capabilities snapshot test, `single-instance`, redacting log layer.
-- `tauri-specta` bindings generated and checked in CI; CI on Linux + Windows; private repo.
-- **Done when:** a clean clone runs `pnpm install && pnpm dev` and opens an empty shell on both OSes.
+The product's look and feel, complete, driven by the fake gateway (see FRONTEND.md, "Design direction").
 
-## Phase 2: Core and domain
+- Watchlist with sparklines, deltas and status; add-by-pasting-a-link flow; item page with the price chart and alert rules;
+  alerts feed; settings; empty, loading and error states; command palette; motion.
+- Fake gateway generates believable price histories and simulates a drop alert so every state can be seen.
+- **Done when:** the author can click through every screen in the browser and in the desktop window and it feels finished.
 
-- `kernel`: ids (uuidv7), `AppError`, `Money`, `Clock`, events.
-- `watch`: `WatchItem`, `AlertRule` evaluation (fire on transition), `PriceObservation`, use cases and ports with in-memory fakes.
-- **Tests:** rule evaluation across price sequences (drop, rise, flat, first observation), item status transitions, `RunDueChecks` ordering.
-- **Done when:** a test adds an item, feeds a scripted price sequence through a fake source and observes exactly the expected alerts, without Tauri.
+## Phase S: Spikes (parallel)
 
-## Phase 3: Store source and storage
+The five spikes in [SOURCES.md](SOURCES.md) with the real stores and routes the author and the brother use. Throwaway code
+is fine; the output is the written finding in [spikes.md](spikes.md). S1/S2 decide how much of the fetch ladder Phase 3 builds.
 
-- `storage-sqlite` with migrations from DATA.md; repositories behind the ports.
-- `source-store`: JSON-LD extractor, the fetch rungs chosen by the spikes, per-host limiter, URL validation.
-- A saved-HTML fixture per tested store so parser tests do not hit the network.
-- **Done when:** one real check of a real product page stores an observation (an `#[ignore]` end-to-end test, run by hand).
+## Phase 3: Real engine
+
+- `kernel` + `watch`: `WatchItem` state machine, `CheckOutcome`, `AlertRule` policies, price sanity, use cases, Unit of Work,
+  builders and in-memory fakes ([ARCHITECTURE.md](ARCHITECTURE.md)).
+- `storage-sqlite`: migrations from DATA.md, the item repository, the alerts outbox, read-side queries per screen.
+- `source-store`: `SourceRegistry`, JSON-LD extractor, the fetch rungs chosen by the spikes, `RateLimited` and `CircuitBreaker`.
+- `scripts/fake-store`: local pages with scripted prices, blocks, CAPTCHA, missing price and redirects.
+- `tauriGateway` implemented against the real commands; the fake gateway stays for tests and `dev:web`.
+- Tests where logic is easy to get wrong: alert rules over price sequences, JSON-LD parsing from saved HTML fixtures.
+- **Done when:** adding a real product link in the app shows its real price and starts its history.
 
 ## Phase 4: Scheduler, notifications, tray
 
-- Tick loop, per-host limiter, backoff, catch-up on start and wake, `Broken` after N failures.
-- Desktop notifications, tray icon, close-to-tray, autostart (tested on the author's desktop environment).
-- **Done when:** with two items and a fake clock, a day of checks produces the expected observations and one alert; by hand, the
-  app survives a suspend/resume and checks the overdue items on wake.
+- Tick loop, per-host gap + jitter, backoff, catch-up on start and wake, `Broken` after N failures.
+- Desktop notifications, tray icon, close-to-tray, autostart.
+- **Done when:** the app left in the tray records prices on its own and fires an alert; it checks overdue items after suspend/resume.
 
-## Phase 5: UI
+## Phase 5: Telegram and packaging
 
-- Watchlist, item page with chart, alerts feed, settings; fake gateway and `pnpm dev:web`; pt-BR catalog.
-- **Done when:** adding a link in the UI shows the first price within a check, and the chart updates live.
+- `notify-telegram` with a guided setup and a "send test message" button.
+- Installer per OS (CI artifact or local build); the brother installs it from the file and receives an alert.
 
-## Phase 6: Telegram and packaging
+## Phase 6: Flights
 
-- `notify-telegram`, the guided setup with a test button, token redaction test.
-- Installer per OS from CI as a private artifact; the sharing notes in ENVIRONMENT.md verified by installing on a second machine.
-- **Done when:** the brother installs it from the file and receives a price alert.
-
-## Phase 7: Flights
-
-- Pick the source from spike S3 and the fallback chain, `Flight` item kind, window search with a request cap, trend-based alerts, the flights screen.
-- **Done when:** a real route is watched for a few days and a drop alert is received.
+- Source chosen by spike S3 plus a fallback, `Flight` item kind, date-window search with a request cap, trend-based alerts, flights screen.
+- **Done when:** a real route is watched for a few days and a drop alert arrives.
