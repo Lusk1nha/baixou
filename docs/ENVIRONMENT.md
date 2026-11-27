@@ -1,0 +1,60 @@
+# Development environment, targets and sharing
+
+Goal: **clone, run one command, and it works**. Dev and production use the same paths.
+
+## Targets
+
+| OS                     | Dev        | Release                     |
+| ---------------------- | ---------- | --------------------------- |
+| Linux (Manjaro/Ubuntu) | ✅ primary | AppImage (+ deb if wanted)  |
+| Windows 10/11          | ✅         | MSI/NSIS                    |
+| macOS                  | ⏳ later   | dmg                         |
+
+## Pinned in the repository
+
+`rust-toolchain.toml`, `.nvmrc` + `packageManager`, `Cargo.lock` and `pnpm-lock.yaml` committed, a central
+`[workspace.dependencies]` catalog.
+
+## First run (arrives with Phase 1)
+
+```bash
+pnpm install
+pnpm doctor    # diagnoses the machine, prints the install command per OS
+pnpm dev       # tauri dev
+pnpm dev:web   # UI only, in a browser, with the fake gateway (no Rust)
+pnpm check     # everything CI runs
+```
+
+`doctor` checks rustc/cargo, node/pnpm, Tauri system libs per OS (WebKitGTK on Linux, WebView2 on Windows) and the
+tray prerequisites (AppIndicator on GNOME).
+
+## Where data lives
+
+Tauri's path API only (`app_data_dir`, `app_config_dir`), never a hard-coded `~/`. `BAIXOU_DATA_DIR` overrides it
+for dev and tests (git-ignored `.baixou-data/`).
+
+## Sharing with family
+
+The plan is to hand over **built files directly**, not to publish anywhere:
+
+1. Build the installer on each OS (CI builds both and keeps them as private workflow artifacts; or build locally).
+2. Send the file to the person (messaging app, shared drive).
+3. They install it, open the app, optionally paste a Telegram bot token and chat id in Settings.
+
+Consequences that shape the design:
+
+- **Each install is independent**: its own database, its own watchlist, its own Telegram setup. No accounts, no server.
+- **No auto-update** and no update check. A new version means sending a new file. Migrations are forward-only, and the
+  database is backed up before a schema change, so installing over an old version is safe.
+- **Unsigned builds**: Windows SmartScreen and some Linux setups will warn. Tell the recipient what to expect.
+- **Telegram setup must be gentle**: Settings explains the 3 steps (create a bot with @BotFather, send it a message, paste
+  the token) and has a "send test message" button. Desktop notifications work with zero setup, so Telegram is optional.
+- **Mercado Livre API app** (if S4 requires one): decide whether each person creates their own or the author's is shared;
+  see SOURCES.md.
+- If the repository ever becomes public or the app is distributed beyond family, revisit: code signing, licence file,
+  and the stores' terms of use.
+
+## CI (Phase 1)
+
+GitHub Actions on Linux and Windows: format, lint, typecheck, tests, `cargo deny`/`audit`, and an installer build per OS
+uploaded as a private artifact. The repository is private.

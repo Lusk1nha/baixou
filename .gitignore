@@ -1,0 +1,24 @@
+node_modules
+dist
+dist-ssr
+.turbo
+coverage
+*.log
+*.local
+.env
+.env.*
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Rust
+target
+
+# Tauri
+apps/desktop/src-tauri/gen/schemas
+
+# Local data (BAIXOU_DATA_DIR)
+.baixou-data
+*.tsbuildinfo
