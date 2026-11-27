@@ -38,7 +38,7 @@ A screen is not done until it was looked at in both themes with the fake gateway
 | Styling         | Tailwind 4, CSS-first (`@theme inline`), tokens in one file ([THEME.md](THEME.md))                                  |
 | Components      | **shadcn CLI on Base UI** (`-b base`), generated into `src/components/ui`, used as generated                        |
 | Server state    | TanStack Query                                                                                                      |
-| IPC contract    | `tauri-specta` generated `bindings.ts` + zod validation at the boundary                                             |
+| IPC contract    | `invoke` + zod schemas in `shared/gateway/tauri/` (D17), checked against DTOs from a real run                       |
 | UI state        | zustand (theme, filters, selection) and nothing that belongs to the backend                                         |
 | Routing         | TanStack Router                                                                                                     |
 | Charts          | Recharts through shadcn's `chart`; list sparklines are plain SVG                                                    |
@@ -81,13 +81,13 @@ Technical names in English (`WatchRow`, `useAddItem`); product words in pt-BR on
 
 ## Gateway with a fake
 
-`shared/gateway/` defines the interface; `tauriGateway` calls the generated bindings (validated with zod) and `fakeGateway` is in-memory
-with believable price histories and a switch to force any state. A provider chooses one, so the UI runs in a plain browser
+`shared/gateway/` defines the interface; `tauriGateway` calls the shell's commands with `invoke` and validates every reply with zod (`tauri-gateway.test.ts` runs it
+on DTOs captured from a real run); `fakeGateway` is in-memory with believable price histories and a switch to force any state. A provider chooses one, so the UI runs in a plain browser
 (`pnpm dev:web`) and tests need no Rust.
 
 As built in Phase 2:
 
-- `shared/gateway/types.ts` is the contract (DTOs and the `Gateway` interface); Phase 3's Tauri gateway returns these shapes.
+- `shared/gateway/types.ts` is the contract (DTOs and the `Gateway` interface); the Tauri gateway returns these shapes.
 - `shared/gateway/keys.ts` holds the TanStack Query keys, so a mutation in one feature refreshes what another shows. Each feature's
   `queries/` file owns its hooks (`useItems`, `useItem`, `useAlerts`, `useSettings`, …); hooks that orchestrate feedback (toasts)
   live in `hooks/` (`useItemActions`).
@@ -115,6 +115,7 @@ cache. No polling. Resync on window focus.
 
 - **Tray and close:** closing hides the window; quitting is explicit. A badge counts items that need attention.
 - **Notifications:** OS notification when an alert fires, with an action that opens the product page in the default browser
-  through a dedicated command that only accepts URLs already stored on an item.
+  through a dedicated command (`open_page`, via `shared/gateway/open-page.ts`) that only accepts URLs already stored on
+  an offer or just previewed.
 - **Clipboard:** pasting a link into "add" is the primary flow.
 - **Images:** the backend caches each product image locally; the UI shows the cached file, with a category icon as fallback.

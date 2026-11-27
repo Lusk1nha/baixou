@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["apps/desktop/src-tauri"]
+members = ["apps/desktop/src-tauri", "crates/*"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,6 +13,23 @@ authors = ["Lucas Pedro da Hora"]
 [workspace.dependencies]
 tauri = { version = "2", features = [] }
 tauri-build = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+uuid = { version = "1", features = ["v7"] }
+tokio = { version = "1", default-features = false }
+# Embedded database; `bundled` compiles SQLite in, so no system library on any OS.
+rusqlite = { version = "0.43", features = ["bundled"] }
+# The only HTTP client (S1/S2, docs/spikes.md): rung 1 is a plain client, rung 2 emulates Chrome's TLS/HTTP2
+# fingerprint. Release candidates: pinned exactly, wreq-util must match wreq.
+wreq = { version = "=6.0.0-rc.31", features = ["gzip", "brotli", "zstd", "deflate"] }
+wreq-util = "=3.0.0-rc.14"
+# Workspace crates.
+kernel = { path = "crates/kernel" }
+watch = { path = "crates/watch" }
+storage-sqlite = { path = "crates/storage-sqlite" }
+source-store = { path = "crates/source-store" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

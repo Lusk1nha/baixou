@@ -11,7 +11,7 @@ import { ProductImage } from '@/shared/components/ProductImage';
 import { healthView, toneClasses } from '@/shared/domain/item-health-view';
 import { formatMoney, formatRelative } from '@/shared/format/format';
 import { strings } from '@/shared/i18n/strings';
-import { openExternal } from '@/shared/native/open-external';
+import { openPage } from '@/shared/gateway/open-page';
 import { EmptyState } from '@/shared/states/EmptyState';
 import { ErrorState } from '@/shared/states/ErrorState';
 
@@ -117,7 +117,7 @@ export function ItemPage({ id }: { id: string }) {
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button variant="outline" onClick={() => openExternal(item.url)}>
+          <Button variant="outline" onClick={() => openPage(item.url)}>
             <ExternalLink />
             {strings.common.openPage}
           </Button>

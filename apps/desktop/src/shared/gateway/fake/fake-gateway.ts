@@ -1,6 +1,5 @@
 import type {
   Alert,
-  Category,
   Diagnostics,
   Gateway,
   LinkPreview,
@@ -9,6 +8,7 @@ import type {
   WatchItemDetail,
   WatchItemSummary,
 } from '../types';
+import { guessCategory, storeName } from '../stores';
 import { HOUR, iso, random, seedAlerts, seedItems, storePrice, summarise } from './seed';
 
 /** Forces a whole-app state so every screen can be designed and checked (docs/FRONTEND.md). */
@@ -35,25 +35,6 @@ export function saveScenario(scenario: Scenario) {
   } catch {
     // ignore: the scenario only lasts for this page load
   }
-}
-
-const stores: Record<string, { name: string; category: Category }> = {
-  'kabum.com.br': { name: 'Kabum', category: 'other' },
-  'amazon.com.br': { name: 'Amazon', category: 'other' },
-  'mercadolivre.com.br': { name: 'Mercado Livre', category: 'other' },
-  'magazineluiza.com.br': { name: 'Magazine Luiza', category: 'other' },
-  'casasbahia.com.br': { name: 'Casas Bahia', category: 'other' },
-};
-
-function guessCategory(name: string): Category {
-  const n = name.toLowerCase();
-  if (/playstation|xbox|switch|console/.test(n)) return 'console';
-  if (/iphone|galaxy|celular|smartphone|motorola|xiaomi/.test(n)) return 'phone';
-  if (/fone|headphone|airpods|buds/.test(n)) return 'headphones';
-  if (/notebook|macbook|laptop/.test(n)) return 'laptop';
-  if (/tv|televis/.test(n)) return 'tv';
-  if (/kindle/.test(n)) return 'reader';
-  return 'other';
 }
 
 function nameFromUrl(url: URL): string {
@@ -143,7 +124,7 @@ export function createFakeGateway(scenario: Scenario): Gateway {
         ok: true,
         url: url.toString(),
         name,
-        store: stores[host]?.name ?? host,
+        store: storeName(host),
         host,
         category: guessCategory(name),
         price,
@@ -159,7 +140,7 @@ export function createFakeGateway(scenario: Scenario): Gateway {
       const item = summarise({
         id: `item-${Date.now()}`,
         name: input.name,
-        store: stores[host]?.name ?? host,
+        store: storeName(host),
         host,
         url: input.url,
         category: guessCategory(input.name),

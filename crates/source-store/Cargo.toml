@@ -1,0 +1,20 @@
+[package]
+name = "source-store"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "PriceSource for store pages: fetch ladder rungs 1-2, block detection, JSON-LD and per-store extractors"
+
+[dependencies]
+kernel = { workspace = true }
+watch = { workspace = true }
+serde_json = { workspace = true }
+wreq = { workspace = true }
+wreq-util = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

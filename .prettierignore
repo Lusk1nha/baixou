@@ -7,3 +7,6 @@ Cargo.lock
 apps/desktop/src-tauri/gen
 apps/desktop/src-tauri/icons
 *.md
+
+# Real store pages saved by the spikes: kept byte for byte.
+crates/*/tests/fixtures

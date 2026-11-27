@@ -11,6 +11,7 @@
     "doctor": "node scripts/doctor.mjs",
     "dev": "pnpm --filter @baixou/desktop tauri dev",
     "dev:web": "pnpm --filter @baixou/desktop dev:web",
+    "fake-store": "node scripts/fake-store.mjs",
     "build": "pnpm --filter @baixou/desktop tauri build",
     "format": "prettier --write . && cargo fmt --all",
     "format:check": "prettier --check . && cargo fmt --all --check",

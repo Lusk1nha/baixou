@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { formatDateTime, formatRelative } from '@/shared/format/format';
 import type { WatchItemDetail } from '@/shared/gateway/types';
 import { strings } from '@/shared/i18n/strings';
-import { openExternal } from '@/shared/native/open-external';
+import { openPage } from '@/shared/gateway/open-page';
 
 import { checkTone, recentFailures, type CheckTone } from '../domain/item';
 import { itemStrings as s } from '../strings';
@@ -92,7 +92,7 @@ export function HealthPanel({ item, onCheckNow }: HealthPanelProps) {
                   <RefreshCw />
                   {strings.common.retry}
                 </Button>
-                <Button size="xs" variant="ghost" onClick={() => openExternal(item.url)}>
+                <Button size="xs" variant="ghost" onClick={() => openPage(item.url)}>
                   <ExternalLink />
                   {strings.common.openPage}
                 </Button>

@@ -1,0 +1,89 @@
+//! The real engine end to end: the same wiring as the app (file database, `Polite` + `StoreSource`), against the
+//! local fake store and one real store. Ignored by default; run by hand with `pnpm fake-store` up:
+//! `cargo test -p baixou --test engine -- --ignored --nocapture`. Prints the DTOs the frontend receives.
+
+use std::{sync::Arc, time::Duration};
+
+use kernel::{Clock, SystemClock};
+use source_store::StoreSource;
+use storage_sqlite::Database;
+use watch::{NewItem, Polite, Watch};
+
+#[tokio::test]
+#[ignore = "needs `pnpm fake-store` and the network"]
+async fn fake_store_and_a_real_store_end_to_end() {
+    let dir = std::env::temp_dir().join(format!("baixou-e2e-{}", kernel::new_id()));
+    let db = Arc::new(Database::open(&dir.join("baixou.sqlite")).unwrap_or_else(|e| panic!("{e}")));
+    let source = Polite::with_gap(
+        StoreSource::new().unwrap_or_else(|e| panic!("{e}")),
+        Duration::from_secs(1),
+        Duration::ZERO,
+    );
+    let clock = Arc::new(SystemClock);
+    let watch = Watch::new(db.clone(), Arc::new(source), clock.clone());
+    let ok = |r: watch::Result<String>| r.unwrap_or_else(|e| panic!("{e}"));
+
+    let fake = |path: &str| format!("http://127.0.0.1:4545{path}");
+    let new = |url: String, target| NewItem {
+        url,
+        name: "Console de teste".into(),
+        target_minor: target,
+        interval_minutes: 360,
+    };
+    let console = ok(watch
+        .add_item(new(fake("/p/console"), Some(450_000)), None)
+        .await);
+    for _ in 0..3 {
+        watch
+            .check_item(&console)
+            .await
+            .unwrap_or_else(|e| panic!("{e}"));
+    }
+    for path in [
+        "/sem-preco",
+        "/bloqueado",
+        "/captcha",
+        "/sumiu",
+        "/redireciona",
+        "/sem-estoque",
+    ] {
+        let p = watch
+            .preview_link(&fake(path))
+            .await
+            .unwrap_or_else(|e| panic!("{e}"));
+        println!(
+            "preview {path:<13} rung {} -> {:?}",
+            p.rung,
+            p.outcome.kind()
+        );
+    }
+    let kabum = "https://www.kabum.com.br/produto/989702/console-sony-playstation-5-ssd-825gb-controle-sem-fio-dualsense-2-jogos-digitais-edicao-digital";
+    let real = ok(watch.add_item(new(kabum.into(), None), None).await);
+
+    let now = clock.now_ms();
+    let json = |v: &dyn erased::Json| v.json();
+    println!("WATCHLIST {}", json(&db.watchlist(now).unwrap_or_default()));
+    println!(
+        "DETAIL {}",
+        json(&db.item_detail(&console, now).ok().flatten())
+    );
+    println!(
+        "DETAIL_REAL {}",
+        json(&db.item_detail(&real, now).ok().flatten())
+    );
+    println!("ALERTS {}", json(&db.alerts_feed().unwrap_or_default()));
+    println!("STORES {}", json(&db.stores(now).unwrap_or_default()));
+    println!("DIAGNOSTICS {}", json(&db.diagnostics().ok()));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+mod erased {
+    pub trait Json {
+        fn json(&self) -> String;
+    }
+    impl<T: serde::Serialize> Json for T {
+        fn json(&self) -> String {
+            serde_json::to_string(self).unwrap_or_default()
+        }
+    }
+}

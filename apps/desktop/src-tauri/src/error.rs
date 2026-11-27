@@ -1,0 +1,33 @@
+//! The one place errors become the IPC shape the frontend maps to pt-BR text.
+
+use serde::Serialize;
+use watch::WatchError;
+
+/// Error as seen across IPC. `message` is for logs; the UI shows text keyed by `code`.
+#[derive(Debug, Serialize)]
+pub struct AppError {
+    /// Stable code, e.g. `link.not_readable`.
+    pub code: &'static str,
+    /// Developer-facing description; never page content or tokens.
+    pub message: String,
+}
+
+impl From<WatchError> for AppError {
+    fn from(e: WatchError) -> Self {
+        Self {
+            code: e.code(),
+            message: e.to_string(),
+        }
+    }
+}
+
+impl AppError {
+    pub fn new(code: &'static str, message: impl Into<String>) -> Self {
+        Self {
+            code,
+            message: message.into(),
+        }
+    }
+}
+
+pub type CmdResult<T> = Result<T, AppError>;

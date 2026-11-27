@@ -1,0 +1,12 @@
+//! SQLite adapter for the watch context: migrations, the unit of work and the read-side queries (docs/DATA.md).
+
+mod database;
+mod queries;
+mod settings;
+mod uow;
+
+pub use database::Database;
+pub use queries::{
+    AlertView, CheckEntry, Diagnostics, ItemDetail, ItemSummary, PricePoint, StoreView,
+};
+pub use settings::Settings;

@@ -11,7 +11,7 @@ import { ProductImage } from '@/shared/components/ProductImage';
 import { formatMoney, parseMoney } from '@/shared/format/format';
 import type { LinkPreview, Money } from '@/shared/gateway/types';
 import { strings } from '@/shared/i18n/strings';
-import { openExternal } from '@/shared/native/open-external';
+import { openPage } from '@/shared/gateway/open-page';
 import { useUiStore } from '@/stores/ui';
 
 import { goalOptions } from '../domain/watchlist';
@@ -57,7 +57,7 @@ function PreviewFailed({
             {s.preview.tryAnother}
           </Button>
           {preview.reason !== 'invalid_link' ? (
-            <Button variant="ghost" size="sm" onClick={() => openExternal(preview.url)}>
+            <Button variant="ghost" size="sm" onClick={() => openPage(preview.url)}>
               <ExternalLink />
               {strings.common.openPage}
             </Button>

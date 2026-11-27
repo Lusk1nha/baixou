@@ -26,8 +26,12 @@ pnpm check     # everything CI runs
 pnpm fake-store  # local store pages with scripted prices, blocks and failures (Phase 3)
 ```
 
-With `BAIXOU_FAKE_SOURCES=1` the desktop app uses fake sources and a fake notifier: the whole app runs with no network and no
-credentials, like the browser build with the fake gateway.
+`pnpm fake-store` serves http://127.0.0.1:4545 with product pages whose prices change on each request, plus a blocked
+page, a bot page, a page without a price, one out of stock, a 404 and a redirect home. Paste those links into the desktop
+app to exercise the real engine with no store involved. `cargo test -p baixou --test engine -- --ignored --nocapture`
+runs the same wiring as the app against it (and one real store) and prints the DTOs the frontend receives;
+`cargo test -p source-store --test live -- --ignored --nocapture` reads the users' real stores once. Never loop them.
+For dev runs, `BAIXOU_DATA_DIR=.baixou-data pnpm dev` keeps the database out of the OS data folder.
 
 `doctor` checks rustc/cargo, node/pnpm, Tauri system libs per OS (WebKitGTK on Linux, WebView2 on Windows) and the
 tray prerequisites (AppIndicator on GNOME).

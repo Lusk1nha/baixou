@@ -67,4 +67,29 @@ export const strings = {
     resumed: 'Checagens retomadas',
     archived: 'Item arquivado. O histórico continua salvo.',
   },
+  errors: {
+    'item.not_found': 'Esse item não existe mais.',
+    'item.invalid_transition': 'Não dá para fazer isso com este item agora.',
+    'link.invalid': 'Isso não parece um link de produto.',
+    'link.not_readable':
+      'Não consegui ler o preço dessa página agora. Tente de novo em alguns minutos.',
+    'input.invalid': 'Confira os valores e tente de novo.',
+    'storage.failed':
+      'Não consegui salvar no seu computador. Tente de novo; se continuar, reinicie o Baixou.',
+    'notify.unavailable': 'As notificações chegam na próxima versão do Baixou.',
+    generic: 'Algo deu errado. Tente de novo.',
+  },
 } as const;
+
+type ErrorCode = Exclude<keyof typeof strings.errors, 'generic'>;
+
+/** pt-BR text for an error from the gateway (`AppError { code }` from the shell, or an `Error`). */
+export function errorText(error: unknown): string {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
+      ? error.code
+      : error instanceof Error
+        ? error.message
+        : '';
+  return code in strings.errors ? strings.errors[code as ErrorCode] : strings.errors.generic;
+}

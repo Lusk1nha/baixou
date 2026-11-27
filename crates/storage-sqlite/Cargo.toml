@@ -1,0 +1,21 @@
+[package]
+name = "storage-sqlite"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "SQLite adapter: migrations, the item repository (unit of work) and read-side queries"
+
+[dependencies]
+kernel = { workspace = true }
+watch = { workspace = true }
+rusqlite = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+watch = { workspace = true, features = ["testing"] }
+tokio = { workspace = true, features = ["macros", "rt", "time"] }
+
+[lints]
+workspace = true

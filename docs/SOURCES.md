@@ -77,7 +77,7 @@ Start at the cheapest rung and move up **per host**, only when the host blocks:
 
 | Rung | Fetcher                        | Cost             | Notes                                                         |
 | ---- | ------------------------------ | ---------------- | ------------------------------------------------------------- |
-| 1    | Plain HTTP client (`reqwest`)  | lowest           | Fine for stores without bot protection                        |
+| 1    | Plain HTTP client (`wreq`)     | lowest           | Fine for stores without bot protection (Kabum, Samsung)       |
 | 2    | Browser-impersonating client   | low              | Matches the Chrome TLS/HTTP2 fingerprint (candidate: `wreq`)  |
 | 3    | Hidden webview window          | medium           | Tauri's own webview loads the page: a real engine, real JS    |
 | 4    | Sidecar with a headless browser| high, last resort| Only if rung 3 is not enough; adds a bundled binary           |

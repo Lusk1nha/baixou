@@ -82,22 +82,19 @@ impersonation, HTML parsing, SQLite) live in adapter crates and never reach `wat
 ```
 crates/watch/src/
 ├── domain/
-│   ├── item.rs          # WatchItem aggregate: state machine, record_outcome(), best price, events
-│   ├── offer.rs         # Offer entity: one place the price is read, its own check schedule and states
-│   ├── identity.rs      # ProductIdentity: name, validated GTIN, brand, MPN, attributes
-│   ├── observation.rs   # PriceObservation, Money-only
-│   ├── outcome.rs       # CheckOutcome (the discriminated result of a check)
-│   ├── health.rs        # ItemHealth derived from recent checks (healthy, stale, blocked, …)
-│   ├── rules/           # one file per AlertRule policy + the price sanity policy
+│   ├── item.rs          # WatchItem aggregate + Offer entity: state machines, record_outcome(), sanity, best price
+│   ├── identity.rs      # ProductIdentity, GTIN validation
+│   ├── link.rs          # ProductLink: http(s) only, canonical URL (tracking params out, Amazon → /dp/<ASIN>)
+│   ├── outcome.rs       # CheckOutcome (the discriminated result of a check), Listing
+│   ├── health.rs        # health derived from recent checks (healthy, stale, blocked, …)
+│   ├── rules.rs         # AlertRule policies (one enum variant each) + PriceWindow
 │   ├── matching/        # same-product policy: identifiers, attribute vetoes, score (Phase 6)
-│   ├── events.rs        # PriceObserved, CheckFinished, AlertTriggered, ItemBroken, …
-│   └── ports.rs         # repository, PriceSource, Notifier, Clock traits
+│   └── ports.rs         # PriceSource, Store + UnitOfWork, HostProfile
 ├── application/
-│   ├── usecases/        # one struct per use case, one `execute`
-│   ├── uow.rs           # UnitOfWork trait: a transaction exposing the repositories
-│   └── sources.rs       # SourceRegistry + decorators (RateLimited, Fallback, CircuitBreaker)
-├── testing/             # builders (WatchItemBuilder, …) and in-memory fakes, behind the `testing` feature
-└── lib.rs               # facade: use cases, DTOs and ports only; domain internals stay `pub(crate)`
+│   ├── mod.rs           # the Watch facade: one method per use case; fetch ladder and circuit breaker
+│   └── polite.rs        # Polite: per-host gap + jitter decorator around any PriceSource
+├── testing.rs           # FakeSource (scripted outcomes per URL and rung), behind the `testing` feature
+└── lib.rs               # facade: use cases, ports and the domain types adapters need
 ```
 
 The shell and adapters only use what `lib.rs` exports. A second context (for example `flights` if it grows apart from `watch`)
@@ -128,7 +125,7 @@ would talk to `watch` through that facade or through events, never through its `
   broken; one store failing while another reads fine is a per-offer detail, not an item problem.
 
   Invalid transitions are domain errors. `record_outcome(offer_id, outcome, now)` is the only way a check changes an item: it
-  updates that offer's counters, status and next check time (interval or backoff), recomputes the best price and raises events.
+  updates that offer's counters, status and next check time (interval or backoff), recomputes the best price and returns what to persist (the check, the observation, the alerts that fired).
 
 - **Best price.** The item's current price is the lowest **fresh** read among its active offers (fresh = the offer is Healthy,
   see `ItemHealth`). A stale offer never sets the best price, so an old low price from a store we can no longer read cannot
@@ -150,7 +147,7 @@ would talk to `watch` through that facade or through events, never through its `
 
 ## Application
 
-Use cases (`VerbNoun`, one `execute`): `AddItem` (runs a first check before saving), `PreviewLink`, `UpdateItem`, `PauseItem`,
+Use cases are methods on the `Watch` facade (one method each; the names below are the use cases): `AddItem` (runs a first check before saving), `PreviewLink`, `UpdateItem`, `PauseItem`,
 `ResumeItem`, `ArchiveItem`, `MarkBought`, `AddOffer` (paste another store's link into an item), `DropOffer`, `CheckOffer`,
 `RunDueChecks`, `DeliverAlerts`, `GetSettings`, `UpdateSettings`, `TestNotification`. Discovery (Phase 6) adds `FindOffers`,
 `AcceptCandidate`, `RejectCandidate`. Screens read through queries (below), not use cases.
@@ -162,10 +159,12 @@ Use cases (`VerbNoun`, one `execute`): `AddItem` (runs a first check before savi
 3. Apply the sanity policy.
 4. In **one transaction**: insert the check row; insert the observation if there was a read; `item.record_outcome()`;
    evaluate rules on the new best price; insert one `alert` row per rule that fired (`delivered_at` empty); save the item.
-5. After commit: publish events to the UI and wake the notifier task.
+5. After commit (Phase 4): publish events to the UI and wake the notifier task.
 
-**Unit of Work.** A `UnitOfWork` trait opens a SQLite transaction and exposes the repositories; dropping it without `commit()`
-rolls back. Use cases only touch the database through it. One repository per aggregate root, no `find_all`.
+**Unit of Work.** `Store::begin()` opens a SQLite transaction (`BEGIN IMMEDIATE`) and returns a `UnitOfWork` exposing the
+item repository and what is written with it (checks, observations, alerts, host profiles); dropping it without `commit()`
+rolls back. Use cases only touch the database through it, and always close it before any network call. One repository per
+aggregate root, no `find_all`. Use-case tests run on an in-memory SQLite (`storage-sqlite/tests`) with `FakeSource`.
 
 **Outbox for alerts.** `DeliverAlerts` (run by the notifier task) reads undelivered alerts, sends them through every enabled
 `Notifier` (desktop, Telegram), and records delivery per channel. Retries with backoff; a crash or a closed laptop only delays
@@ -173,17 +172,22 @@ delivery. Delivery is idempotent by alert id.
 
 ## Sources: registry and decorators
 
-- **`SourceRegistry`** (strategy + registry): chooses the adapter by item kind and host (Mercado Livre API for ML links, generic
-  JSON-LD for other stores, a flight provider for flights). Adding a store adapter never changes a use case.
+- **`SourceRegistry`** (strategy + registry, **not built yet**): will choose the adapter by item kind and host (Mercado Livre
+  API for ML links, a flight provider for flights) when a second source exists. Today there is one, `source-store`, which
+  picks its extractor per host inside (Amazon buy box, JSON-LD for everyone else).
 - **Anti-corruption:** a store's HTML, JSON-LD or API payload never leaves the adapter; it is translated to a `CheckOutcome`.
 - **Discovery ports (Phase 6):** `ProductSearch` per store (`search(&Query) -> SearchOutcome`, a list of candidates or a
-  discriminated failure, like `CheckOutcome`) is picked by the same registry and wrapped by the same `RateLimited` and
-  `CircuitBreaker`, so searching never gets more aggressive than checking. `MatchJudge` is the optional AI port (D16) with a
+  discriminated failure, like `CheckOutcome`) is picked by the same registry and goes through the same `Polite` and circuit
+  breaker, so searching never gets more aggressive than checking. `MatchJudge` is the optional AI port (D16) with a
   deterministic fake. Matching itself is a pure domain policy in `watch` (`domain/matching/`), tested on saved candidates.
-- **Decorators** around any `PriceSource`, so adapters stay small:
-  - `RateLimited`: minimum gap + jitter per host, one request at a time per host.
-  - `CircuitBreaker`: after several `Blocked` outcomes from one host across items, the host cools down (no requests for a while)
-    and the UI shows one store-level banner instead of N item errors.
+- **Politeness and the ladder:**
+  - `Polite` (decorator): one request at a time per host, at least 8 s apart plus 0–4 s of jitter.
+  - **Fetch ladder:** the use case fetches at the host's learned rung (`host_profiles.rung`) and moves one rung up on
+    `Blocked`, remembering the rung that answered.
+  - **Circuit breaker:** 3 `Blocked` in a row from one host, across items, close it for 6 h (`host_profiles.cooldown_until`);
+    checks of that host are skipped, not counted as failures, and the UI shows one store-level banner instead of N item
+    errors. "Pause store" sets 24 h; "Try with browser" clears it and moves the host one rung up. Kept in the database so a
+    restart does not reopen a blocked store.
   - `Fallback`: an ordered list of sources (for flights: Google Flights, then Travelpayouts); the next is tried on
     `Blocked`/`PriceNotFound`, and the observation records which one answered.
 
@@ -198,7 +202,7 @@ returns best price (and its store), offer count, change, sparkline points and he
 ```
 scheduler task (tick every minute)
   └─▶ RunDueChecks: offers with next_check_at <= now, ordered, grouped by host
-        └─▶ CheckOffer per offer, through RateLimited + CircuitBreaker
+        └─▶ CheckOffer per offer, through the breaker, the ladder and Polite
               └─▶ tx: check + observation + item + alerts ─▶ commit ─▶ events ─▶ UI
                                                                      └─▶ wake notifier task ─▶ DeliverAlerts
 ```
@@ -242,8 +246,8 @@ Index, cache or denormalisation only after measuring.
 | ------------------------- | --------------------------------------------------- | -------------------------------------------------------- |
 | Aggregate + state machine | `WatchItem`                                         | Status changes from one place; invalid moves are errors  |
 | Discriminated result      | `PriceSource::fetch → CheckOutcome`                 | Blocked or out of stock are data to show, not exceptions |
-| Strategy + registry       | `SourceRegistry`                                    | New store or flight provider without touching use cases  |
-| Decorator                 | `RateLimited`, `CircuitBreaker`, `Fallback`         | Politeness and fallback without bloating adapters        |
+| Strategy + registry       | `SourceRegistry` (when a second source exists)      | New store or flight provider without touching use cases  |
+| Decorator                 | `Polite`, `Fallback` (Phase 7)                      | Politeness and fallback without bloating adapters        |
 | Anti-corruption layer     | inside each source adapter                          | Store payloads never leak into the domain                |
 | Policy                    | `AlertRule` structs, price sanity                   | New goal type = one struct; rules testable alone         |
 | Unit of Work + outbox     | `CheckOffer` transaction + `alert.delivered_at`     | No alert lost on crash, none sent twice                  |

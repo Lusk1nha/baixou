@@ -1,0 +1,12 @@
+//! Domain: the rules of watching prices. No I/O.
+
+pub mod health;
+pub mod identity;
+pub mod item;
+pub mod link;
+pub mod outcome;
+pub mod ports;
+pub mod rules;
+
+#[cfg(test)]
+mod item_tests;

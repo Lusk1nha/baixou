@@ -43,6 +43,9 @@ export const watchlistStrings = {
         'A loja recusou a leitura agora. Algumas lojas bloqueiam por um tempo; tente de novo mais tarde.',
       price_not_found:
         'A página abriu, mas não achei o preço. Confira se é a página do produto, não a de busca.',
+      gone: 'Esse link não leva mais a um produto. Ele pode ter saído do ar ou mudado de endereço.',
+      out_of_stock: 'O produto está sem estoque agora. Tente adicionar de novo quando voltar.',
+      network: 'Não consegui falar com a loja. Confira a internet e tente de novo.',
     },
   },
   banners: {

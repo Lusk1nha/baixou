@@ -1,4 +1,4 @@
-// Contract between the UI and the backend. The Tauri gateway (Phase 3) returns exactly these shapes.
+// Contract between the UI and the backend. Both the Tauri gateway and the fake one return exactly these shapes.
 
 /** Integer minor units (centavos). Never floats. */
 export type Money = number;
@@ -69,7 +69,11 @@ export type LinkPreview =
       price: Money;
       suggestedTarget: Money;
     }
-  | { ok: false; url: string; reason: 'invalid_link' | 'blocked' | 'price_not_found' };
+  | {
+      ok: false;
+      url: string;
+      reason: 'invalid_link' | 'blocked' | 'price_not_found' | 'gone' | 'out_of_stock' | 'network';
+    };
 
 export type AddItemInput = { url: string; name: string; target: Money | null };
 

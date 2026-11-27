@@ -88,3 +88,12 @@ A wrong match shows a fake low price and fires false alerts, so precision beats 
 say "probable". An optional LLM (`MatchJudge`, the user's own key, off by default) judges the probable ones and can never
 override a veto. Nothing is watched without the user's click; rejections are remembered. **Revisit when:** after a few
 months of use, accepted "same" verdicts were right almost always (then auto-accept `same` and only ask for `probable`).
+
+## D17 — Engine plumbing: `wreq` only, `rusqlite`, IPC with `invoke` + zod
+
+One HTTP client for both rungs (`wreq` plain at rung 1, Chrome emulation at rung 2, per S1/S2) instead of `reqwest` +
+`wreq`. `rusqlite` (bundled) behind a `Mutex<Connection>`: synchronous, simple transactions, no query macros to keep in
+sync. IPC is hand-written `invoke` calls validated by zod schemas, tested against DTOs captured from a real run, instead of
+`tauri-specta` (release-candidate pins for ~20 commands whose shapes `types.ts` already defines).
+**Revisit when:** a DTO drifts from `types.ts` without a test noticing (then generate bindings), or SQLite work blocks
+the async runtime noticeably (then a dedicated database thread).

@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import type { WatchItemSummary } from '@/shared/gateway/types';
 import { strings } from '@/shared/i18n/strings';
-import { openExternal } from '@/shared/native/open-external';
+import { openPage } from '@/shared/gateway/open-page';
 
 import { useItemActions } from '../hooks/useItemActions';
 
@@ -33,7 +33,7 @@ export function ItemActionsMenu({ item }: { item: WatchItemSummary }) {
           <RefreshCw />
           {strings.common.checkNow}
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => openExternal(item.url)}>
+        <DropdownMenuItem onClick={() => openPage(item.url)}>
           <ExternalLink />
           {strings.common.openPage}
         </DropdownMenuItem>

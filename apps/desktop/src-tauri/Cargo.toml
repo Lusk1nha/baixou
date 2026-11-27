@@ -17,6 +17,16 @@ tauri-build = { workspace = true }
 
 [dependencies]
 tauri = { workspace = true }
+tauri-plugin-opener = { workspace = true }
+kernel = { workspace = true }
+watch = { workspace = true }
+storage-sqlite = { workspace = true }
+source-store = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

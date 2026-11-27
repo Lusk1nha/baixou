@@ -1,11 +1,14 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { MotionConfig } from 'motion/react';
 import { useEffect, useState } from 'react';
 
+import { toast } from 'sonner';
+
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { GatewayProvider } from '@/shared/gateway/GatewayProvider';
+import { errorText } from '@/shared/i18n/strings';
 import { syncTheme } from '@/stores/theme';
 
 import { router } from './router';
@@ -15,6 +18,8 @@ export function App() {
     () =>
       new QueryClient({
         defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
+        // Every failed action says what happened in plain words; screens handle failed reads themselves.
+        mutationCache: new MutationCache({ onError: (error) => toast.error(errorText(error)) }),
       }),
   );
 
