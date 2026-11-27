@@ -12,6 +12,9 @@ use watch::{NewItem, Polite, Watch};
 #[tokio::test]
 #[ignore = "needs `pnpm fake-store` and the network"]
 async fn fake_store_and_a_real_store_end_to_end() {
+    let _ = tracing_subscriber::fmt()
+        .with_env_filter("debug,wreq=info,hyper=info,rustls=info")
+        .try_init();
     let dir = std::env::temp_dir().join(format!("baixou-e2e-{}", kernel::new_id()));
     let db = Arc::new(Database::open(&dir.join("baixou.sqlite")).unwrap_or_else(|e| panic!("{e}")));
     let source = Polite::with_gap(

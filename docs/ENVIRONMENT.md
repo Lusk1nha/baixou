@@ -23,6 +23,7 @@ pnpm run doctor  # diagnoses the machine, prints the install command per OS (`pn
 pnpm dev       # tauri dev
 pnpm dev:web   # UI only, in a browser, with the fake gateway (no Rust)
 pnpm check     # everything CI runs
+pnpm run audit # known vulnerabilities in npm and Rust dependencies (`pnpm audit` is pnpm's own)
 pnpm fake-store  # local store pages with scripted prices, blocks and failures (Phase 3)
 ```
 
@@ -32,6 +33,9 @@ app to exercise the real engine with no store involved. `cargo test -p baixou --
 runs the same wiring as the app against it (and one real store) and prints the DTOs the frontend receives;
 `cargo test -p source-store --test live -- --ignored --nocapture` reads the users' real stores once. Never loop them.
 For dev runs, `BAIXOU_DATA_DIR=.baixou-data pnpm dev` keeps the database out of the OS data folder.
+
+Logs go to the console and to `<data dir>/logs/baixou.<date>.log` (daily, 7 days kept). `RUST_LOG=debug` adds one line per
+HTTP fetch (host, status, size); hosts only, never query strings, tokens or page content.
 
 `doctor` checks rustc/cargo, node/pnpm, Tauri system libs per OS (WebKitGTK on Linux, WebView2 on Windows) and the
 tray prerequisites (AppIndicator on GNOME).

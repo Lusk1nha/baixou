@@ -54,7 +54,6 @@ pub trait Storage: Send + Sync {
 
 /// A transaction exposing the item repository and what is written with it. Dropped without
 /// [`UnitOfWork::commit`], it rolls back.
-#[allow(clippy::missing_errors_doc)]
 pub trait UnitOfWork {
     /// The item with its offers (last read and last outcome filled in) and rules.
     fn item(&mut self, id: &str) -> Result<Option<WatchItem>>;

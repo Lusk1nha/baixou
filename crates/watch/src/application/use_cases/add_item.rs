@@ -98,6 +98,7 @@ impl Watch {
             observation: recorded.observation,
         })?;
         uow.commit()?;
+        tracing::info!(item_id = %item.id, host = %link.host, "item added");
         Ok(item.id)
     }
 }

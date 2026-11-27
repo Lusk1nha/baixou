@@ -11,7 +11,8 @@ and the effort goes into the product instead. The basics that cost almost nothin
   write garbage into the history.
 - **Pages are never rendered as HTML** in the UI; show text only.
 - **Keep Tauri's defaults** (no `shell`/`fs` plugins exposed to the webview) and add a plugin only when a feature needs it.
-- **Run `cargo audit` / `pnpm audit` occasionally**; no CI gate.
+- **Run `pnpm run audit` occasionally** (`pnpm audit --prod` + `cargo audit`; `pnpm audit` alone is pnpm's own command); no CI
+  gate. Warnings from Tauri's GTK/DBus stack on Linux are expected and not ours to fix.
 
 Not doing, on purpose: capability/CSP snapshot tests, webview isolation for fetching, outbound allowlists, keyring storage,
 code signing. Revisit them only if the app is ever published or shared beyond a few people.

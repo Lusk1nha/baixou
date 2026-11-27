@@ -50,9 +50,19 @@ impl StoreSource {
         let Some(fetcher) = self.ladder.get(index) else {
             return CheckOutcome::Network;
         };
+        let host = ProductLink::parse(url).map(|l| l.host).unwrap_or_default();
         let Some(response) = fetcher.get(url).await else {
+            tracing::debug!(fetcher = fetcher.name(), %host, "transport error");
             return CheckOutcome::Network;
         };
+        // Host and status only: never the query string or the page content.
+        tracing::debug!(
+            fetcher = fetcher.name(),
+            %host,
+            status = response.status,
+            bytes = response.body.len(),
+            "fetched"
+        );
         read_page(
             &self.registry,
             &Page {

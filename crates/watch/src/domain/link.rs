@@ -27,68 +27,62 @@ const TRACKING: [&str; 14] = [
 ];
 
 impl ProductLink {
-    /// `None` unless the text is an http(s) URL with a host.
+    /// `None` unless the text is an http(s) URL with a domain host and no credentials. Parsing follows the WHATWG
+    /// URL standard (`url` crate): case, IDN (punycode), percent-encoding and default ports are normalised.
     #[must_use]
     pub fn parse(raw: &str) -> Option<Self> {
-        let raw = raw.trim();
-        let (scheme, rest) = raw.split_once("://")?;
-        let scheme = scheme.to_ascii_lowercase();
-        if scheme != "https" && scheme != "http" {
-            return None;
-        }
-        let rest = rest.split('#').next().unwrap_or_default();
-        let (authority, path_query) = rest
-            .find(['/', '?'])
-            .map_or((rest, ""), |i| rest.split_at(i));
-        let authority = authority.to_ascii_lowercase();
-        if authority.is_empty()
-            || authority.contains('@')
-            || authority.contains(char::is_whitespace)
+        let mut url = url::Url::parse(raw.trim()).ok()?;
+        if !matches!(url.scheme(), "http" | "https")
+            || !url.username().is_empty()
+            || url.password().is_some()
         {
             return None;
         }
-        let host = authority.split(':').next().unwrap_or_default();
-        if !host.contains('.') {
-            return None;
-        }
-        let host = host.strip_prefix("www.").unwrap_or(host).to_owned();
-        let (path, query) = path_query.split_once('?').unwrap_or((path_query, ""));
-        let path = if path.is_empty() { "/" } else { path };
+        let authority = match url.host()? {
+            url::Host::Domain(domain) if domain.contains('.') => domain.to_owned(),
+            url::Host::Ipv4(ip) => ip.to_string(),
+            _ => return None,
+        };
+        let host = authority
+            .strip_prefix("www.")
+            .unwrap_or(&authority)
+            .to_owned();
+        url.set_fragment(None);
 
         if host.starts_with("amazon.")
-            && let Some(asin) = amazon_asin(path)
+            && let Some(asin) = amazon_asin(&url)
         {
             return Some(Self {
                 url: format!("https://{authority}/dp/{asin}"),
                 host,
             });
         }
-        let kept: Vec<&str> = query
+        // Filter the raw pairs (not decoded and re-encoded) so the store gets back exactly what it sent.
+        let kept: Vec<String> = url
+            .query()
+            .unwrap_or_default()
             .split('&')
-            .filter(|p| {
-                let key = p.split('=').next().unwrap_or_default();
-                !p.is_empty() && !key.starts_with("utm_") && !TRACKING.contains(&key)
+            .filter(|pair| {
+                let key = pair.split('=').next().unwrap_or_default();
+                !pair.is_empty() && !key.starts_with("utm_") && !TRACKING.contains(&key)
             })
+            .map(str::to_owned)
             .collect();
-        let query = if kept.is_empty() {
-            String::new()
-        } else {
-            format!("?{}", kept.join("&"))
-        };
+        url.set_query((!kept.is_empty()).then(|| kept.join("&")).as_deref());
         Some(Self {
-            url: format!("{scheme}://{authority}{path}{query}"),
+            url: url.into(),
             host,
         })
     }
 }
 
-fn amazon_asin(path: &str) -> Option<&str> {
-    let mut parts = path.split('/');
-    while let Some(part) = parts.next() {
-        if part == "dp" || part == "product" {
-            let asin = parts.next()?;
+fn amazon_asin(url: &url::Url) -> Option<String> {
+    let mut segments = url.path_segments()?;
+    while let Some(segment) = segments.next() {
+        if segment == "dp" || segment == "product" {
+            let asin = segments.next()?;
             return (asin.len() == 10 && asin.bytes().all(|b| b.is_ascii_alphanumeric()))
-                .then_some(asin);
+                .then(|| asin.to_owned());
         }
     }
     None
@@ -121,6 +115,32 @@ mod tests {
         assert_eq!(
             url("https://www.kabum.com.br/produto/989702/ps5"),
             "https://www.kabum.com.br/produto/989702/ps5"
+        );
+    }
+
+    #[test]
+    fn the_url_standard_normalises_case_ports_and_international_domains() {
+        assert_eq!(
+            url("HTTPS://WWW.Kabum.com.br:443/produto/1"),
+            "https://www.kabum.com.br/produto/1"
+        );
+        assert_eq!(
+            url("https://loja.com.br/p?id=1#topo"),
+            "https://loja.com.br/p?id=1"
+        );
+        assert_eq!(
+            url("https://lojãtest.com.br/p"),
+            "https://xn--lojtest-zwa.com.br/p"
+        );
+        assert_eq!(
+            url("http://127.0.0.1:4545/p/console"),
+            "http://127.0.0.1:4545/p/console"
+        );
+        assert_eq!(
+            url(
+                "https://www.mercadolivre.com.br/x/up/MLBU1?pdp_filters=item_id%3AMLB8&tracking_id=a&sid=search"
+            ),
+            "https://www.mercadolivre.com.br/x/up/MLBU1?pdp_filters=item_id%3AMLB8&sid=search"
         );
     }
 

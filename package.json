@@ -9,6 +9,7 @@
   },
   "scripts": {
     "doctor": "node scripts/doctor.mjs",
+    "audit": "pnpm audit --prod && cargo audit",
     "dev": "pnpm --filter @baixou/desktop tauri dev",
     "dev:web": "pnpm --filter @baixou/desktop dev:web",
     "fake-store": "node scripts/fake-store.mjs",

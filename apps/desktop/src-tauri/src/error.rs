@@ -14,10 +14,12 @@ pub struct AppError {
 
 impl From<WatchError> for AppError {
     fn from(e: WatchError) -> Self {
-        Self {
+        let error = Self {
             code: e.code(),
             message: e.to_string(),
-        }
+        };
+        tracing::warn!(code = error.code, message = %error.message, "command failed");
+        error
     }
 }
 

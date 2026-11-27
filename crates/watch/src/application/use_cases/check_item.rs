@@ -18,6 +18,7 @@ impl Watch {
         for (offer_id, link) in self.live_offers(item_id)? {
             let fetched = self.fetch(&link).await?;
             if fetched.skipped {
+                tracing::info!(item_id, host = %link.host, "check skipped: store cooling down");
                 continue;
             }
             let now = self.clock.now_ms();
@@ -41,6 +42,15 @@ impl Watch {
             }
             uow.save_item(&item)?;
             uow.commit()?;
+            tracing::info!(
+                item_id,
+                host = %link.host,
+                rung = fetched.rung,
+                outcome = recorded.kind.as_str(),
+                duration_ms = fetched.duration_ms,
+                alerts = recorded.alerts.len(),
+                "checked"
+            );
         }
         Ok(())
     }

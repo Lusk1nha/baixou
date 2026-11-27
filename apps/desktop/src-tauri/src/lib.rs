@@ -3,6 +3,7 @@
 
 mod commands;
 mod error;
+mod logs;
 mod state;
 
 use std::{path::PathBuf, sync::Arc};
@@ -26,7 +27,10 @@ fn data_dir(app: &tauri::App) -> Result<PathBuf, Box<dyn std::error::Error>> {
 
 /// Wires the adapters behind the ports.
 fn compose(app: &tauri::App) -> Result<AppState, Box<dyn std::error::Error>> {
-    let db = Arc::new(Database::open(&data_dir(app)?.join("baixou.sqlite"))?);
+    let dir = data_dir(app)?;
+    app.manage(logs::init(&dir));
+    tracing::info!(version = env!("CARGO_PKG_VERSION"), data_dir = %dir.display(), "starting");
+    let db = Arc::new(Database::open(&dir.join("baixou.sqlite"))?);
     let source = Arc::new(Polite::new(StoreSource::new()?));
     let clock = Arc::new(SystemClock);
     let watch = Watch::new(db.clone(), source, clock.clone());

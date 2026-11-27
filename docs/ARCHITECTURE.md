@@ -232,8 +232,9 @@ scheduler task (tick every minute)
 
 ## Observability
 
-- `tracing` with a span per check (`item_id`, `offer_id`, `host`, `rung`, `outcome`, `duration_ms`). Console in dev; rotating file in the data
-  directory in production. No tokens, no query strings in logs. No telemetry.
+- `tracing`: one event per check (`item_id`, `host`, `rung`, `outcome`, `duration_ms`, `alerts`), per preview, per rung climb
+  and per failed command; `debug` adds one per HTTP fetch. Console plus a daily file in `<data dir>/logs` (7 kept), set up in
+  the shell (`logs.rs`). No tokens, no query strings, no page content in logs. No telemetry.
 - **Diagnostics in Settings:** scheduler last tick and next run, pending alerts, database size, and per store: success rate over
   7 days, current rung, circuit breaker state. This is how a person answers "is it working?" without logs.
 

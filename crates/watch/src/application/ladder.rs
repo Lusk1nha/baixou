@@ -36,6 +36,7 @@ impl Watch {
         }
         let mut outcome = self.source.fetch(&link.url, rung).await;
         while matches!(outcome, CheckOutcome::Blocked { .. }) && rung < max {
+            tracing::info!(host = %link.host, from = rung, "blocked, climbing one rung");
             rung += 1;
             outcome = self.source.fetch(&link.url, rung).await;
         }

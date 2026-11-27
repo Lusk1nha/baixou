@@ -30,6 +30,13 @@ impl Watch {
         let link = ProductLink::parse(raw).ok_or(WatchError::InvalidLink)?;
         let fetched = self.fetch(&link).await?;
         let at = self.clock.now_ms();
+        tracing::info!(
+            host = %link.host,
+            rung = fetched.rung,
+            outcome = fetched.outcome.kind().as_str(),
+            duration_ms = fetched.duration_ms,
+            "previewed"
+        );
         if !fetched.skipped {
             let mut uow = self.storage.begin()?;
             ladder::learn(uow.as_mut(), &link.host, &fetched, at)?;

@@ -10,6 +10,7 @@ description = "PriceSource for store pages: fetch ladder rungs 1-2, block detect
 kernel = { workspace = true }
 watch = { workspace = true }
 serde_json = { workspace = true }
+tracing = { workspace = true }
 wreq = { workspace = true }
 wreq-util = { workspace = true }
 
