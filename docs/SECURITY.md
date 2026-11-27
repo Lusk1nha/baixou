@@ -4,6 +4,7 @@ Deliberately light. Baixou is a personal tool with no login, no server and no sh
 and the effort goes into the product instead. The basics that cost almost nothing:
 
 - **No secrets in git.** `.env*` is ignored; the Telegram token lives in the app's local settings, never in the repo.
+- **The optional AI key** (D16) is stored and masked like the Telegram token; only product listings are sent with it.
 - **The token is not shown back** in the UI after saving (masked, replace only) and is not written to logs.
 - **Only `http(s)` links** are accepted when adding an item (rejects `file:` and the like).
 - **Parsed prices are sanity-checked** (positive, finite, known currency) before being stored, so a broken page cannot

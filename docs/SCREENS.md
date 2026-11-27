@@ -14,13 +14,13 @@ No login, so no route guards.
 | `/alerts`        | Alerts            | Feed: drops, goals reached, back in stock, items that need attention                                           | 2     | ✅    |
 | `/settings`      | Settings          | General (theme, tray, autostart, intervals), Notifications (desktop, Telegram + test), Stores, Export          | 2     | ✅    |
 | `Ctrl K`         | Command palette   | Add link, search items, jump to an item or screen, toggle theme                                                | 2     | ✅    |
-| `/flights`       | Flights           | Form (origin, destination, date window, passengers), cheapest day found, trend                                 | 6     | ❌    |
+| `/flights`       | Flights           | Form (origin, destination, date window, passengers), cheapest day found, trend                                 | 7     | ❌    |
 
 Empty state of `/`: the paste field centred with an example link and one sentence on what happens next.
 
 ## Watchlist
 
-- Row: image, name, store chip, large price, change since last check, sparkline, goal or "lowest in 30 days" badge.
+- Row: image, name, store chip (of the best offer; "em 3 lojas" from Phase 6), large price, change since last check, sparkline, goal or "lowest in 30 days" badge.
 - Filters: All, Dropping, On goal, **Needs attention** (blocked, stale, price not found).
 - A store-level banner replaces repeated per-item noise: "Mercado Livre is blocking checks (2 of 2 items)" with
   **Try with browser** (moves that host one rung up the fetch ladder) and **Pause store 24 h**.
@@ -35,6 +35,10 @@ Empty state of `/`: the paste field centred with an example link and one sentenc
 ## Item
 
 - Header: image, name, store, link to the page, **Check now**, **Pause**, **Archive**, **Mark as bought**.
+- Offers (Phase 6): one row per store with its price, health and link, the best one marked; **Adicionar outra loja**
+  (paste a link) and **Procurar em outras lojas**. Review card for found candidates: pre-ticked when the same product is
+  certain, the reason in plain words for each ("mesmo código de barras", "1TB em vez de 825GB"), discarded ones folded away,
+  "frete não incluso" next to compared prices.
 - Chart: goal as a dashed line, lowest point marked, 7d/30d/90d/all, gaps where the price was not seen.
 - Goals panel: one or more rules (see ARCHITECTURE.md, `AlertRule`), each with a toggle.
 - Health: strip of the last 30 checks (read / failed / machine off), last seen time and price, recent failures with the

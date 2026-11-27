@@ -67,7 +67,7 @@ baixou/
 │   ├── kernel/                  # ids (uuidv7), AppError, Money, Clock, EventPublisher, cancellation
 │   ├── watch/                   # bounded context: domain + application (below)
 │   ├── source-store/            # PriceSource adapters for stores: registry, JSON-LD, Mercado Livre API, fetch ladder
-│   ├── source-flights/          # PriceSource adapters for flights (Phase 6)
+│   ├── source-flights/          # PriceSource adapters for flights (Phase 7)
 │   ├── storage-sqlite/          # repositories, read-side queries, migrations (DATA.md)
 │   └── notify-telegram/         # Notifier over the Telegram Bot API
 ├── scripts/                     # doctor, fake-store (local server with scripted store pages)
@@ -82,11 +82,14 @@ impersonation, HTML parsing, SQLite) live in adapter crates and never reach `wat
 ```
 crates/watch/src/
 ├── domain/
-│   ├── item.rs          # WatchItem aggregate: state machine, record_outcome(), events
+│   ├── item.rs          # WatchItem aggregate: state machine, record_outcome(), best price, events
+│   ├── offer.rs         # Offer entity: one place the price is read, its own check schedule and states
+│   ├── identity.rs      # ProductIdentity: name, validated GTIN, brand, MPN, attributes
 │   ├── observation.rs   # PriceObservation, Money-only
 │   ├── outcome.rs       # CheckOutcome (the discriminated result of a check)
 │   ├── health.rs        # ItemHealth derived from recent checks (healthy, stale, blocked, …)
 │   ├── rules/           # one file per AlertRule policy + the price sanity policy
+│   ├── matching/        # same-product policy: identifiers, attribute vetoes, score (Phase 6)
 │   ├── events.rs        # PriceObserved, CheckFinished, AlertTriggered, ItemBroken, …
 │   └── ports.rs         # repository, PriceSource, Notifier, Clock traits
 ├── application/
@@ -102,46 +105,63 @@ would talk to `watch` through that facade or through events, never through its `
 
 ## Domain
 
-- **`WatchItem`** (aggregate root). Kind is a sum type: `Product { url, store }` or
-  `Flight { origin, destination, depart_window, return_window?, passengers }`. It holds its rules, interval, `next_check_at`,
-  consecutive-failure counter and a **state machine**:
+- **`WatchItem`** (aggregate root) is **the thing the user wants**, not a link (D15). Kind is a sum type:
+  `Product { identity }` or `Flight { origin, destination, depart_window, return_window?, passengers }`. A
+  `ProductIdentity` holds the name and whatever identifiers the pages gave: validated GTIN/EAN, brand, MPN (model code), key
+  attributes (SOURCES.md, "Same product, other stores"). The item holds its rules, its **offers** and a state machine:
 
   ```
   Active ⇄ Paused
-  Active → Broken (N consecutive failures) → Active (next good read)
-  Active | Paused | Broken → Archived      (kept, hidden)
-  Active | Paused | Broken → Bought { price_paid, at }
+  Active | Paused → Archived                    (kept, hidden)
+  Active | Paused → Bought { price_paid, at, offer }
   ```
 
-  Invalid transitions are domain errors. `record_outcome(outcome, now)` is the only way a check changes an item: it updates the
-  counters, the status, the next check time (interval or backoff) and raises events.
+- **`Offer`** (entity inside `WatchItem`) is **one place the price is read**: a store link, or for a flight the route on one
+  source. It is the unit that gets checked: interval, `next_check_at`, consecutive-failure counter and its own states:
+
+  ```
+  Active → Broken (N consecutive failures) → Active (next good read)
+  Active | Broken → Dropped                     (kept with its history, no longer checked)
+  ```
+
+  An item starts with the one offer from the pasted link. The item is "needs attention" only when **every** active offer is
+  broken; one store failing while another reads fine is a per-offer detail, not an item problem.
+
+  Invalid transitions are domain errors. `record_outcome(offer_id, outcome, now)` is the only way a check changes an item: it
+  updates that offer's counters, status and next check time (interval or backoff), recomputes the best price and raises events.
+
+- **Best price.** The item's current price is the lowest **fresh** read among its active offers (fresh = the offer is Healthy,
+  see `ItemHealth`). A stale offer never sets the best price, so an old low price from a store we can no longer read cannot
+  fire an alert. The best price remembers which offer it came from; the UI shows "R$ 4.289 na Kabum · em 3 lojas".
 
 - **`CheckOutcome`** (what a source returns, see [SOURCES.md](SOURCES.md#check-outcomes-and-item-health)):
   `Read { price, availability, detail }`, `OutOfStock`, `Blocked { signal }`, `PriceNotFound`, `Gone`, `Network`.
   The use case adds `Suspicious` when the sanity policy rejects a read.
-- **`ItemHealth`** is derived, not stored: from the last good read and the recent outcomes (healthy, stale, blocked, price not
-  found, gone, out of stock, paused). The UI shows it through one presenter.
-- **`AlertRule`** policies, one struct each, implementing `fn evaluate(&self, history: &PriceWindow, current: &Observation) -> bool`:
+- **`ItemHealth`** is derived, not stored: per offer from its last good read and recent outcomes (healthy, stale, blocked,
+  price not found, gone, out of stock, paused), and for the item from its offers. The UI shows it through one presenter.
+- **`AlertRule`** policies evaluate the item's **best price**, not one offer, so "below R$ 4.000" fires wherever it happens.
+  One struct each, implementing `fn evaluate(&self, history: &PriceWindow, current: &Observation) -> bool`:
   `BelowTarget(Money)`, `DropPercent { pct, window_days }`, `NewLow`, `BackInStock`; every rule has an optional
   `min_change` to ignore noise. A rule fires on the **transition** into its condition (`armed` flag), not on every check.
   A new rule is one new struct.
-- **Price sanity policy:** a read that moves more than ~40% from the last good price is `Suspicious`: no alert, quick re-check;
-  two matching reads confirm it.
+- **Price sanity policy:** a read that moves more than ~40% from that **offer's** last good price is `Suspicious`: no alert,
+  quick re-check; two matching reads confirm it.
 - **`Money`**: integer minor units + ISO currency. Never floats.
 
 ## Application
 
 Use cases (`VerbNoun`, one `execute`): `AddItem` (runs a first check before saving), `PreviewLink`, `UpdateItem`, `PauseItem`,
-`ResumeItem`, `ArchiveItem`, `MarkBought`, `CheckItem`, `RunDueChecks`, `DeliverAlerts`, `GetSettings`, `UpdateSettings`,
-`TestNotification`. Screens read through queries (below), not use cases.
+`ResumeItem`, `ArchiveItem`, `MarkBought`, `AddOffer` (paste another store's link into an item), `DropOffer`, `CheckOffer`,
+`RunDueChecks`, `DeliverAlerts`, `GetSettings`, `UpdateSettings`, `TestNotification`. Discovery (Phase 6) adds `FindOffers`,
+`AcceptCandidate`, `RejectCandidate`. Screens read through queries (below), not use cases.
 
-**`CheckItem`, step by step:**
+**`CheckOffer`, step by step:**
 
-1. Load the item; pick the source from the registry.
+1. Load the item that owns the offer; pick the source from the registry by the offer's host.
 2. Fetch **outside** any transaction (network can take seconds; the database is never locked while waiting).
 3. Apply the sanity policy.
 4. In **one transaction**: insert the check row; insert the observation if there was a read; `item.record_outcome()`;
-   evaluate rules; insert one `alert` row per rule that fired (`delivered_at` empty); save the item.
+   evaluate rules on the new best price; insert one `alert` row per rule that fired (`delivered_at` empty); save the item.
 5. After commit: publish events to the UI and wake the notifier task.
 
 **Unit of Work.** A `UnitOfWork` trait opens a SQLite transaction and exposes the repositories; dropping it without `commit()`
@@ -156,6 +176,10 @@ delivery. Delivery is idempotent by alert id.
 - **`SourceRegistry`** (strategy + registry): chooses the adapter by item kind and host (Mercado Livre API for ML links, generic
   JSON-LD for other stores, a flight provider for flights). Adding a store adapter never changes a use case.
 - **Anti-corruption:** a store's HTML, JSON-LD or API payload never leaves the adapter; it is translated to a `CheckOutcome`.
+- **Discovery ports (Phase 6):** `ProductSearch` per store (`search(&Query) -> SearchOutcome`, a list of candidates or a
+  discriminated failure, like `CheckOutcome`) is picked by the same registry and wrapped by the same `RateLimited` and
+  `CircuitBreaker`, so searching never gets more aggressive than checking. `MatchJudge` is the optional AI port (D16) with a
+  deterministic fake. Matching itself is a pure domain policy in `watch` (`domain/matching/`), tested on saved candidates.
 - **Decorators** around any `PriceSource`, so adapters stay small:
   - `RateLimited`: minimum gap + jitter per host, one request at a time per host.
   - `CircuitBreaker`: after several `Blocked` outcomes from one host across items, the host cools down (no requests for a while)
@@ -167,14 +191,14 @@ delivery. Delivery is idempotent by alert id.
 
 Commands go through aggregates and repositories. **Screens never hydrate aggregates:** `storage-sqlite/src/queries/` has one query
 per screen returning the DTO the screen needs (`watchlist`, `item_detail`, `alerts_feed`, `store_health`). The watchlist query
-returns current price, change, sparkline points and health for all items in one SQL round trip.
+returns best price (and its store), offer count, change, sparkline points and health for all items in one SQL round trip.
 
 ## Background execution
 
 ```
 scheduler task (tick every minute)
-  └─▶ RunDueChecks: items with next_check_at <= now, ordered, grouped by host
-        └─▶ CheckItem per item, through RateLimited + CircuitBreaker
+  └─▶ RunDueChecks: offers with next_check_at <= now, ordered, grouped by host
+        └─▶ CheckOffer per offer, through RateLimited + CircuitBreaker
               └─▶ tx: check + observation + item + alerts ─▶ commit ─▶ events ─▶ UI
                                                                      └─▶ wake notifier task ─▶ DeliverAlerts
 ```
@@ -196,7 +220,7 @@ scheduler task (tick every minute)
 
 ## Observability
 
-- `tracing` with a span per check (`item_id`, `host`, `rung`, `outcome`, `duration_ms`). Console in dev; rotating file in the data
+- `tracing` with a span per check (`item_id`, `offer_id`, `host`, `rung`, `outcome`, `duration_ms`). Console in dev; rotating file in the data
   directory in production. No tokens, no query strings in logs. No telemetry.
 - **Diagnostics in Settings:** scheduler last tick and next run, pending alerts, database size, and per store: success rate over
   7 days, current rung, circuit breaker state. This is how a person answers "is it working?" without logs.
@@ -222,7 +246,7 @@ Index, cache or denormalisation only after measuring.
 | Decorator                 | `RateLimited`, `CircuitBreaker`, `Fallback`         | Politeness and fallback without bloating adapters        |
 | Anti-corruption layer     | inside each source adapter                          | Store payloads never leak into the domain                |
 | Policy                    | `AlertRule` structs, price sanity                   | New goal type = one struct; rules testable alone         |
-| Unit of Work + outbox     | `CheckItem` transaction + `alert.delivered_at`      | No alert lost on crash, none sent twice                  |
+| Unit of Work + outbox     | `CheckOffer` transaction + `alert.delivered_at`     | No alert lost on crash, none sent twice                  |
 | Read-side queries         | `storage-sqlite/src/queries`                        | Fast screens, aggregates stay about rules                |
 | Fakes for every port      | `watch/testing`, fake gateway, `scripts/fake-store` | Whole app runs and is tested without network             |
 | Builders                  | `WatchItemBuilder`, `PriceWindowBuilder`            | Short, readable tests                                    |

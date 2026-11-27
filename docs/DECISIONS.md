@@ -61,7 +61,8 @@ language in the code is simpler. **Revisit when:** the domain vocabulary becomes
 ## D12 — Flights after products
 
 Products are the main need and the most predictable sources; flights depend on an unofficial source or a small quota.
-Google Flights' own tracking covers the gap meanwhile. **Revisit when:** products are in daily use (Phase 5 done).
+Google Flights' own tracking covers the gap meanwhile. Finding the same product in other stores (Phase 6) comes first:
+it serves the main need. **Revisit when:** products are in daily use (Phase 5 done).
 
 ## D13 — Sharing by sending the installer
 
@@ -72,3 +73,18 @@ No store, no public release, no auto-update. **Revisit when:** more than a handf
 Indigo as the brand colour keeps green and red free to mean "price down" and "price up", so a drop is always the loudest
 thing on screen. `base-nova` is the shadcn preset `leadpulse` also uses; Inter Variable with tabular figures for prices. Values
 live in the BRAND block of `theme.css`. **Revisit when:** the polished watchlist (Phase 2) looks off in either theme.
+
+## D15 — An item is the product, with one offer per store
+
+The user wants "the PS5", not "this Kabum link". A `WatchItem` holds the product's identity and **offers** (one per store
+link); checks run per offer, goals evaluate the item's best fresh price. Modelled now, before the first migration, so
+adding stores later (by hand or by discovery, Phase 6) needs no schema change. Until Phase 6 the UI shows one offer per item.
+**Revisit when:** offers add real cost to Phase 3 that a single-link item would not (then keep the tables, hide the concept).
+
+## D16 — Same-product matching: identifiers first, AI only for the gray zone, the user confirms
+
+A wrong match shows a fake low price and fires false alerts, so precision beats recall. Only a GTIN or brand + MPN can say
+"same"; hard vetoes (capacity, edition, bundle, voltage, condition, accessory) say "different"; title similarity can only
+say "probable". An optional LLM (`MatchJudge`, the user's own key, off by default) judges the probable ones and can never
+override a veto. Nothing is watched without the user's click; rejections are remembered. **Revisit when:** after a few
+months of use, accepted "same" verdicts were right almost always (then auto-accept `same` and only ask for `probable`).

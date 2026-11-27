@@ -5,7 +5,7 @@ These documents are the **source of truth** for the design. If a doc is wrong or
 | Doc                                | Read it for                                                                     |
 | ---------------------------------- | ------------------------------------------------------------------------------- |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The Rust core: crates, domain, use cases, patterns, background tasks, errors    |
-| [SOURCES.md](SOURCES.md)           | Where prices come from, check outcomes and item health, fetch ladder, flights   |
+| [SOURCES.md](SOURCES.md)           | Where prices come from, outcomes and health, fetch ladder, discovery, flights  |
 | [DATA.md](DATA.md)                 | SQLite: tables, outbox, retention, never deleting                               |
 | [FRONTEND.md](FRONTEND.md)         | Design direction, quality bar, stack (shadcn on Base UI), feature-first layout  |
 | [SCREENS.md](SCREENS.md)           | Routes, what each screen shows, the states every screen handles                 |
