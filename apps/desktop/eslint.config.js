@@ -14,10 +14,15 @@ export default tseslint.config(
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
-    languageOptions: { globals: globals.browser },
+    languageOptions: {
+      globals: globals.browser,
+      // Type-aware linting, needed by no-deprecated.
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
     plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      '@typescript-eslint/no-deprecated': 'error',
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
       ...noUpwardImports(['@/features/*/*'], 'Import a feature through its index.ts.'),
     },

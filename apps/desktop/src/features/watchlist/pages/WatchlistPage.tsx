@@ -1,5 +1,5 @@
 import { Link2, TrendingDown } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,7 +11,7 @@ import { watchlistStrings as s } from '../strings';
 export function WatchlistPage() {
   const [hint, setHint] = useState(false);
 
-  const onSubmit = (event: FormEvent) => {
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setHint(true);
   };
