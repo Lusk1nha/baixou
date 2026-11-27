@@ -81,8 +81,8 @@ Rules that apply on every rung:
 
 ### Mercado Livre
 
-Prefer the official API over scraping. The public endpoints have required an OAuth token in recent times; creating an
-app is free. **To verify in spike S4:** which endpoints work with an app token, and the per-user setup (each person
+Prefer the official API over scraping. Confirmed in S1/S2 (spikes.md): product pages redirect anonymous visitors to a login
+wall on every rung, and the API answers 401/403 without an OAuth token; creating an app is free. **To verify in spike S4:** which endpoints work with an app token, and the per-user setup (each person
 creates their own app, or the author's app is shared, which has terms-of-use implications for sharing).
 
 ## Flights (`source-flights`, Phase 6)
