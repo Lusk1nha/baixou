@@ -1,45 +1,112 @@
-import { Link2, TrendingDown } from 'lucide-react';
-import { useState, type SubmitEvent } from 'react';
+import { TrendingDown } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useState } from 'react';
 
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { EmptyState } from '@/shared/states/EmptyState';
+import { ErrorState } from '@/shared/states/ErrorState';
 
+import { AddItemBar } from '../components/AddItemBar';
+import { AttentionBanners } from '../components/AttentionBanners';
+import { SummaryStats } from '../components/SummaryStats';
+import { WatchFilters } from '../components/WatchFilters';
+import { WatchRow } from '../components/WatchRow';
+import { countByFilter, matchesFilter, sortForList, type Filter } from '../domain/watchlist';
+import { useItems } from '../queries/watchlist-queries';
 import { watchlistStrings as s } from '../strings';
 
-export function WatchlistPage() {
-  const [hint, setHint] = useState(false);
+function WatchlistSkeleton() {
+  return (
+    <div className="space-y-6" aria-busy>
+      <div className="grid grid-cols-3 gap-3">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-[74px] rounded-2xl" />
+        ))}
+      </div>
+      <Skeleton className="h-14 rounded-2xl" />
+      <div className="space-y-2">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-[76px] rounded-2xl" />
+        ))}
+      </div>
+    </div>
+  );
+}
 
-  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setHint(true);
-  };
+export function WatchlistPage() {
+  const items = useItems();
+  const [filter, setFilter] = useState<Filter>('all');
+
+  if (items.isPending) {
+    return (
+      <>
+        <PageHeader title={s.title} description={s.description} />
+        <WatchlistSkeleton />
+      </>
+    );
+  }
+
+  if (items.isError) {
+    return (
+      <>
+        <PageHeader title={s.title} description={s.description} />
+        <div className="rounded-2xl border bg-card">
+          <ErrorState onRetry={() => void items.refetch()} />
+        </div>
+      </>
+    );
+  }
+
+  if (items.data.length === 0) {
+    return (
+      <>
+        <PageHeader title={s.title} description={s.description} />
+        <div className="rounded-2xl border bg-card shadow-xs">
+          <EmptyState icon={TrendingDown} title={s.emptyTitle} description={s.emptyBody}>
+            <AddItemBar autoFocus />
+            <p className="mt-3 text-xs text-muted-foreground">{s.emptyExample}</p>
+          </EmptyState>
+        </div>
+      </>
+    );
+  }
+
+  const counts = countByFilter(items.data);
+  const visible = sortForList(items.data.filter((i) => matchesFilter(i, filter)));
 
   return (
     <>
       <PageHeader title={s.title} description={s.description} />
-      <div className="rounded-2xl border bg-card shadow-xs">
-        <EmptyState icon={TrendingDown} title={s.emptyTitle} description={s.emptyBody}>
-          <form onSubmit={onSubmit} className="flex gap-2">
-            <div className="relative flex-1">
-              <Link2
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden
-              />
-              <Input
-                aria-label={s.pasteLabel}
-                placeholder={s.pastePlaceholder}
-                className="h-10 pl-9"
-                onChange={() => setHint(false)}
-              />
-            </div>
-            <Button type="submit" size="lg" className="h-10 px-4">
-              {s.addButton}
-            </Button>
-          </form>
-          {hint ? <p className="mt-3 text-xs text-muted-foreground">{s.addSoon}</p> : null}
-        </EmptyState>
+      <div className="space-y-6">
+        <SummaryStats items={items.data} />
+        <AddItemBar />
+        <AttentionBanners items={items.data} />
+        <section className="space-y-3">
+          <WatchFilters value={filter} counts={counts} onChange={setFilter} />
+          {visible.length === 0 ? (
+            <p className="rounded-2xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
+              {s.filterEmpty}
+            </p>
+          ) : (
+            <motion.ul layout className="space-y-2">
+              <AnimatePresence initial={false}>
+                {visible.map((item) => (
+                  <motion.li
+                    key={item.id}
+                    layout
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.98 }}
+                    transition={{ duration: 0.18 }}
+                  >
+                    <WatchRow item={item} />
+                  </motion.li>
+                ))}
+              </AnimatePresence>
+            </motion.ul>
+          )}
+        </section>
       </div>
     </>
   );

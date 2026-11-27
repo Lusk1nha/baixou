@@ -23,6 +23,8 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       '@typescript-eslint/no-deprecated': 'error',
+      // `const { a, ...rest } = x` drops a field on purpose
+      '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
       ...noUpwardImports(['@/features/*/*'], 'Import a feature through its index.ts.'),
     },

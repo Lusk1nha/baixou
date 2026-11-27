@@ -85,6 +85,17 @@ Technical names in English (`WatchRow`, `useAddItem`); product words in pt-BR on
 with believable price histories and a switch to force any state. A provider chooses one, so the UI runs in a plain browser
 (`pnpm dev:web`) and tests need no Rust.
 
+As built in Phase 2:
+
+- `shared/gateway/types.ts` is the contract (DTOs and the `Gateway` interface); Phase 3's Tauri gateway returns these shapes.
+- `shared/gateway/keys.ts` holds the TanStack Query keys, so a mutation in one feature refreshes what another shows. Each feature's
+  `queries/` file owns its hooks (`useItems`, `useItem`, `useAlerts`, `useSettings`, …); hooks that orchestrate feedback (toasts)
+  live in `hooks/` (`useItemActions`).
+- The fake gateway (`shared/gateway/fake/`) is seeded with a fixed PRNG, so the demo is the same on every load. Scenarios:
+  `demo`, `healthy`, `empty`, `offline`, `error`, `slow`, picked with `?scenario=` in the URL or in Settings → Dados de exemplo.
+- Links containing `mercadolivre` fail the preview as blocked and links containing `sem-preco` as price not found, to show those states.
+- The one generated component adapted by hand: `components/ui/sonner.tsx` reads our theme store instead of `next-themes`.
+
 ## Patterns
 
 | Pattern               | Where                                                                                  |
