@@ -1,0 +1,49 @@
+import { invoke } from '@tauri-apps/api/core';
+import { z } from 'zod';
+
+import type { Gateway } from '@/domain';
+
+import { toItemDetail, toItemSummary, toLinkPreview } from './mappers';
+import * as wire from './schemas';
+
+/** Calls a shell command and validates its reply against the wire schema. */
+async function call<T>(
+  schema: z.ZodType<T>,
+  command: string,
+  args?: Record<string, unknown>,
+): Promise<T> {
+  return schema.parse(await invoke(command, args));
+}
+
+/** Adapter: the `Gateway` port over the Rust core's IPC commands. Each method is invoke → validate → map. */
+export function createTauriGateway(): Gateway {
+  return {
+    listItems: async () => (await call(z.array(wire.itemSummary), 'list_items')).map(toItemSummary),
+    getItem: async (id) => toItemDetail(await call(wire.itemDetail, 'get_item', { id })),
+    previewLink: async (url) =>
+      toLinkPreview(await call(wire.linkPreview, 'preview_link', { url })),
+    addItem: async (input) => toItemSummary(await call(wire.itemSummary, 'add_item', { input })),
+    checkNow: async (id) => toItemSummary(await call(wire.itemSummary, 'check_now', { id })),
+    setPaused: async (id, paused) => void (await call(wire.unit, 'set_paused', { id, paused })),
+    archiveItem: async (id) => void (await call(wire.unit, 'archive_item', { id })),
+    markBought: async (id, pricePaid) =>
+      void (await call(wire.unit, 'mark_bought', { id, pricePaid })),
+    updateRules: async (id, rules) => void (await call(wire.unit, 'update_rules', { id, rules })),
+    listAlerts: () => call(z.array(wire.alert), 'list_alerts'),
+    markAlertsSeen: async () => void (await call(wire.unit, 'mark_alerts_seen')),
+    listStores: () => call(z.array(wire.storeHealth), 'list_stores'),
+    retryStore: async (host) => void (await call(wire.unit, 'retry_store', { host })),
+    pauseStore: async (host) => void (await call(wire.unit, 'pause_store', { host })),
+    getSettings: () => call(wire.settings, 'get_settings'),
+    updateSettings: async (patch) => {
+      const { telegramConfigured: _t, ...current } = await call(wire.settings, 'get_settings');
+      return call(wire.settings, 'update_settings', { settings: { ...current, ...patch } });
+    },
+    saveTelegram: async (token, chatId) =>
+      void (await call(wire.unit, 'save_telegram', { token, chatId })),
+    sendTestNotification: async () => void (await call(wire.unit, 'send_test_notification')),
+    getDiagnostics: () => call(wire.diagnostics, 'get_diagnostics'),
+    openPage: async (url) => void (await call(wire.unit, 'open_page', { url })),
+    demo: null,
+  };
+}

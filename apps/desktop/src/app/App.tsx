@@ -7,9 +7,9 @@ import { toast } from 'sonner';
 
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { GatewayProvider } from '@/shared/gateway/GatewayProvider';
+import { GatewayProvider } from './providers/GatewayProvider';
 import { errorText } from '@/shared/i18n/strings';
-import { syncTheme } from '@/stores/theme';
+import { syncTheme } from '@/shared/state/theme';
 
 import { router } from './router';
 

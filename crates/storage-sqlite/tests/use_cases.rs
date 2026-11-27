@@ -64,6 +64,10 @@ async fn adding_reuses_the_preview_and_starts_the_history() {
         (id.as_str(), Some(428_900), Some(400_000), "healthy")
     );
     assert_eq!(row.sparkline.last().copied().flatten(), Some(428_900));
+    assert_eq!(
+        row.store, "kabum.com.br",
+        "the fake source names stores by host"
+    );
     let detail = ok(w.db.item_detail(&id, T0)).unwrap_or_else(|| panic!("no detail"));
     assert_eq!(
         (
@@ -171,7 +175,10 @@ async fn three_blocks_open_the_breaker_and_the_store_goes_quiet() {
     ok(w.watch.check_item(&id).await);
     assert_eq!(w.source.calls().len(), calls, "breaker open: no request");
     let store = &ok(w.db.stores(w.clock_now()))[0];
-    assert_eq!((store.state, store.rung), ("blocked", 2));
+    assert_eq!(
+        (store.state, store.rung, store.store.as_str()),
+        ("blocked", 2, "kabum.com.br")
+    );
     let row = &ok(w.db.watchlist(w.clock_now()))[0];
     assert_eq!((row.status, row.health), ("broken", "blocked"));
     assert_eq!(
@@ -217,6 +224,34 @@ fn the_file_is_owner_only_and_reopens_without_migrating_twice() {
         assert_eq!(mode, 0o600);
     }
     drop(db);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn migrating_an_older_database_backs_it_up_first_owner_only() {
+    let dir = std::env::temp_dir().join(format!("baixou-test-{}", kernel::new_id()));
+    std::fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("{e}"));
+    let path = dir.join("baixou.sqlite");
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap_or_else(|e| panic!("{e}"));
+        conn.execute_batch(include_str!("../migrations/0001_init.sql"))
+            .and_then(|()| conn.execute_batch("PRAGMA user_version = 1"))
+            .unwrap_or_else(|e| panic!("{e}"));
+    }
+    drop(Database::open(&path).unwrap_or_else(|e| panic!("{e}")));
+    let backup = dir.join("baixou.before-v2.sqlite");
+    assert!(backup.exists(), "backup taken before migrating");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(&backup)
+            .map(|m| m.permissions().mode() & 0o777)
+            .unwrap_or(0);
+        assert_eq!(
+            mode, 0o600,
+            "the backup holds the same secrets as the database"
+        );
+    }
     let _ = std::fs::remove_dir_all(dir);
 }
 

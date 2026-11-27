@@ -18,6 +18,8 @@ pub struct ItemSummary {
     pub name: String,
     /// Host of the offer shown (the best one).
     pub host: String,
+    /// Its store's display name.
+    pub store: String,
     /// Its link.
     pub url: String,
     /// `active | paused | broken | archived | bought` (`broken` when every offer is).
@@ -87,8 +89,8 @@ pub struct AlertView {
     pub item_id: String,
     /// Item name.
     pub item_name: String,
-    /// Host of the offer that fired it.
-    pub host: String,
+    /// Store of the offer that fired it.
+    pub store: String,
     /// Kind.
     pub kind: String,
     /// Price when it fired.
@@ -107,6 +109,8 @@ pub struct AlertView {
 pub struct StoreView {
     /// Host.
     pub host: String,
+    /// Display name.
+    pub store: String,
     /// Items with a live offer there.
     pub items: i64,
     /// Share of good checks (read or out of stock) over 7 days.
@@ -136,6 +140,7 @@ pub struct Diagnostics {
 struct OfferRow {
     url: String,
     host: String,
+    store: String,
     status: String,
     interval: i64,
     last_price: Option<i64>,
@@ -202,7 +207,7 @@ impl Database {
     pub fn alerts_feed(&self) -> Result<Vec<AlertView>> {
         self.read(|c| {
             let mut stmt = c.prepare_cached(
-                "SELECT a.id, a.item_id, i.name, COALESCE(o.host, ''), a.kind, a.price_minor,
+                "SELECT a.id, a.item_id, i.name, COALESCE(NULLIF(o.store, ''), o.host, ''), a.kind, a.price_minor,
                         (SELECT price_minor FROM observations WHERE item_id = a.item_id AND observed_at < a.created_at
                          ORDER BY observed_at DESC, rowid DESC LIMIT 1),
                         a.created_at, a.seen_at IS NOT NULL
@@ -214,7 +219,7 @@ impl Database {
                     id: r.get(0)?,
                     item_id: r.get(1)?,
                     item_name: r.get(2)?,
-                    host: r.get(3)?,
+                    store: r.get(3)?,
                     kind: r.get(4)?,
                     price: r.get(5)?,
                     previous_price: r.get(6)?,
@@ -237,7 +242,8 @@ impl Database {
                         (SELECT AVG(ch.outcome IN ('read', 'out_of_stock')) FROM checks ch JOIN offers x ON x.id = ch.offer_id
                          WHERE x.host = o.host AND ch.checked_at >= ?1),
                         (SELECT ch.outcome FROM checks ch JOIN offers x ON x.id = ch.offer_id
-                         WHERE x.host = o.host ORDER BY ch.checked_at DESC, ch.rowid DESC LIMIT 1)
+                         WHERE x.host = o.host ORDER BY ch.checked_at DESC, ch.rowid DESC LIMIT 1),
+                        COALESCE(MAX(NULLIF(o.store, '')), o.host)
                  FROM offers o JOIN watch_items i ON i.id = o.item_id
                  LEFT JOIN host_profiles h ON h.host = o.host
                  WHERE o.status != 'dropped' AND i.status IN ('active', 'paused')
@@ -255,6 +261,7 @@ impl Database {
                 };
                 Ok(StoreView {
                     host: r.get(0)?,
+                    store: r.get(6)?,
                     items: r.get(1)?,
                     rung: r.get(2)?,
                     success_rate: r.get::<_, Option<f64>>(4)?.unwrap_or(1.0),
@@ -304,7 +311,8 @@ fn summary(c: &Connection, id: &str, now: i64) -> rusqlite::Result<Option<ItemSu
     let mut stmt = c.prepare_cached(
         "SELECT o.url, o.host, o.status, o.interval_minutes, ob.price_minor, ob.observed_at,
                 (SELECT outcome FROM checks WHERE offer_id = o.id ORDER BY checked_at DESC, rowid DESC LIMIT 1),
-                (SELECT MAX(checked_at) FROM checks WHERE offer_id = o.id)
+                (SELECT MAX(checked_at) FROM checks WHERE offer_id = o.id),
+                COALESCE(NULLIF(o.store, ''), o.host)
          FROM offers o
          LEFT JOIN observations ob ON ob.rowid = (SELECT rowid FROM observations WHERE offer_id = o.id
                                                   ORDER BY observed_at DESC, rowid DESC LIMIT 1)
@@ -316,6 +324,7 @@ fn summary(c: &Connection, id: &str, now: i64) -> rusqlite::Result<Option<ItemSu
             Ok(OfferRow {
                 url: r.get(0)?,
                 host: r.get(1)?,
+                store: r.get(8)?,
                 status: r.get(2)?,
                 interval: r.get(3)?,
                 last_price: r.get(4)?,
@@ -391,6 +400,7 @@ fn summary(c: &Connection, id: &str, now: i64) -> rusqlite::Result<Option<ItemSu
         id: id.to_owned(),
         name,
         host: shown.map(|o| o.host.clone()).unwrap_or_default(),
+        store: shown.map(|o| o.store.clone()).unwrap_or_default(),
         url: shown.map(|o| o.url.clone()).unwrap_or_default(),
         status: match status.as_str() {
             "active" if all_broken => "broken",

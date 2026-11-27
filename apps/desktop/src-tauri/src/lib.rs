@@ -1,14 +1,11 @@
-//! Composition root of the desktop app: opens the database, wires the store source behind the politeness
-//! decorator, and exposes the use cases and queries as commands. The scheduler and the tray arrive in Phase 4.
+//! Composition root of the desktop app: builds every adapter once, injects them into the `Watch` facade, and
+//! exposes use cases and queries as IPC commands (`commands/`). The scheduler and the tray arrive in Phase 4.
 
 mod commands;
 mod error;
+mod state;
 
-use std::{
-    collections::HashMap,
-    path::PathBuf,
-    sync::{Arc, Mutex},
-};
+use std::{path::PathBuf, sync::Arc};
 
 use kernel::SystemClock;
 use source_store::StoreSource;
@@ -16,7 +13,8 @@ use storage_sqlite::Database;
 use tauri::Manager;
 use watch::{Polite, Watch};
 
-use commands::AppState;
+use commands::{alerts, items, pages, settings, stores};
+use state::AppState;
 
 fn data_dir(app: &tauri::App) -> Result<PathBuf, Box<dyn std::error::Error>> {
     // BAIXOU_DATA_DIR overrides the OS location for dev runs and tests (docs/ENVIRONMENT.md).
@@ -26,43 +24,44 @@ fn data_dir(app: &tauri::App) -> Result<PathBuf, Box<dyn std::error::Error>> {
     }
 }
 
+/// Wires the adapters behind the ports.
+fn compose(app: &tauri::App) -> Result<AppState, Box<dyn std::error::Error>> {
+    let db = Arc::new(Database::open(&data_dir(app)?.join("baixou.sqlite"))?);
+    let source = Arc::new(Polite::new(StoreSource::new()?));
+    let clock = Arc::new(SystemClock);
+    let watch = Watch::new(db.clone(), source, clock.clone());
+    Ok(AppState::new(watch, db, clock))
+}
+
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
-            let db = Arc::new(Database::open(&data_dir(app)?.join("baixou.sqlite"))?);
-            let source = Arc::new(Polite::new(StoreSource::new()?));
-            let clock = Arc::new(SystemClock);
-            let watch = Watch::new(db.clone(), source, clock.clone());
-            app.manage(AppState {
-                watch,
-                db,
-                clock,
-                previews: Mutex::new(HashMap::new()),
-            });
+            let state = compose(app)?;
+            app.manage(state);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            commands::list_items,
-            commands::get_item,
-            commands::preview_link,
-            commands::add_item,
-            commands::check_now,
-            commands::set_paused,
-            commands::archive_item,
-            commands::mark_bought,
-            commands::update_rules,
-            commands::list_alerts,
-            commands::mark_alerts_seen,
-            commands::list_stores,
-            commands::retry_store,
-            commands::pause_store,
-            commands::get_settings,
-            commands::update_settings,
-            commands::save_telegram,
-            commands::send_test_notification,
-            commands::get_diagnostics,
-            commands::open_page,
+            items::list_items,
+            items::get_item,
+            items::preview_link,
+            items::add_item,
+            items::check_now,
+            items::set_paused,
+            items::archive_item,
+            items::mark_bought,
+            items::update_rules,
+            alerts::list_alerts,
+            alerts::mark_alerts_seen,
+            stores::list_stores,
+            stores::retry_store,
+            stores::pause_store,
+            settings::get_settings,
+            settings::update_settings,
+            settings::save_telegram,
+            settings::send_test_notification,
+            settings::get_diagnostics,
+            pages::open_page,
         ])
         .run(tauri::generate_context!())
 }

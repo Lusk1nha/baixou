@@ -1,21 +1,14 @@
 //! The `WatchItem` aggregate: the product the user wants, with one offer per store (D15).
 
-use kernel::{DAY_MS, MINUTE_MS, Money};
+use kernel::{Money, new_id};
 
 use super::{
-    health::is_fresh,
     identity::ProductIdentity,
-    outcome::{CheckOutcome, OutcomeKind},
+    offer::{Observation, Offer, OfferStatus},
+    outcome::{CheckOutcome, Listing, OutcomeKind},
     rules::{AlertKind, AlertRule, Facts, Policy, PriceWindow},
 };
 use crate::{Result, WatchError};
-
-/// Consecutive failures that turn an offer `Broken`.
-pub const BROKEN_AFTER: u32 = 3;
-/// A read further than this from the offer's last good price is `Suspicious` (percent).
-pub const SANITY_JUMP_PERCENT: i64 = 40;
-/// Re-check delay after a suspicious read.
-pub const SUSPICIOUS_RECHECK_MS: i64 = 15 * MINUTE_MS;
 
 /// Item lifecycle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,89 +44,6 @@ impl ItemStatus {
     }
 }
 
-/// Offer lifecycle.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OfferStatus {
-    /// Checked.
-    Active,
-    /// Failed [`BROKEN_AFTER`] times in a row; still checked, back to `Active` on the next good read.
-    Broken,
-    /// Removed by the user, kept with its history.
-    Dropped,
-}
-
-impl OfferStatus {
-    /// Stable string.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Active => "active",
-            Self::Broken => "broken",
-            Self::Dropped => "dropped",
-        }
-    }
-
-    /// Inverse of [`Self::as_str`].
-    #[must_use]
-    pub fn parse(text: &str) -> Option<Self> {
-        [Self::Active, Self::Broken, Self::Dropped]
-            .into_iter()
-            .find(|s| s.as_str() == text)
-    }
-}
-
-/// A price and when it was read.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PriceAt {
-    /// The price.
-    pub price: Money,
-    /// Unix ms.
-    pub at: i64,
-}
-
-/// One place the price is read (a store link). The unit that gets checked.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Offer {
-    /// Offer id.
-    pub id: String,
-    /// Canonical URL.
-    pub url: String,
-    /// Host without `www.`.
-    pub host: String,
-    /// The store's title.
-    pub title: Option<String>,
-    /// Marketplace seller.
-    pub seller: Option<String>,
-    /// Lifecycle.
-    pub status: OfferStatus,
-    /// Check interval.
-    pub interval_minutes: i64,
-    /// Next scheduled check, unix ms.
-    pub next_check_at: i64,
-    /// Failures in a row.
-    pub consecutive_failures: u32,
-    /// A suspicious price waiting for a second matching read.
-    pub suspect_minor: Option<i64>,
-    /// Last good read (loaded from observations).
-    pub last_read: Option<PriceAt>,
-    /// Outcome of the last check (loaded from checks).
-    pub last_outcome: Option<OutcomeKind>,
-    /// Unix ms.
-    pub created_at: i64,
-}
-
-impl Offer {
-    fn is_buyable(&self, now: i64) -> bool {
-        self.status != OfferStatus::Dropped
-            && self.last_outcome != Some(OutcomeKind::OutOfStock)
-            && is_fresh(
-                self.last_read.as_ref().map(|r| r.at),
-                self.interval_minutes,
-                now,
-            )
-    }
-}
-
 /// When the user bought it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bought {
@@ -162,7 +72,7 @@ pub struct Recorded {
     /// Stored outcome (`Suspicious` when the sanity policy rejected the read).
     pub kind: OutcomeKind,
     /// Price and list price to append to the history, for a sane read.
-    pub observation: Option<(Money, Option<Money>)>,
+    pub observation: Option<Observation>,
     /// Alerts that fired.
     pub alerts: Vec<NewAlert>,
 }
@@ -191,6 +101,27 @@ pub struct WatchItem {
 }
 
 impl WatchItem {
+    /// Factory: a new product item from its first offer and what the page said about it. Goals are added with
+    /// [`Self::set_rules`] after the first read is recorded, so a goal the price already meets does not fire.
+    #[must_use]
+    pub fn new_product(name: &str, offer: Offer, listing: &Listing, now: i64) -> Self {
+        Self {
+            id: new_id(),
+            name: name.trim().to_owned(),
+            identity: ProductIdentity {
+                gtin: listing.gtin.clone(),
+                brand: listing.brand.clone(),
+                mpn: listing.mpn.clone(),
+            },
+            status: ItemStatus::Active,
+            offers: vec![offer],
+            rules: Vec::new(),
+            bought: None,
+            image_url: listing.image_url.clone(),
+            created_at: now,
+        }
+    }
+
     /// The lowest fresh in-stock price across offers, with its offer.
     #[must_use]
     pub fn best_price(&self, now: i64) -> Option<(&Offer, &Money)> {
@@ -232,55 +163,7 @@ impl WatchItem {
             .find(|o| o.id == offer_id && o.status != OfferStatus::Dropped)
             .ok_or(WatchError::NotFound)?;
 
-        if let Some(listing) = outcome.listing() {
-            offer.title = listing.title.clone().or(offer.title.take());
-            offer.seller = listing.seller.clone().or(offer.seller.take());
-        }
-        let mut kind = outcome.kind();
-        let mut observation = None;
-        if let CheckOutcome::Read {
-            price, list_price, ..
-        } = outcome
-        {
-            let jump = offer.last_read.as_ref().is_some_and(|last| {
-                (price.minor - last.price.minor).abs() * 100
-                    > last.price.minor * SANITY_JUMP_PERCENT
-            });
-            if jump && offer.suspect_minor != Some(price.minor) {
-                offer.suspect_minor = Some(price.minor);
-                kind = OutcomeKind::Suspicious;
-            } else {
-                offer.suspect_minor = None;
-                offer.last_read = Some(PriceAt {
-                    price: price.clone(),
-                    at: now,
-                });
-                observation = Some((price, list_price));
-            }
-        }
-        offer.last_outcome = Some(kind);
-
-        if kind.is_failure() {
-            offer.consecutive_failures += 1;
-            if offer.consecutive_failures >= BROKEN_AFTER && offer.status == OfferStatus::Active {
-                offer.status = OfferStatus::Broken;
-            }
-        } else if matches!(kind, OutcomeKind::Read | OutcomeKind::OutOfStock) {
-            offer.consecutive_failures = 0;
-            if offer.status == OfferStatus::Broken {
-                offer.status = OfferStatus::Active;
-            }
-        }
-        let interval = offer.interval_minutes * MINUTE_MS;
-        offer.next_check_at = now
-            + match kind {
-                OutcomeKind::Suspicious => SUSPICIOUS_RECHECK_MS,
-                k if k.is_failure() => {
-                    let backoff = interval.saturating_mul(1 << offer.consecutive_failures.min(3));
-                    backoff.min(interval.max(DAY_MS))
-                }
-                _ => interval,
-            };
+        let (kind, observation) = offer.record(outcome, now);
         let offer_id = offer.id.clone();
 
         let mut alerts = Vec::new();

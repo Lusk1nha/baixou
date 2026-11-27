@@ -1,0 +1,91 @@
+import type { ItemHealth } from './health';
+import type { Money } from './money';
+import type { AlertRule } from './rules';
+
+export type ItemStatus = 'active' | 'paused' | 'broken' | 'archived' | 'bought';
+
+export type CheckOutcome =
+  'read' | 'out_of_stock' | 'blocked' | 'price_not_found' | 'gone' | 'network' | 'suspicious';
+
+export type Category = 'console' | 'phone' | 'headphones' | 'laptop' | 'tv' | 'reader' | 'other';
+
+/** An item as the watchlist shows it: its best offer's price and how it moved. */
+export type WatchItemSummary = {
+  id: string;
+  name: string;
+  /** Store of the best offer ("Kabum"). */
+  store: string;
+  host: string;
+  url: string;
+  category: Category;
+  status: ItemStatus;
+  health: ItemHealth;
+  /** Best fresh price, or the last one seen when nothing is fresh. */
+  price: Money | null;
+  /** The good price before the last one, for "change since last check". */
+  previousPrice: Money | null;
+  /** Price 7 days ago, for "change this week". */
+  weekAgoPrice: Money | null;
+  lowestPrice: Money | null;
+  /** Target of the enabled below_target goal, if any. */
+  target: Money | null;
+  /** One point per day for the last 30 days; null where the price was not seen. */
+  sparkline: (Money | null)[];
+  lastSeenAt: string | null;
+  lastCheckedAt: string | null;
+};
+
+export type PricePoint = { at: string; price: Money | null };
+
+/** One slot in the health strip: a check, or a slot where the computer was off. */
+export type CheckEntry = { at: string; outcome: CheckOutcome | 'missed' };
+
+/** The item page: the summary plus its history, checks and goals. */
+export type WatchItemDetail = WatchItemSummary & {
+  createdAt: string;
+  history: PricePoint[];
+  checks: CheckEntry[];
+  rules: AlertRule[];
+};
+
+// Item rules: facts about one item, used by every screen that shows it.
+
+/** At or below the goal, on a fresh price. */
+export const isOnGoal = (item: WatchItemSummary) =>
+  item.health === 'healthy' &&
+  item.price !== null &&
+  item.target !== null &&
+  item.price <= item.target;
+
+export const droppedThisWeek = (item: WatchItemSummary) =>
+  item.price !== null && item.weekAgoPrice !== null && item.price < item.weekAgoPrice;
+
+/** The lowest price ever seen, with enough history for that to mean something. */
+export const isLowestEver = (item: WatchItemSummary) =>
+  item.health === 'healthy' &&
+  item.price !== null &&
+  item.price === item.lowestPrice &&
+  item.sparkline.filter((p) => p !== null).length > 7;
+
+/** Trend of the last 30 days. */
+export function trendOf(item: WatchItemSummary): 'down' | 'up' | 'flat' {
+  const seen = item.sparkline.filter((p) => p !== null);
+  const first = seen[0];
+  const last = seen.at(-1);
+  if (first === undefined || last === undefined || first === last) return 'flat';
+  return last < first ? 'down' : 'up';
+}
+
+/** How far the price is above the goal (negative: below it). */
+export const distanceToGoal = (price: Money | null, target: Money | null) =>
+  price === null || target === null ? null : price - target;
+
+export type CheckTone = 'read' | 'failed' | 'other' | 'missed';
+
+/** Whether a check counts as a good read, a failure, or neither. */
+export function checkTone(outcome: CheckEntry['outcome']): CheckTone {
+  if (outcome === 'read') return 'read';
+  if (outcome === 'missed') return 'missed';
+  if (outcome === 'out_of_stock' || outcome === 'suspicious') return 'other';
+  return 'failed';
+}

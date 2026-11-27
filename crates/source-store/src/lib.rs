@@ -1,170 +1,80 @@
-//! `PriceSource` for store pages (docs/SOURCES.md): rung 1 is a plain HTTP client, rung 2 emulates Chrome's
-//! TLS/HTTP2 fingerprint (S1/S2 showed Amazon needs it). Store payloads never leave this crate: everything becomes
-//! a [`CheckOutcome`].
+//! `PriceSource` for store pages (docs/SOURCES.md). Store payloads never leave this crate: everything becomes a
+//! [`CheckOutcome`] (anti-corruption layer).
+//!
+//! - `fetchers/`: one `Fetcher` strategy per rung of the ladder (plain, Chrome emulation).
+//! - `stores/`: one `StoreAdapter` strategy per store, picked by host through the `StoreRegistry`.
+//! - `page`: the pipeline from a fetched page to an outcome.
 
-mod amazon;
+mod fetchers;
 mod html;
-mod jsonld;
+mod page;
 mod price;
-
-use std::time::Duration;
+mod stores;
 
 use kernel::BoxFuture;
-use watch::{CheckOutcome, Listing, PriceSource, ProductLink};
-use wreq::{Client, header, redirect};
-use wreq_util::Emulation;
+use watch::{CheckOutcome, PriceSource, ProductLink};
 
-/// Hard timeout of one request (docs/ARCHITECTURE.md, performance budgets).
-const TIMEOUT: Duration = Duration::from_secs(20);
-/// Pages bigger than this are cut (Amazon is ~1.7 MB).
-const MAX_BODY: usize = 8 * 1024 * 1024;
-const ACCEPT: &str = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
-const LANGUAGE: &str = "pt-BR,pt;q=0.9,en;q=0.5";
-const USER_AGENT: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
+pub use fetchers::{ChromeFetcher, Fetcher, PlainFetcher, Response};
+pub use page::{Page, read_page};
+pub use stores::{Amazon, JsonLdStore, MercadoLivre, StoreAdapter, StoreRegistry};
 
-/// Reads store pages at rung 1 or 2.
+/// Reads store pages: the ladder of fetchers plus the store registry.
 pub struct StoreSource {
-    plain: Client,
-    browser_like: Client,
-}
-
-/// What came back from the store, before extraction.
-pub struct Page<'a> {
-    /// HTTP status.
-    pub status: u16,
-    /// The URL that was asked for.
-    pub requested: &'a str,
-    /// Where redirects ended.
-    pub final_url: &'a str,
-    /// Body text.
-    pub body: &'a str,
+    ladder: Vec<Box<dyn Fetcher>>,
+    registry: StoreRegistry,
 }
 
 impl StoreSource {
-    /// Builds both clients.
+    /// Factory: the production ladder (rung 1 plain, rung 2 Chrome) and the default stores.
     ///
     /// # Errors
     /// When the TLS backend cannot start.
     pub fn new() -> Result<Self, wreq::Error> {
-        let mut headers = header::HeaderMap::new();
-        headers.insert(header::ACCEPT, header::HeaderValue::from_static(ACCEPT));
-        headers.insert(
-            header::ACCEPT_LANGUAGE,
-            header::HeaderValue::from_static(LANGUAGE),
-        );
-        let plain = Client::builder()
-            .user_agent(USER_AGENT)
-            .default_headers(headers)
-            .redirect(redirect::Policy::limited(5))
-            .timeout(TIMEOUT)
-            .build()?;
-        let browser_like = Client::builder()
-            .emulation(Emulation::Chrome149)
-            .redirect(redirect::Policy::limited(5))
-            .timeout(TIMEOUT)
-            .build()?;
-        Ok(Self {
-            plain,
-            browser_like,
-        })
+        Ok(Self::with(
+            vec![
+                Box::new(PlainFetcher::new()?),
+                Box::new(ChromeFetcher::new()?),
+            ],
+            StoreRegistry::default(),
+        ))
+    }
+
+    /// Any ladder and registry (tests, or a new rung).
+    #[must_use]
+    pub fn with(ladder: Vec<Box<dyn Fetcher>>, registry: StoreRegistry) -> Self {
+        Self { ladder, registry }
     }
 
     async fn get(&self, url: &str, rung: u8) -> CheckOutcome {
-        let request = if rung >= 2 {
-            self.browser_like
-                .get(url)
-                .header(header::ACCEPT_LANGUAGE, LANGUAGE)
-        } else {
-            self.plain.get(url)
-        };
-        let Ok(response) = request.send().await else {
+        let index = usize::from(rung.max(1) - 1).min(self.ladder.len().saturating_sub(1));
+        let Some(fetcher) = self.ladder.get(index) else {
             return CheckOutcome::Network;
         };
-        let status = response.status().as_u16();
-        let final_url = response.uri().to_string();
-        let Ok(bytes) = response.bytes().await else {
+        let Some(response) = fetcher.get(url).await else {
             return CheckOutcome::Network;
         };
-        let body = String::from_utf8_lossy(&bytes[..bytes.len().min(MAX_BODY)]);
-        read_page(&Page {
-            status,
-            requested: url,
-            final_url: &final_url,
-            body: &body,
-        })
+        read_page(
+            &self.registry,
+            &Page {
+                status: response.status,
+                requested: url,
+                final_url: &response.final_url,
+                body: &response.body,
+            },
+        )
     }
 }
 
 impl PriceSource for StoreSource {
     fn max_rung(&self) -> u8 {
-        2
+        u8::try_from(self.ladder.len()).unwrap_or(u8::MAX)
+    }
+
+    fn store_name(&self, link: &ProductLink) -> String {
+        self.registry.name(&link.host)
     }
 
     fn fetch<'a>(&'a self, url: &'a str, rung: u8) -> BoxFuture<'a, CheckOutcome> {
         Box::pin(self.get(url, rung))
     }
-}
-
-fn blocked(signal: &str) -> CheckOutcome {
-    CheckOutcome::Blocked {
-        signal: signal.into(),
-    }
-}
-
-/// Turns a fetched page into an outcome: HTTP status, redirects, block signatures, then the extractors.
-#[must_use]
-pub fn read_page(page: &Page<'_>) -> CheckOutcome {
-    match page.status {
-        404 | 410 => return CheckOutcome::Gone,
-        403 | 429 => return blocked(&format!("http_{}", page.status)),
-        500.. => return CheckOutcome::Network,
-        _ => {}
-    }
-    let final_link = ProductLink::parse(page.final_url);
-    let final_path = page
-        .final_url
-        .split_once("://")
-        .map_or("", |(_, r)| r.find('/').map_or("/", |i| &r[i..]));
-    if [
-        "/gz/account-verification",
-        "/login",
-        "/signin",
-        "/ap/signin",
-    ]
-    .iter()
-    .any(|p| final_path.starts_with(p))
-    {
-        return blocked("login_wall");
-    }
-    let asked_home = ProductLink::parse(page.requested)
-        .is_some_and(|l| l.url.ends_with(".com.br/") || l.url.ends_with(".com/"));
-    if final_link.is_some() && (final_path == "/" || final_path.starts_with("/?")) && !asked_home {
-        return CheckOutcome::Gone;
-    }
-    // Bot pages answer 200 (Amazon's "Continuar comprando"), so they are recognised by signature.
-    let body = page.body;
-    if body.contains("validateCaptcha") {
-        return blocked("amazon_bot_page");
-    }
-    if body.contains("<title>Just a moment...</title>") || body.contains("cf-chl-") {
-        return blocked("challenge");
-    }
-    if body.contains("captcha-delivery.com") || body.contains("px-captcha") {
-        return blocked("captcha");
-    }
-    let host = final_link.map(|l| l.host).unwrap_or_default();
-    let extracted = if host.starts_with("amazon.") {
-        amazon::extract(body)
-    } else {
-        None
-    };
-    extracted
-        .or_else(|| jsonld::extract(body))
-        .unwrap_or_else(|| {
-            CheckOutcome::PriceNotFound(Listing {
-                title: html::og(body, "title").or_else(|| html::title(body)),
-                image_url: html::og(body, "image"),
-                ..Listing::default()
-            })
-        })
 }

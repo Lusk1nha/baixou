@@ -1,0 +1,63 @@
+import { invoke } from '@tauri-apps/api/core';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import fixture from './contract.fixture.json';
+import { createTauriGateway } from './tauri-gateway';
+
+// The fixture is what the Rust shell returned in a real run (`cargo test -p baixou --test engine -- --ignored`).
+// Regenerate it when a DTO changes; this test then proves the gateway still parses and maps it.
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
+const invokeMock = vi.mocked(invoke);
+
+describe('tauri gateway', () => {
+  beforeEach(() => invokeMock.mockReset());
+
+  it('parses every screen DTO the shell sends and maps it to the domain', async () => {
+    const replies: Record<string, unknown> = {
+      list_items: fixture.watchlist,
+      get_item: fixture.detail,
+      list_alerts: fixture.alerts,
+      list_stores: fixture.stores,
+      get_diagnostics: fixture.diagnostics,
+    };
+    invokeMock.mockImplementation((command) => Promise.resolve(replies[command]));
+    const gateway = createTauriGateway();
+
+    const items = await gateway.listItems();
+    expect(items.map((i) => i.store)).toEqual(['Kabum', '127.0.0.1']);
+    expect(items[0]?.category).toBe('console');
+    const detail = await gateway.getItem(fixture.detail.id);
+    expect(detail.rules.map((r) => r.kind)).toEqual(['below_target', 'new_low']);
+    expect((await gateway.listAlerts()).every((a) => a.store === '127.0.0.1')).toBe(true);
+    expect((await gateway.listStores()).map((s) => s.store)).toEqual(['127.0.0.1', 'Kabum']);
+    expect((await gateway.getDiagnostics()).pendingAlerts).toBe(3);
+  });
+
+  it('rejects a reply that drifted from the contract', async () => {
+    invokeMock.mockResolvedValue([{ ...fixture.watchlist[0], price: 'R$ 10' }]);
+    await expect(createTauriGateway().listItems()).rejects.toThrow();
+  });
+
+  it('turns previews into the add flow shapes', async () => {
+    invokeMock.mockResolvedValueOnce({
+      ok: true,
+      url: 'https://www.kabum.com.br/produto/1/x',
+      host: 'kabum.com.br',
+      store: 'Kabum',
+      name: 'Console PlayStation 5',
+      price: 428900,
+      suggestedTarget: 386000,
+    });
+    expect(await createTauriGateway().previewLink('x')).toMatchObject({
+      ok: true,
+      store: 'Kabum',
+      category: 'console',
+    });
+    invokeMock.mockResolvedValueOnce({ ok: false, url: 'x', reason: 'gone' });
+    expect(await createTauriGateway().previewLink('x')).toEqual({
+      ok: false,
+      url: 'x',
+      reason: 'gone',
+    });
+  });
+});

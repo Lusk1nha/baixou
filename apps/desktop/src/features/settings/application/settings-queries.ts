@@ -1,0 +1,73 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { useGateway } from '@/shared/application/use-gateway';
+import { keys } from '@/shared/application/query-keys';
+import type { Settings } from '@/domain';
+
+export function useSettings() {
+  const gateway = useGateway();
+  return useQuery({ queryKey: keys.settings, queryFn: () => gateway.getSettings() });
+}
+
+export function useUpdateSettings() {
+  const gateway = useGateway();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: Partial<Settings>) => gateway.updateSettings(patch),
+    // optimistic: a switch flips at once and rolls back if saving fails
+    onMutate: async (patch) => {
+      await client.cancelQueries({ queryKey: keys.settings });
+      const before = client.getQueryData<Settings>(keys.settings);
+      if (before) client.setQueryData(keys.settings, { ...before, ...patch });
+      return { before };
+    },
+    onError: (_e, _p, context) => {
+      if (context?.before) client.setQueryData(keys.settings, context.before);
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: keys.settings }),
+  });
+}
+
+export function useSaveTelegram() {
+  const gateway = useGateway();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ token, chatId }: { token: string; chatId: string }) =>
+      gateway.saveTelegram(token, chatId),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.settings }),
+  });
+}
+
+export function useSendTestNotification() {
+  const gateway = useGateway();
+  return useMutation({ mutationFn: () => gateway.sendTestNotification() });
+}
+
+export function useStores() {
+  const gateway = useGateway();
+  return useQuery({ queryKey: keys.stores, queryFn: () => gateway.listStores() });
+}
+
+export function useStoreAction() {
+  const gateway = useGateway();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ host, action }: { host: string; action: 'retry' | 'pause' }) =>
+      action === 'retry' ? gateway.retryStore(host) : gateway.pauseStore(host),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.stores }),
+  });
+}
+
+export function useDiagnostics() {
+  const gateway = useGateway();
+  return useQuery({
+    queryKey: keys.diagnostics,
+    queryFn: () => gateway.getDiagnostics(),
+    refetchInterval: 60_000,
+  });
+}
+
+/** Demo data controls, present only when the app runs on the fake backend. */
+export function useDemoControls() {
+  return useGateway().demo;
+}

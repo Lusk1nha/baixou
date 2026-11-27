@@ -9,7 +9,10 @@ use rusqlite::Connection;
 use watch::{Result, WatchError};
 
 /// Embedded migrations, in order. Never edit an applied one: add the next.
-const MIGRATIONS: [&str; 1] = [include_str!("../migrations/0001_init.sql")];
+const MIGRATIONS: [&str; 2] = [
+    include_str!("../migrations/0001_init.sql"),
+    include_str!("../migrations/0002_offer_store_name.sql"),
+];
 
 /// The one SQLite connection of the app.
 pub struct Database {
@@ -74,6 +77,18 @@ impl Database {
     }
 }
 
+/// The backup holds the same secrets as the database (the Telegram token).
+#[cfg(unix)]
+fn restrict_to_owner(path: &Path) -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600)).map_err(storage)
+}
+
+#[cfg(not(unix))]
+fn restrict_to_owner(_path: &Path) -> Result<()> {
+    Ok(())
+}
+
 #[cfg(unix)]
 fn create_owner_only(path: &Path) -> Result<()> {
     use std::os::unix::fs::OpenOptionsExt;
@@ -108,6 +123,7 @@ fn migrate(conn: &Connection, path: Option<&Path>) -> Result<()> {
         let backup = path.with_extension(format!("before-v{}.sqlite", applied + 1));
         conn.execute("VACUUM INTO ?1", [backup.to_string_lossy()])
             .map_err(storage)?;
+        restrict_to_owner(&backup)?;
     }
     for (i, sql) in MIGRATIONS.iter().enumerate().skip(applied) {
         conn.execute_batch(&format!(

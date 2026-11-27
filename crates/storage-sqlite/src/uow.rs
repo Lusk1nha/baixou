@@ -6,7 +6,7 @@ use kernel::{DAY_MS, Money, new_id};
 use rusqlite::{Connection, OptionalExtension, params};
 use watch::{
     AlertRule, Bought, CheckRecord, HostProfile, ItemStatus, NewAlert, Offer, OfferStatus,
-    OutcomeKind, Policy, PriceAt, PriceWindow, ProductIdentity, Result, Store, UnitOfWork,
+    OutcomeKind, Policy, PriceAt, PriceWindow, ProductIdentity, Result, Storage, UnitOfWork,
     WatchError, WatchItem,
 };
 
@@ -15,7 +15,7 @@ use crate::database::{Database, storage};
 /// How far back the goals look (the longest `DropPercent` window the UI offers, with room).
 const WINDOW_DAYS: i64 = 90;
 
-impl Store for Database {
+impl Storage for Database {
     fn begin(&self) -> Result<Box<dyn UnitOfWork + '_>> {
         let conn = self.lock();
         conn.execute_batch("BEGIN IMMEDIATE").map_err(storage)?;
@@ -146,10 +146,10 @@ impl UnitOfWork for Uow<'_> {
             self.conn
                 .execute(
                     "INSERT INTO offers (id, item_id, url, host, title, seller, status, interval_minutes, next_check_at,
-                                         consecutive_failures, suspect_minor, created_at)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+                                         consecutive_failures, suspect_minor, created_at, store)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
                      ON CONFLICT (id) DO UPDATE SET title = ?5, seller = ?6, status = ?7, interval_minutes = ?8,
-                       next_check_at = ?9, consecutive_failures = ?10, suspect_minor = ?11",
+                       next_check_at = ?9, consecutive_failures = ?10, suspect_minor = ?11, store = ?13",
                     params![
                         o.id,
                         item.id,
@@ -162,7 +162,8 @@ impl UnitOfWork for Uow<'_> {
                         o.next_check_at,
                         o.consecutive_failures,
                         o.suspect_minor,
-                        o.created_at
+                        o.created_at,
+                        o.store
                     ],
                 )
                 .map_err(storage)?;
@@ -283,9 +284,9 @@ impl Uow<'_> {
         let mut stmt = self
             .conn
             .prepare_cached(
-                "SELECT o.id, o.url, o.host, o.title, o.seller, o.status, o.interval_minutes, o.next_check_at,
-                        o.consecutive_failures, o.suspect_minor, o.created_at, ob.price_minor, ob.currency,
-                        ob.observed_at,
+                "SELECT o.id, o.url, o.host, o.store, o.title, o.seller, o.status, o.interval_minutes,
+                        o.next_check_at, o.consecutive_failures, o.suspect_minor, o.created_at,
+                        ob.price_minor, ob.currency, ob.observed_at,
                         (SELECT outcome FROM checks WHERE offer_id = o.id ORDER BY checked_at DESC, rowid DESC LIMIT 1)
                  FROM offers o
                  LEFT JOIN observations ob ON ob.rowid = (SELECT rowid FROM observations WHERE offer_id = o.id
@@ -293,68 +294,39 @@ impl Uow<'_> {
                  WHERE o.item_id = ?1 ORDER BY o.created_at, o.rowid",
             )
             .map_err(storage)?;
-        let rows = stmt
-            .query_map([item_id], |r| {
-                Ok((
-                    (
-                        r.get::<_, String>(0)?,
-                        r.get(1)?,
-                        r.get(2)?,
-                        r.get(3)?,
-                        r.get(4)?,
-                    ),
-                    (
-                        r.get::<_, String>(5)?,
-                        r.get(6)?,
-                        r.get(7)?,
-                        r.get(8)?,
-                        r.get(9)?,
-                        r.get(10)?,
-                    ),
-                    (
-                        r.get::<_, Option<i64>>(11)?,
-                        r.get::<_, Option<String>>(12)?,
-                        r.get::<_, Option<i64>>(13)?,
-                    ),
-                    r.get::<_, Option<String>>(14)?,
-                ))
+        stmt.query_map([item_id], |r| {
+            let status: String = r.get(6)?;
+            let last_read = match (
+                r.get::<_, Option<i64>>(12)?,
+                r.get::<_, Option<String>>(13)?,
+                r.get::<_, Option<i64>>(14)?,
+            ) {
+                (Some(minor), Some(currency), Some(at)) => Some(PriceAt {
+                    price: Money::new(minor, currency),
+                    at,
+                }),
+                _ => None,
+            };
+            let outcome: Option<String> = r.get(15)?;
+            Ok(Offer {
+                id: r.get(0)?,
+                url: r.get(1)?,
+                host: r.get(2)?,
+                store: r.get(3)?,
+                title: r.get(4)?,
+                seller: r.get(5)?,
+                status: OfferStatus::parse(&status).ok_or(rusqlite::Error::InvalidQuery)?,
+                interval_minutes: r.get(7)?,
+                next_check_at: r.get(8)?,
+                consecutive_failures: r.get(9)?,
+                suspect_minor: r.get(10)?,
+                created_at: r.get(11)?,
+                last_read,
+                last_outcome: outcome.as_deref().and_then(OutcomeKind::parse),
             })
-            .and_then(Iterator::collect::<rusqlite::Result<Vec<_>>>)
-            .map_err(storage)?;
-        rows.into_iter()
-            .map(
-                |(
-                    (id, url, host, title, seller),
-                    (status, interval, next, failures, suspect, created),
-                    last,
-                    outcome,
-                )| {
-                    let last_read = match last {
-                        (Some(minor), Some(currency), Some(at)) => Some(PriceAt {
-                            price: Money::new(minor, currency),
-                            at,
-                        }),
-                        _ => None,
-                    };
-                    Ok(Offer {
-                        id,
-                        url,
-                        host,
-                        title,
-                        seller,
-                        status: OfferStatus::parse(&status)
-                            .ok_or_else(|| corrupt("offer status"))?,
-                        interval_minutes: interval,
-                        next_check_at: next,
-                        consecutive_failures: failures,
-                        suspect_minor: suspect,
-                        last_read,
-                        last_outcome: outcome.as_deref().and_then(OutcomeKind::parse),
-                        created_at: created,
-                    })
-                },
-            )
-            .collect()
+        })
+        .and_then(Iterator::collect)
+        .map_err(storage)
     }
 
     fn rules(&self, item_id: &str) -> Result<Vec<AlertRule>> {

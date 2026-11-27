@@ -1,4 +1,4 @@
-import type { Alert } from '@/shared/gateway/types';
+import type { Alert } from '@/domain';
 
 export type AlertGroup = { key: 'today' | 'yesterday' | 'earlier'; alerts: Alert[] };
 

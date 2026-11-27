@@ -1,2 +1,2 @@
-export { AlertsPage } from './pages/AlertsPage';
-export { useUnseenAlertCount } from './queries/alerts-queries';
+export { AlertsPage } from './ui/pages/AlertsPage';
+export { useUnseenAlertCount } from './application/alerts-queries';

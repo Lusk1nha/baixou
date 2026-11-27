@@ -1,4 +1,4 @@
-import type { CheckEntry, Money, PricePoint } from '@/shared/gateway/types';
+import { checkTone, type CheckEntry, type PricePoint } from '@/domain';
 
 export const periods = [7, 30, 90, 0] as const;
 export type Period = (typeof periods)[number];
@@ -23,15 +23,6 @@ export function lowestPoint(points: { at: number; price: number | null }[]) {
   return lowest;
 }
 
-export type CheckTone = 'read' | 'failed' | 'other' | 'missed';
-
-export function checkTone(outcome: CheckEntry['outcome']): CheckTone {
-  if (outcome === 'read') return 'read';
-  if (outcome === 'missed') return 'missed';
-  if (outcome === 'out_of_stock' || outcome === 'suspicious') return 'other';
-  return 'failed';
-}
-
 /** The last failures, newest first, with repeats of the same outcome collapsed. */
 export function recentFailures(checks: CheckEntry[], limit = 3) {
   const failures: { at: string; outcome: CheckEntry['outcome']; count: number }[] = [];
@@ -43,6 +34,3 @@ export function recentFailures(checks: CheckEntry[], limit = 3) {
   }
   return failures.slice(0, limit);
 }
-
-export const distanceToGoal = (price: Money | null, target: Money | null) =>
-  price === null || target === null ? null : price - target;

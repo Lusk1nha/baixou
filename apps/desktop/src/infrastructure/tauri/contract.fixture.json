@@ -1,0 +1,258 @@
+{
+  "watchlist": [
+    {
+      "id": "01a21f66-3cd4-71c8-aefe-66c0bbd6e2ea",
+      "name": "Console de teste",
+      "host": "kabum.com.br",
+      "store": "Kabum",
+      "url": "https://www.kabum.com.br/produto/989702/console-sony-playstation-5-ssd-825gb-controle-sem-fio-dualsense-2-jogos-digitais-edicao-digital",
+      "status": "active",
+      "health": "healthy",
+      "price": 428900,
+      "previousPrice": null,
+      "weekAgoPrice": null,
+      "lowestPrice": 428900,
+      "target": null,
+      "sparkline": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        428900
+      ],
+      "lastSeenAt": "2026-11-27T23:45:23.668Z",
+      "lastCheckedAt": "2026-11-27T23:45:23.668Z"
+    },
+    {
+      "id": "01a21f66-14c5-75c4-85c0-bfee0442a2fd",
+      "name": "Console de teste",
+      "host": "127.0.0.1",
+      "store": "127.0.0.1",
+      "url": "http://127.0.0.1:4545/p/console",
+      "status": "active",
+      "health": "healthy",
+      "price": 429900,
+      "previousPrice": 479900,
+      "weekAgoPrice": null,
+      "lowestPrice": 429900,
+      "target": 450000,
+      "sparkline": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        429900
+      ],
+      "lastSeenAt": "2026-11-27T23:45:16.420Z",
+      "lastCheckedAt": "2026-11-27T23:45:16.420Z"
+    }
+  ],
+  "detail": {
+    "id": "01a21f66-14c5-75c4-85c0-bfee0442a2fd",
+    "name": "Console de teste",
+    "host": "127.0.0.1",
+    "store": "127.0.0.1",
+    "url": "http://127.0.0.1:4545/p/console",
+    "status": "active",
+    "health": "healthy",
+    "price": 429900,
+    "previousPrice": 479900,
+    "weekAgoPrice": null,
+    "lowestPrice": 429900,
+    "target": 450000,
+    "sparkline": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      429900
+    ],
+    "lastSeenAt": "2026-11-27T23:45:16.420Z",
+    "lastCheckedAt": "2026-11-27T23:45:16.420Z",
+    "createdAt": "2026-11-27T23:45:13.413Z",
+    "history": [
+      {
+        "at": "2026-11-27T23:45:13.413Z",
+        "price": 499900
+      },
+      {
+        "at": "2026-11-27T23:45:14.416Z",
+        "price": 479900
+      },
+      {
+        "at": "2026-11-27T23:45:15.418Z",
+        "price": 479900
+      },
+      {
+        "at": "2026-11-27T23:45:16.420Z",
+        "price": 429900
+      }
+    ],
+    "checks": [
+      {
+        "at": "2026-11-27T23:45:13.413Z",
+        "outcome": "read"
+      },
+      {
+        "at": "2026-11-27T23:45:14.416Z",
+        "outcome": "read"
+      },
+      {
+        "at": "2026-11-27T23:45:15.418Z",
+        "outcome": "read"
+      },
+      {
+        "at": "2026-11-27T23:45:16.420Z",
+        "outcome": "read"
+      }
+    ],
+    "rules": [
+      {
+        "id": "01a21f66-14c5-75c4-85c0-bfef8d0fa610",
+        "enabled": true,
+        "kind": "below_target",
+        "target": 450000
+      },
+      {
+        "id": "01a21f66-14c5-75c4-85c0-bff0657442df",
+        "enabled": true,
+        "kind": "new_low"
+      }
+    ]
+  },
+  "alerts": [
+    {
+      "id": "01a21f66-2084-71b2-a1c5-e3bd89df423a",
+      "itemId": "01a21f66-14c5-75c4-85c0-bfee0442a2fd",
+      "itemName": "Console de teste",
+      "store": "127.0.0.1",
+      "kind": "new_low",
+      "price": 429900,
+      "previousPrice": 479900,
+      "createdAt": "2026-11-27T23:45:16.420Z",
+      "seen": false
+    },
+    {
+      "id": "01a21f66-2084-71b2-a1c5-e3bc1d0d8b3b",
+      "itemId": "01a21f66-14c5-75c4-85c0-bfee0442a2fd",
+      "itemName": "Console de teste",
+      "store": "127.0.0.1",
+      "kind": "below_target",
+      "price": 429900,
+      "previousPrice": 479900,
+      "createdAt": "2026-11-27T23:45:16.420Z",
+      "seen": false
+    },
+    {
+      "id": "01a21f66-18b0-752c-a667-60e5081c3db1",
+      "itemId": "01a21f66-14c5-75c4-85c0-bfee0442a2fd",
+      "itemName": "Console de teste",
+      "store": "127.0.0.1",
+      "kind": "new_low",
+      "price": 479900,
+      "previousPrice": 499900,
+      "createdAt": "2026-11-27T23:45:14.416Z",
+      "seen": false
+    }
+  ],
+  "stores": [
+    {
+      "host": "127.0.0.1",
+      "store": "127.0.0.1",
+      "items": 1,
+      "successRate": 1.0,
+      "rung": 2,
+      "state": "ok"
+    },
+    {
+      "host": "kabum.com.br",
+      "store": "Kabum",
+      "items": 1,
+      "successRate": 1.0,
+      "rung": 1,
+      "state": "ok"
+    }
+  ],
+  "diagnostics": {
+    "online": true,
+    "lastRunAt": "2026-11-27T23:45:23.668Z",
+    "nextRunAt": "2026-11-28T05:45:16.420Z",
+    "pendingAlerts": 3,
+    "databaseBytes": 4096
+  }
+}

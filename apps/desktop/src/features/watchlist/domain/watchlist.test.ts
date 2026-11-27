@@ -1,15 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { WatchItemSummary } from '@/shared/gateway/types';
+import type { WatchItemSummary } from '@/domain';
 
-import {
-  countByFilter,
-  isOnGoal,
-  matchesFilter,
-  sortForList,
-  summaryOf,
-  trendOf,
-} from './watchlist';
+import { countByFilter, matchesFilter, sortForList, summaryOf } from './watchlist';
 
 const item = (over: Partial<WatchItemSummary>): WatchItemSummary => ({
   id: 'x',
@@ -29,18 +22,6 @@ const item = (over: Partial<WatchItemSummary>): WatchItemSummary => ({
   lastSeenAt: null,
   lastCheckedAt: null,
   ...over,
-});
-
-describe('isOnGoal', () => {
-  it('needs a fresh price at or below the target', () => {
-    expect(isOnGoal(item({ price: 9_000, target: 9_000 }))).toBe(true);
-    expect(isOnGoal(item({ price: 9_100, target: 9_000 }))).toBe(false);
-  });
-
-  it('never counts a stale or blocked price', () => {
-    expect(isOnGoal(item({ price: 8_000, target: 9_000, health: 'stale' }))).toBe(false);
-    expect(isOnGoal(item({ price: 8_000, target: 9_000, health: 'blocked' }))).toBe(false);
-  });
 });
 
 describe('filters', () => {
@@ -65,13 +46,5 @@ describe('filters', () => {
 
   it('does not count paused items as watching', () => {
     expect(summaryOf(list).watching).toBe(3);
-  });
-});
-
-describe('trendOf', () => {
-  it('compares the first and last seen points, skipping gaps', () => {
-    expect(trendOf(item({ sparkline: [null, 10_000, null, 9_000] }))).toBe('down');
-    expect(trendOf(item({ sparkline: [9_000, 10_000] }))).toBe('up');
-    expect(trendOf(item({ sparkline: [null] }))).toBe('flat');
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Alert } from '@/shared/gateway/types';
+import type { Alert } from '@/domain';
 
 import { groupByDay } from './alerts';
 

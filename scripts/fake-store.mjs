@@ -24,7 +24,7 @@ const pages = {
   '/bloqueado': () => [403, page('Acesso negado', '')],
   '/captcha': () => [
     200,
-    page('Amazon.com.br', '<form action="/errors/validateCaptcha">Continuar comprando</form>'),
+    page('Just a moment...', '<p>Checking your browser before accessing.</p>'),
   ],
   '/sem-preco': () => [
     200,
@@ -69,7 +69,7 @@ function index() {
     ['/sem-estoque', 'Sem estoque'],
     ['/sem-preco', 'Página sem preço'],
     ['/bloqueado', 'Loja bloqueia (403)'],
-    ['/captcha', 'Página anti-robô (200)'],
+    ['/captcha', 'Desafio anti-robô com status 200'],
     ['/sumiu', 'Link que sumiu (404)'],
     ['/redireciona', 'Redireciona para a home'],
     ['/fora-do-ar', 'Loja fora do ar (503)'],

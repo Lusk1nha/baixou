@@ -4,7 +4,7 @@ use std::{collections::HashMap, sync::Mutex};
 
 use kernel::{BoxFuture, Money};
 
-use crate::{CheckOutcome, Listing, PriceSource};
+use crate::{CheckOutcome, Listing, PriceSource, ProductLink};
 
 /// Scripted outcomes and whether the last one was already served.
 type Queue = (Vec<CheckOutcome>, bool);
@@ -45,6 +45,10 @@ impl FakeSource {
 impl PriceSource for FakeSource {
     fn max_rung(&self) -> u8 {
         2
+    }
+
+    fn store_name(&self, link: &ProductLink) -> String {
+        link.host.clone()
     }
 
     fn fetch<'a>(&'a self, url: &'a str, rung: u8) -> BoxFuture<'a, CheckOutcome> {

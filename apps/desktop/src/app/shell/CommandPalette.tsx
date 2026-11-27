@@ -12,12 +12,12 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { useItems } from '@/features/watchlist';
-import { HealthBadge } from '@/shared/components/HealthBadge';
-import { ProductImage } from '@/shared/components/ProductImage';
+import { HealthBadge } from '@/shared/ui/HealthBadge';
+import { ProductImage } from '@/shared/ui/ProductImage';
 import { formatMoney } from '@/shared/format/format';
 import { strings } from '@/shared/i18n/strings';
-import { useThemeStore } from '@/stores/theme';
-import { useUiStore } from '@/stores/ui';
+import { useThemeStore } from '@/shared/state/theme';
+import { useUiStore } from '@/shared/state/ui';
 
 const s = {
   title: 'Ir para…',

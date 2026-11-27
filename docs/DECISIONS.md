@@ -50,7 +50,7 @@ size that hurts startup (measure first).
 
 ## D10 — Feature-first frontend from `leadpulse`, stack from `ouvidinho`
 
-`pages / components / hooks / queries / domain` per feature, React Compiler, texts in `strings.ts`, colours in one `theme.css`.
+Per-context layers (superseded in shape by D18), React Compiler, texts in `strings.ts`, colours in one `theme.css`.
 TanStack Router instead of react-router: no auth guards here, and it is what `ouvidinho` uses. **Revisit:** no.
 
 ## D11 — English names in code, pt-BR on screen
@@ -97,3 +97,13 @@ sync. IPC is hand-written `invoke` calls validated by zod schemas, tested agains
 `tauri-specta` (release-candidate pins for ~20 commands whose shapes `types.ts` already defines).
 **Revisit when:** a DTO drifts from `types.ts` without a test noticing (then generate bindings), or SQLite work blocks
 the async runtime noticeably (then a dedicated database thread).
+
+## D18 — Layered, domain-driven code on both sides
+
+Backend: the `watch` domain owns the rules (aggregate, entity, value objects, `HostProfile` states, factories); use cases
+are one module each behind the `Watch` facade; stores and fetch rungs are Strategies behind registries in `source-store`;
+ports (`Storage`, `PriceSource`) have adapters and fakes. Frontend: the same shape (pure `domain/` kernel, `Gateway` port
+with Tauri and fake adapters picked by a factory, per-context `domain / application / ui`), enforced by ESLint. The
+pattern map is in ARCHITECTURE.md and FRONTEND.md. Observer (domain events to the UI and the notifier) lands with the
+scheduler in Phase 4, when something happens without a user action; Singleton is not used: the composition root builds
+one instance and injects it. **Revisit when:** a layer only forwards calls with no rule of its own for a whole phase.

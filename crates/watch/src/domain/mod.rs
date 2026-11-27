@@ -1,9 +1,11 @@
 //! Domain: the rules of watching prices. No I/O.
 
 pub mod health;
+pub mod host;
 pub mod identity;
 pub mod item;
 pub mod link;
+pub mod offer;
 pub mod outcome;
 pub mod ports;
 pub mod rules;

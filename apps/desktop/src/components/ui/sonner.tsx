@@ -2,7 +2,7 @@
 
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 
-import { useThemeStore } from '@/stores/theme';
+import { useThemeStore } from '@/shared/state/theme';
 import {
   CircleCheckIcon,
   InfoIcon,

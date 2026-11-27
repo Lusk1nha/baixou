@@ -1,9 +1,12 @@
 //! Ports: what the use cases need from the outside. Adapters implement them; every one has a fake.
 
-use kernel::{BoxFuture, Money};
+use kernel::BoxFuture;
 
 use super::{
+    host::HostProfile,
     item::{NewAlert, WatchItem},
+    link::ProductLink,
+    offer::Observation,
     outcome::{CheckOutcome, OutcomeKind},
     rules::PriceWindow,
 };
@@ -13,34 +16,10 @@ use crate::Result;
 pub trait PriceSource: Send + Sync {
     /// Highest fetch-ladder rung this source can use (docs/SOURCES.md).
     fn max_rung(&self) -> u8;
+    /// Display name of the store behind a link ("Kabum"), from the source's store registry.
+    fn store_name(&self, link: &ProductLink) -> String;
     /// Fetches `url` with the fetcher of `rung`.
     fn fetch<'a>(&'a self, url: &'a str, rung: u8) -> BoxFuture<'a, CheckOutcome>;
-}
-
-/// What Baixou learned about a store host: the rung that works and the circuit breaker.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HostProfile {
-    /// Host without `www.`.
-    pub host: String,
-    /// Fetch-ladder rung to start at.
-    pub rung: u8,
-    /// `Blocked` outcomes in a row, across items.
-    pub blocked_streak: u32,
-    /// No requests to this host before this instant (unix ms).
-    pub cooldown_until: Option<i64>,
-}
-
-impl HostProfile {
-    /// A host never seen: rung 1, breaker closed.
-    #[must_use]
-    pub fn new(host: &str) -> Self {
-        Self {
-            host: host.to_owned(),
-            rung: 1,
-            blocked_streak: 0,
-            cooldown_until: None,
-        }
-    }
 }
 
 /// One check row, with the observation when the read was sane.
@@ -61,11 +40,11 @@ pub struct CheckRecord {
     /// Unix ms.
     pub checked_at: i64,
     /// Price and list price, appended to the history.
-    pub observation: Option<(Money, Option<Money>)>,
+    pub observation: Option<Observation>,
 }
 
-/// Opens a unit of work (one database transaction).
-pub trait Store: Send + Sync {
+/// Opens a unit of work (one database transaction). Named `Storage`, not `Store`: "store" is a shop here.
+pub trait Storage: Send + Sync {
     /// Begins a transaction. Never hold one across network I/O.
     ///
     /// # Errors

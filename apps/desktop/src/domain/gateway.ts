@@ -1,0 +1,47 @@
+import type { Alert } from './alert';
+import type { WatchItemDetail, WatchItemSummary } from './item';
+import type { AddItemInput, LinkPreview } from './link';
+import type { Money } from './money';
+import type { AlertRule } from './rules';
+import type { Diagnostics, Settings } from './settings';
+import type { StoreHealth } from './store';
+
+/** Whole-app states the demo data can force, so every screen can be designed and checked (docs/FRONTEND.md). */
+export const demoScenarios = ['demo', 'healthy', 'empty', 'offline', 'error', 'slow'] as const;
+export type DemoScenario = (typeof demoScenarios)[number];
+
+/** Present only on the fake gateway: switching scenarios reloads the app. */
+export type DemoControls = {
+  current: DemoScenario;
+  select(scenario: DemoScenario): void;
+};
+
+/**
+ * The port: everything the UI needs from the backend. Adapters in `infrastructure/` implement it (Tauri, fake);
+ * only `application/` layers call it.
+ */
+export type Gateway = {
+  listItems(): Promise<WatchItemSummary[]>;
+  getItem(id: string): Promise<WatchItemDetail>;
+  previewLink(url: string): Promise<LinkPreview>;
+  addItem(input: AddItemInput): Promise<WatchItemSummary>;
+  checkNow(id: string): Promise<WatchItemSummary>;
+  setPaused(id: string, paused: boolean): Promise<void>;
+  archiveItem(id: string): Promise<void>;
+  markBought(id: string, pricePaid: Money): Promise<void>;
+  updateRules(id: string, rules: AlertRule[]): Promise<void>;
+  listAlerts(): Promise<Alert[]>;
+  markAlertsSeen(): Promise<void>;
+  listStores(): Promise<StoreHealth[]>;
+  retryStore(host: string): Promise<void>;
+  pauseStore(host: string): Promise<void>;
+  getSettings(): Promise<Settings>;
+  updateSettings(patch: Partial<Settings>): Promise<Settings>;
+  saveTelegram(token: string, chatId: string): Promise<void>;
+  sendTestNotification(): Promise<void>;
+  getDiagnostics(): Promise<Diagnostics>;
+  /** Opens a store page in the default browser (only links the backend knows, in the desktop app). */
+  openPage(url: string): Promise<void>;
+  /** Demo data controls; `null` on the real backend. */
+  demo: DemoControls | null;
+};

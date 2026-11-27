@@ -66,9 +66,9 @@ baixou/
 ├── crates/
 │   ├── kernel/                  # ids (uuidv7), AppError, Money, Clock, EventPublisher, cancellation
 │   ├── watch/                   # bounded context: domain + application (below)
-│   ├── source-store/            # PriceSource adapters for stores: registry, JSON-LD, Mercado Livre API, fetch ladder
+│   ├── source-store/            # PriceSource for stores: fetchers/ (one per rung), stores/ (one adapter per store + registry), page pipeline
 │   ├── source-flights/          # PriceSource adapters for flights (Phase 7)
-│   ├── storage-sqlite/          # repositories, read-side queries, migrations (DATA.md)
+│   ├── storage-sqlite/          # Storage + UnitOfWork (repository), read-side queries, migrations (DATA.md)
 │   └── notify-telegram/         # Notifier over the Telegram Bot API
 ├── scripts/                     # doctor, fake-store (local server with scripted store pages)
 └── docs/
@@ -82,16 +82,20 @@ impersonation, HTML parsing, SQLite) live in adapter crates and never reach `wat
 ```
 crates/watch/src/
 ├── domain/
-│   ├── item.rs          # WatchItem aggregate + Offer entity: state machines, record_outcome(), sanity, best price
+│   ├── item.rs          # WatchItem aggregate: lifecycle, record_outcome(), goals, best price; factory new_product
+│   ├── offer.rs         # Offer entity: per-offer sanity, failures, Broken ⇄ Active, backoff; factory new
+│   ├── host.rs          # HostProfile: learned rung and circuit-breaker states
 │   ├── identity.rs      # ProductIdentity, GTIN validation
 │   ├── link.rs          # ProductLink: http(s) only, canonical URL (tracking params out, Amazon → /dp/<ASIN>)
 │   ├── outcome.rs       # CheckOutcome (the discriminated result of a check), Listing
 │   ├── health.rs        # health derived from recent checks (healthy, stale, blocked, …)
 │   ├── rules.rs         # AlertRule policies (one enum variant each) + PriceWindow
 │   ├── matching/        # same-product policy: identifiers, attribute vetoes, score (Phase 6)
-│   └── ports.rs         # PriceSource, Store + UnitOfWork, HostProfile
+│   └── ports.rs         # PriceSource, Storage + UnitOfWork
 ├── application/
-│   ├── mod.rs           # the Watch facade: one method per use case; fetch ladder and circuit breaker
+│   ├── mod.rs           # the Watch facade (dependency injection of the ports)
+│   ├── use_cases/       # one module per use case: preview_link, add_item, check_item, item_lifecycle, update_rules, …
+│   ├── ladder.rs        # fetch ladder: learned rung, one rung up per Blocked, skip an open breaker
 │   └── polite.rs        # Polite: per-host gap + jitter decorator around any PriceSource
 ├── testing.rs           # FakeSource (scripted outcomes per URL and rung), behind the `testing` feature
 └── lib.rs               # facade: use cases, ports and the domain types adapters need
@@ -161,7 +165,7 @@ Use cases are methods on the `Watch` facade (one method each; the names below ar
    evaluate rules on the new best price; insert one `alert` row per rule that fired (`delivered_at` empty); save the item.
 5. After commit (Phase 4): publish events to the UI and wake the notifier task.
 
-**Unit of Work.** `Store::begin()` opens a SQLite transaction (`BEGIN IMMEDIATE`) and returns a `UnitOfWork` exposing the
+**Unit of Work.** `Storage::begin()` opens a SQLite transaction (`BEGIN IMMEDIATE`) and returns a `UnitOfWork` exposing the
 item repository and what is written with it (checks, observations, alerts, host profiles); dropping it without `commit()`
 rolls back. Use cases only touch the database through it, and always close it before any network call. One repository per
 aggregate root, no `find_all`. Use-case tests run on an in-memory SQLite (`storage-sqlite/tests`) with `FakeSource`.
@@ -172,9 +176,13 @@ delivery. Delivery is idempotent by alert id.
 
 ## Sources: registry and decorators
 
-- **`SourceRegistry`** (strategy + registry, **not built yet**): will choose the adapter by item kind and host (Mercado Livre
-  API for ML links, a flight provider for flights) when a second source exists. Today there is one, `source-store`, which
-  picks its extractor per host inside (Amazon buy box, JSON-LD for everyone else).
+- **Stores (Strategy + Registry):** inside `source-store`, a `StoreAdapter` per store (`Amazon`, `MercadoLivre`, and
+  `JsonLdStore` entries for Kabum, Samsung and the rest, plus a catch-all) is picked by host from the `StoreRegistry`, which
+  also names the store for the UI. The page pipeline (`page.rs`) handles status, redirects and generic bot challenges, then
+  asks the store's adapter.
+- **Fetchers (Strategy):** one `Fetcher` per rung, in order: `PlainFetcher`, `ChromeFetcher`. The use case picks the rung.
+- **`SourceRegistry`** (across sources, **not built yet**): chooses between `source-store`, the Mercado Livre API and flight
+  providers once a second source exists.
 - **Anti-corruption:** a store's HTML, JSON-LD or API payload never leaves the adapter; it is translated to a `CheckOutcome`.
 - **Discovery ports (Phase 6):** `ProductSearch` per store (`search(&Query) -> SearchOutcome`, a list of candidates or a
   discriminated failure, like `CheckOutcome`) is picked by the same registry and goes through the same `Polite` and circuit
@@ -242,18 +250,28 @@ Index, cache or denormalisation only after measuring.
 
 ## Patterns in use
 
-| Pattern                   | Where                                               | Problem it solves                                        |
-| ------------------------- | --------------------------------------------------- | -------------------------------------------------------- |
-| Aggregate + state machine | `WatchItem`                                         | Status changes from one place; invalid moves are errors  |
-| Discriminated result      | `PriceSource::fetch → CheckOutcome`                 | Blocked or out of stock are data to show, not exceptions |
-| Strategy + registry       | `SourceRegistry` (when a second source exists)      | New store or flight provider without touching use cases  |
-| Decorator                 | `Polite`, `Fallback` (Phase 7)                      | Politeness and fallback without bloating adapters        |
-| Anti-corruption layer     | inside each source adapter                          | Store payloads never leak into the domain                |
-| Policy                    | `AlertRule` structs, price sanity                   | New goal type = one struct; rules testable alone         |
-| Unit of Work + outbox     | `CheckOffer` transaction + `alert.delivered_at`     | No alert lost on crash, none sent twice                  |
-| Read-side queries         | `storage-sqlite/src/queries`                        | Fast screens, aggregates stay about rules                |
-| Fakes for every port      | `watch/testing`, fake gateway, `scripts/fake-store` | Whole app runs and is tested without network             |
-| Builders                  | `WatchItemBuilder`, `PriceWindowBuilder`            | Short, readable tests                                    |
+Each pattern is here because it solves a problem this app has; the right column says which.
+
+| Pattern                    | Where                                                                      | Problem it solves                                          |
+| -------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Hexagonal (ports/adapters) | ports in `watch/domain/ports.rs`; adapters `storage-sqlite`, `source-store` | Domain free of SQL, HTTP, Tauri; every port has a fake     |
+| Facade                     | `Watch` (`watch/application/mod.rs`)                                        | One entry point for the shell; use cases stay one per file |
+| Aggregate + entity         | `WatchItem` owns its `Offer`s and `AlertRule`s                              | Status changes from one place; invalid moves are errors    |
+| State machine              | `ItemStatus`, `OfferStatus`, `HostProfile` (breaker closed/open)            | Each transition is a tested method, not scattered `if`s    |
+| Factory method             | `WatchItem::new_product`, `Offer::new`, `HostProfile::new`, `StoreSource::new` | Creation rules live with the type, not in the use case  |
+| Value object               | `Money`, `ProductLink`, `ProductIdentity`, `PriceWindow`                    | Validation once (http only, valid GTIN, minor units)       |
+| Discriminated result       | `PriceSource::fetch → CheckOutcome`                                         | Blocked or out of stock are data to show, not exceptions   |
+| Strategy + registry        | `StoreAdapter` + `StoreRegistry` (Amazon, Mercado Livre, JSON-LD stores)    | New store = one adapter or one registry line               |
+| Strategy (ordered)         | `Fetcher` per rung: `PlainFetcher`, `ChromeFetcher` (the fetch ladder)      | Rung 3 (webview) = one more `Fetcher`                      |
+| Decorator                  | `Polite` (per-host gap + jitter), `Fallback` (Phase 7)                      | Politeness and fallback without bloating adapters          |
+| Policy                     | `Policy` variants of `AlertRule`, price sanity in `Offer`                   | New goal type = one variant; rules testable alone          |
+| Anti-corruption layer      | `source-store/src/page.rs` + adapters                                       | Store payloads never leak into the domain                  |
+| Unit of Work + outbox      | `Storage::begin` → `UnitOfWork`; `alerts.delivered`                         | One short transaction per check; no alert lost or repeated |
+| Repository                 | `UnitOfWork::item` / `save_item` (one per aggregate root)                   | Aggregates load and save whole, no `find_all`              |
+| Read-side queries (CQRS)   | `storage-sqlite/src/queries.rs`                                             | Fast screens; aggregates stay about rules                  |
+| Dependency injection       | `apps/desktop/src-tauri/src/lib.rs` (`compose`), Tauri managed `AppState`   | One instance of each adapter without a Singleton           |
+| Observer (Phase 4)         | domain events published after commit to the UI and the notifier             | Background checks tell the screens and wake delivery       |
+| Fakes for every port       | `watch::testing::FakeSource`, in-memory SQLite, fake gateway, `fake-store`  | Whole app runs and is tested without network               |
 
 ## Planned evolution (do not build now, do not block)
 

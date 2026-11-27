@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CheckEntry } from '@/shared/gateway/types';
+import type { CheckEntry } from '@/domain';
 
 import { chartPoints, lowestPoint, recentFailures } from './item';
 

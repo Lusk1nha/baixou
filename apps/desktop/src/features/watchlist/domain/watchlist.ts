@@ -1,25 +1,14 @@
-import { healthView } from '@/shared/domain/item-health-view';
-import type { WatchItemSummary } from '@/shared/gateway/types';
+import {
+  droppedThisWeek,
+  isOnGoal,
+  needsAttention as healthNeedsAttention,
+  type WatchItemSummary,
+} from '@/domain';
 
 export const filters = ['all', 'dropping', 'goal', 'attention'] as const;
 export type Filter = (typeof filters)[number];
 
-export const isOnGoal = (item: WatchItemSummary) =>
-  item.health === 'healthy' &&
-  item.price !== null &&
-  item.target !== null &&
-  item.price <= item.target;
-
-export const droppedThisWeek = (item: WatchItemSummary) =>
-  item.price !== null && item.weekAgoPrice !== null && item.price < item.weekAgoPrice;
-
-export const isLowestEver = (item: WatchItemSummary) =>
-  item.health === 'healthy' &&
-  item.price !== null &&
-  item.price === item.lowestPrice &&
-  item.sparkline.filter((p) => p !== null).length > 7;
-
-export const needsAttention = (item: WatchItemSummary) => healthView(item.health).needsAttention;
+const needsAttention = (item: WatchItemSummary) => healthNeedsAttention(item.health);
 
 export function matchesFilter(item: WatchItemSummary, filter: Filter): boolean {
   switch (filter) {
@@ -38,15 +27,6 @@ export function countByFilter(items: WatchItemSummary[]): Record<Filter, number>
   return Object.fromEntries(
     filters.map((f) => [f, items.filter((i) => matchesFilter(i, f)).length]),
   ) as Record<Filter, number>;
-}
-
-/** Trend of the last 30 days, for the sparkline colour. */
-export function trendOf(item: WatchItemSummary): 'down' | 'up' | 'flat' {
-  const seen = item.sparkline.filter((p) => p !== null);
-  const first = seen[0];
-  const last = seen.at(-1);
-  if (first === undefined || last === undefined || first === last) return 'flat';
-  return last < first ? 'down' : 'up';
 }
 
 /** On goal first, then the biggest weekly drops; items that need attention or are idle go last. */

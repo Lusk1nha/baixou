@@ -17,7 +17,8 @@ database, no sync between users: each person's install is independent.
 
 ## Schema
 
-The schema is [`crates/storage-sqlite/migrations/0001_init.sql`](../crates/storage-sqlite/migrations/0001_init.sql):
+The schema is [`crates/storage-sqlite/migrations/`](../crates/storage-sqlite/migrations/) (`0001_init.sql`, then
+`0002_offer_store_name.sql`: the store's display name on each offer, from the store registry):
 `watch_items`, `offers` (one per store link, the unit that gets checked), `alert_rules`, `observations`, `checks`, `alerts`
 (the outbox), `host_profiles` (rung + circuit breaker) and `settings`. Times are **unix milliseconds (UTC) in `INTEGER`
 columns**; the shell turns them into ISO-8601 for the UI. Observations and checks carry `offer_id` and a denormalised
@@ -56,7 +57,7 @@ CREATE TABLE candidates (                     -- discovery results (Phase 6): wh
 - **One repository per aggregate root** (`WatchItem`); observations, checks and alerts are written through it in the same
   transaction. Screens read through `queries/`, never through repositories.
 - **Migrations:** embedded, forward-only, run at boot (`PRAGMA user_version`); an applied migration is never edited. Before
-  migrating an existing database, a copy is written next to it (`baixou.before-vN.sqlite`, `VACUUM INTO`).
+  migrating an existing database, a copy is written next to it (`baixou.before-vN.sqlite`, `VACUUM INTO`), owner-only like the database.
 - **Backup/export:** "Export" writes history to CSV/JSON. The database file itself can be copied while the app is closed.
 - **Secrets:** the Telegram token lives in `settings`; the file is created with owner-only permissions (0600 on Linux,
   an equivalent ACL on Windows). Moving to the OS keyring is a possible later hardening (see SECURITY.md).

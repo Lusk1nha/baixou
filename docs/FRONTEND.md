@@ -38,7 +38,7 @@ A screen is not done until it was looked at in both themes with the fake gateway
 | Styling         | Tailwind 4, CSS-first (`@theme inline`), tokens in one file ([THEME.md](THEME.md))                                  |
 | Components      | **shadcn CLI on Base UI** (`-b base`), generated into `src/components/ui`, used as generated                        |
 | Server state    | TanStack Query                                                                                                      |
-| IPC contract    | `invoke` + zod schemas in `shared/gateway/tauri/` (D17), checked against DTOs from a real run                       |
+| IPC contract    | `invoke` + zod schemas in `infrastructure/tauri/` (D17), checked against DTOs from a real run                       |
 | UI state        | zustand (theme, filters, selection) and nothing that belongs to the backend                                         |
 | Routing         | TanStack Router                                                                                                     |
 | Charts          | Recharts through shadcn's `chart`; list sparklines are plain SVG                                                    |
@@ -55,45 +55,63 @@ badge card dialog dropdown-menu tooltip tabs switch select skeleton sonner comma
 
 UI language: pt-BR, texts only in `strings.ts`.
 
-## Layout (feature-first)
+## Layout (domain-driven, layered)
+
+The frontend mirrors the Rust core: a pure **domain**, a **port** (`Gateway`) with **adapters**, **application** hooks as
+use cases, and **UI** on top. The layers are enforced by ESLint (`no-restricted-imports` per folder in `eslint.config.js`).
 
 ```
 src/
-├── app/                  # composition only: providers/, router/ (routes.ts), shell/ (AppShell, sidebar, boundaries)
-├── components/ui/        # shadcn output, used as generated
-├── features/<name>/      # watchlist, item, alerts, settings (+ flights later)
-│   ├── pages/            #   thin screens, one per route, lazy-loaded
-│   ├── components/       #   components of this feature
-│   ├── hooks/            #   orchestration: mutation + toast + navigation
-│   ├── queries/          #   TanStack Query hooks; the only place that calls the gateway
-│   ├── domain/           #   types and pure functions (price delta, status presenters); imports nothing
-│   ├── strings.ts        #   this feature's texts
-│   └── index.ts          #   public API of the feature
-├── stores/               # zustand, UI-only
-└── shared/               # gateway/ (interfaces + tauri + fake), states/ (loading, empty, error), components/, i18n/strings.ts, testing/
+├── app/                      # composition root: App, providers/ (GatewayProvider injects the adapter), router, shell/
+├── domain/                   # shared kernel, pure TypeScript (no React, no I/O): the product's model and rules
+│   ├── item.ts  money.ts  health.ts  rules.ts  alert.ts  store.ts  settings.ts  link.ts  category.ts
+│   ├── gateway.ts            #   the port: what the UI needs from the backend (+ DemoControls on the fake one)
+│   └── index.ts              #   import everything from '@/domain'
+├── infrastructure/           # adapters of the port; only app/ imports them
+│   ├── create-gateway.ts     #   factory: Tauri in the desktop window, fake in a browser
+│   ├── tauri/                #   schemas.ts (wire format, zod) · mappers.ts (wire → domain) · tauri-gateway.ts (invoke)
+│   └── fake/                 #   in-memory backend, seeded PRNG, demo scenarios
+├── features/<context>/       # watchlist, item, alerts, settings (+ flights later): one bounded context each
+│   ├── domain/               #   this context's pure rules (filters, chart points, grouping); imports only @/domain
+│   ├── application/          #   use cases as hooks: TanStack queries, mutations, orchestration (toast, navigation)
+│   ├── ui/pages/             #   thin screens, one per route
+│   ├── ui/components/        #   components of this context
+│   ├── strings.ts            #   this context's texts
+│   └── index.ts              #   public API of the context
+├── shared/
+│   ├── application/          #   useGateway, useOpenPage, query keys
+│   ├── ui/                   #   presenters (health-view), shared components, states/ (empty, error)
+│   ├── state/                #   zustand, UI-only (theme, palette)
+│   ├── format/  i18n/        #   Intl formatting, shared texts and error messages
+└── components/ui/            # shadcn output, used as generated
 ```
 
-Direction is one way: **`app → features → shared`**. `shared` knows neither `app` nor `features`; a feature talks to another only
-through its `index.ts`. `pages`, `components` and `hooks` never call the gateway or `bindings.ts`; only `queries/` and
-`shared/gateway/` do. Colours only through tokens, texts only through `strings.ts`.
+| Layer                     | May import                                                     |
+| ------------------------- | -------------------------------------------------------------- |
+| `domain`, `features/*/domain` | `@/domain` only                                            |
+| `infrastructure`          | `@/domain`, zod, Tauri API                                     |
+| `shared`                  | `@/domain`, other `shared`, `components/ui`                    |
+| `features/*/application`  | the above + its own `domain`; the only feature code that calls the gateway |
+| `features/*/ui`           | the above + its own `application`; other contexts only through their `index.ts` |
+| `app`                     | everything (it composes)                                       |
 
-Technical names in English (`WatchRow`, `useAddItem`); product words in pt-BR only on screen.
+Colours only through tokens, texts only through `strings.ts`. Technical names in English (`WatchRow`, `useAddItem`);
+product words in pt-BR only on screen. A new screen is a new context (or a page in one); a new backend is a new adapter of
+`Gateway`; a new rule about items goes in `domain/`, with a test next to it.
 
-## Gateway with a fake
+## Gateway: port and adapters
 
-`shared/gateway/` defines the interface; `tauriGateway` calls the shell's commands with `invoke` and validates every reply with zod (`tauri-gateway.test.ts` runs it
-on DTOs captured from a real run); `fakeGateway` is in-memory with believable price histories and a switch to force any state. A provider chooses one, so the UI runs in a plain browser
+`domain/gateway.ts` is the port. `infrastructure/tauri` implements it over the shell's commands: `schemas.ts` validates
+every reply (the boundary is untrusted until parsed), `mappers.ts` turns the wire format into domain types (adding display
+concerns such as the icon category), and `tauri-gateway.ts` is only invoke → validate → map. `tauri-gateway.test.ts`
+runs it on DTOs captured from a real run (`contract.fixture.json`, regenerated with the engine test). `infrastructure/fake`
+is an in-memory backend with believable price histories, seeded with a fixed PRNG so the demo is the same on every load;
+its `demo` controls force a scenario (`demo`, `healthy`, `empty`, `offline`, `error`, `slow`, or `?scenario=` in the URL)
+and Settings shows them only when the fake is in use. `create-gateway.ts` picks one, so the UI runs in a plain browser
 (`pnpm dev:web`) and tests need no Rust.
 
-As built in Phase 2:
-
-- `shared/gateway/types.ts` is the contract (DTOs and the `Gateway` interface); the Tauri gateway returns these shapes.
-- `shared/gateway/keys.ts` holds the TanStack Query keys, so a mutation in one feature refreshes what another shows. Each feature's
-  `queries/` file owns its hooks (`useItems`, `useItem`, `useAlerts`, `useSettings`, …); hooks that orchestrate feedback (toasts)
-  live in `hooks/` (`useItemActions`).
-- The fake gateway (`shared/gateway/fake/`) is seeded with a fixed PRNG, so the demo is the same on every load. Scenarios:
-  `demo`, `healthy`, `empty`, `offline`, `error`, `slow`, picked with `?scenario=` in the URL or in Settings → Dados de exemplo.
-- Links containing `mercadolivre` fail the preview as blocked and links containing `sem-preco` as price not found, to show those states.
+- `shared/application/query-keys.ts` holds the TanStack Query keys, so a mutation in one context refreshes what another shows.
+- Links containing `mercadolivre` fail the fake preview as blocked and links containing `sem-preco` as price not found.
 - The one generated component adapted by hand: `components/ui/sonner.tsx` reads our theme store instead of `next-themes`.
 
 ## Patterns
@@ -101,7 +119,9 @@ As built in Phase 2:
 | Pattern               | Where                                                                                  |
 | --------------------- | -------------------------------------------------------------------------------------- |
 | Boundary + suspense   | `QueryBoundary`: screens read with `useSuspenseQuery` and render the happy path        |
-| Presenter per state   | `item-health-view.ts`, `alert-view.ts`: label, colour token and icon per state, no `if` chains in cards |
+| Presenter per state   | `shared/ui/health-view.ts`: label, colour token and icon per state, no `if` chains in cards |
+| Port + adapters       | `domain/gateway.ts` implemented by `infrastructure/tauri` and `infrastructure/fake`    |
+| Factory               | `infrastructure/create-gateway.ts` picks the adapter; `app/providers` injects it        |
 | Compound components   | `WatchRow.*`, `PriceChart.*`                                                           |
 | Optimistic mutation   | add, pause, archive: snapshot, apply, roll back, reconcile                             |
 | Event bridge          | one subscription at the root patches the Query cache from backend events               |

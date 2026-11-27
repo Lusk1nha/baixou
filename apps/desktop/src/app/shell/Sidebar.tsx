@@ -3,9 +3,9 @@ import { Bell, List, Search, Settings, TrendingDown, type LucideIcon } from 'luc
 
 import { useUnseenAlertCount } from '@/features/alerts';
 import { useItems } from '@/features/watchlist';
-import { healthView } from '@/shared/domain/item-health-view';
+import { healthView } from '@/shared/ui/health-view';
 import { strings } from '@/shared/i18n/strings';
-import { useUiStore } from '@/stores/ui';
+import { useUiStore } from '@/shared/state/ui';
 
 type NavItem = { to: '/' | '/alerts' | '/settings'; label: string; icon: LucideIcon };
 

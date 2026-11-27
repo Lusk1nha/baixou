@@ -45,8 +45,9 @@ server. The design in `docs/` is the source of truth: start at `docs/README.md`;
 - One repository per aggregate root, no `find_all`; screens read through `storage-sqlite` queries that return DTOs.
 - Money is integer minor units plus an ISO currency code. Never floats.
 - Avoid `unwrap`/`expect` outside tests.
-- Frontend: `app → features → shared`; features talk through `index.ts`; only `queries/` and `shared/gateway/` touch the gateway
-  or bindings; shadcn components in `src/components/ui` are used, not re-created; colours only through tokens in `theme.css`;
+- Frontend (layers enforced by ESLint, `docs/FRONTEND.md`): pure `domain/` (no React, no I/O); `infrastructure/` adapters of the
+  `Gateway` port, imported only by `app/`; features are bounded contexts (`domain/`, `application/`, `ui/`) that talk through
+  `index.ts`; only `application/` calls the gateway; shadcn components in `src/components/ui` are used, not re-created; colours only through tokens in `theme.css`;
   no manual memoisation (React Compiler); every list has loading, empty and error.
 - **A beautiful, well-designed product is a requirement**, not polish: every state designed, light and dark, keyboard reachable,
   text that helps (quality bar in `docs/FRONTEND.md`).

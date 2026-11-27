@@ -69,6 +69,10 @@ impl<S: PriceSource> PriceSource for Polite<S> {
         self.inner.max_rung()
     }
 
+    fn store_name(&self, link: &ProductLink) -> String {
+        self.inner.store_name(link)
+    }
+
     fn fetch<'a>(&'a self, url: &'a str, rung: u8) -> BoxFuture<'a, CheckOutcome> {
         Box::pin(async move {
             let host = ProductLink::parse(url).map(|l| l.host).unwrap_or_default();

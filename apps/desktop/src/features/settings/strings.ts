@@ -69,7 +69,7 @@ export const settingsStrings = {
   },
   demo: {
     title: 'Dados de exemplo',
-    body: 'Enquanto o motor real não chega, o app usa dados de exemplo. Troque o cenário para ver cada estado.',
+    body: 'No navegador o Baixou roda com dados de exemplo. Troque o cenário para ver cada estado da tela.',
     scenario: 'Cenário',
     scenarios: {
       demo: 'Exemplo completo',

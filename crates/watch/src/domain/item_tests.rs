@@ -2,6 +2,7 @@ use kernel::{HOUR_MS, Money};
 
 use super::{
     item::*,
+    offer::{Offer, OfferStatus, SUSPICIOUS_RECHECK_MS},
     outcome::{CheckOutcome, Listing, OutcomeKind},
     rules::{AlertKind, AlertRule, Policy, PriceWindow},
 };
@@ -21,6 +22,7 @@ fn offer(id: &str) -> Offer {
         id: id.into(),
         url: format!("https://{id}.com.br/p"),
         host: format!("{id}.com.br"),
+        store: id.into(),
         title: None,
         seller: None,
         status: OfferStatus::Active,

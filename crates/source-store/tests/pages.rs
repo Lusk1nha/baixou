@@ -1,7 +1,7 @@
 //! Extraction from real pages saved during spikes S1/S2 (trimmed to the relevant parts).
 
 use kernel::Money;
-use source_store::{Page, read_page};
+use source_store::{Page, StoreRegistry, read_page};
 use watch::CheckOutcome;
 
 fn read(file: &str, url: &str) -> CheckOutcome {
@@ -10,12 +10,15 @@ fn read(file: &str, url: &str) -> CheckOutcome {
         env!("CARGO_MANIFEST_DIR")
     ))
     .unwrap_or_else(|e| panic!("{file}: {e}"));
-    read_page(&Page {
-        status: 200,
-        requested: url,
-        final_url: url,
-        body: &body,
-    })
+    read_page(
+        &StoreRegistry::default(),
+        &Page {
+            status: 200,
+            requested: url,
+            final_url: url,
+            body: &body,
+        },
+    )
 }
 
 fn brl(minor: i64) -> Money {
@@ -91,36 +94,51 @@ fn status_and_redirects_decide_before_the_body() {
         body: "",
     };
     assert_eq!(
-        read_page(&page(404, "https://loja.com.br/p/1")),
+        read_page(
+            &StoreRegistry::default(),
+            &page(404, "https://loja.com.br/p/1")
+        ),
         CheckOutcome::Gone
     );
     assert_eq!(
-        read_page(&page(403, "https://loja.com.br/p/1")),
+        read_page(
+            &StoreRegistry::default(),
+            &page(403, "https://loja.com.br/p/1")
+        ),
         CheckOutcome::Blocked {
             signal: "http_403".into()
         }
     );
     assert_eq!(
-        read_page(&page(503, "https://loja.com.br/p/1")),
+        read_page(
+            &StoreRegistry::default(),
+            &page(503, "https://loja.com.br/p/1")
+        ),
         CheckOutcome::Network
     );
     assert_eq!(
-        read_page(&page(200, "https://loja.com.br/")),
+        read_page(
+            &StoreRegistry::default(),
+            &page(200, "https://loja.com.br/")
+        ),
         CheckOutcome::Gone,
         "redirected home"
     );
     let ml = "https://www.mercadolivre.com.br/gz/account-verification?go=x";
     assert_eq!(
-        read_page(&page(200, ml)),
+        read_page(&StoreRegistry::default(), &page(200, ml)),
         CheckOutcome::Blocked {
             signal: "login_wall".into()
         }
     );
-    let none = read_page(&Page {
-        status: 200,
-        requested: "https://a.com.br/p",
-        final_url: "https://a.com.br/p",
-        body: "<title>Oi</title>",
-    });
+    let none = read_page(
+        &StoreRegistry::default(),
+        &Page {
+            status: 200,
+            requested: "https://a.com.br/p",
+            final_url: "https://a.com.br/p",
+            body: "<title>Oi</title>",
+        },
+    );
     assert!(matches!(none, CheckOutcome::PriceNotFound(l) if l.title.as_deref() == Some("Oi")));
 }
