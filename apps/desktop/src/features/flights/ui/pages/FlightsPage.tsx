@@ -26,7 +26,7 @@ function Toolbar({ count, hideAdd }: { count?: number; hideAdd?: boolean }) {
 
 function Loading() {
   return (
-    <div className="grid gap-4 lg:grid-cols-2" aria-busy>
+    <div className="grid gap-4" aria-busy>
       {[0, 1].map((i) => (
         <div key={i} className="space-y-5 tile p-5">
           <div className="flex gap-3">
@@ -71,9 +71,9 @@ export function FlightsPage() {
   } else {
     toolbar = <Toolbar count={flights.data.length} />;
     body = (
-      <ul className="grid items-start gap-4 lg:grid-cols-2">
+      <ul className="grid gap-4">
         {flights.data.map((flight) => (
-          <li key={flight.id} className="flex">
+          <li key={flight.id} className="min-w-0">
             <FlightCard
               flight={flight}
               onArchive={() => archive.mutate(flight.id, { onSuccess: () => toast(s.archived) })}

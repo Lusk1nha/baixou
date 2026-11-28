@@ -60,6 +60,12 @@ function summary(flight: FlightWatch) {
     .join(' · ');
 }
 
+/** The same comparison as the delta beside the price (this check against the one before), so colours agree. */
+function trendOf(current: number | null, before: number | null): 'down' | 'up' | 'flat' {
+  if (current === null || before === null || current === before) return 'flat';
+  return current < before ? 'down' : 'up';
+}
+
 export function FlightCard({ flight, onArchive }: { flight: FlightWatch; onArchive: () => void }) {
   const chosen = pickDay(flight.days);
   const fare = chosen?.pick.fare ?? null;
@@ -68,7 +74,7 @@ export function FlightCard({ flight, onArchive }: { flight: FlightWatch; onArchi
   const route = s.route(flight.origin, flight.destination);
 
   return (
-    <article className="flex flex-col gap-5 tile p-5">
+    <article className="flex h-full flex-col gap-5 tile p-5">
       <header className="flex items-start gap-3">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
           <Plane className="size-4" aria-hidden />
@@ -100,7 +106,7 @@ export function FlightCard({ flight, onArchive }: { flight: FlightWatch; onArchi
           </div>
         </div>
       ) : fare && chosen ? (
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="flex items-center justify-between gap-6">
           <div className="min-w-0">
             <p className="text-xs font-medium text-muted-foreground">{s.best}</p>
             <p className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -118,10 +124,28 @@ export function FlightCard({ flight, onArchive }: { flight: FlightWatch; onArchi
             <p className="text-sm text-muted-foreground">
               {[fare.airline, s.stops(fare.stops), s.leaves(fare.departs)].join(' · ')}
             </p>
+            {chosen.cheapest !== chosen.pick && chosen.cheapest.fare ? (
+              <p className="mt-2 text-xs text-muted-foreground">
+                {s.earlier(
+                  formatCalendarDay(chosen.cheapest.departDate),
+                  formatMoney(fare.price - chosen.cheapest.fare.price),
+                )}
+              </p>
+            ) : null}
           </div>
-          <div className="w-28 shrink-0">
-            <Sparkline points={prices} trend="flat" />
-          </div>
+          {prices.length > 1 ? (
+            <div className="hidden w-44 shrink-0 sm:block" aria-hidden>
+              <p className="mb-1 text-right text-xs text-muted-foreground">
+                {s.history(prices.length)}
+              </p>
+              <Sparkline
+                points={prices}
+                trend={trendOf(current ?? null, before ?? null)}
+                width={176}
+                height={44}
+              />
+            </div>
+          ) : null}
         </div>
       ) : (
         <div className="rounded-xl bg-muted/60 p-3">
@@ -129,15 +153,6 @@ export function FlightCard({ flight, onArchive }: { flight: FlightWatch; onArchi
           <p className="mt-0.5 text-sm text-muted-foreground">{s.noFareHint}</p>
         </div>
       )}
-
-      {chosen && chosen.cheapest !== chosen.pick && chosen.cheapest.fare && fare ? (
-        <p className="-mt-2 text-xs text-muted-foreground">
-          {s.earlier(
-            formatCalendarDay(chosen.cheapest.departDate),
-            formatMoney(fare.price - chosen.cheapest.fare.price),
-          )}
-        </p>
-      ) : null}
 
       {flight.days.length > 1 ? (
         <DayStrip

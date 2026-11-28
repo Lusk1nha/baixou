@@ -36,6 +36,7 @@ export const flightsStrings = {
   },
   verdictSource: 'Segundo o histórico do Google Voos',
   daysTitle: 'Datas de ida',
+  history: (checks: number) => `Últimas ${checks} checagens`,
   dayLabel: (date: string, price: string | null) =>
     price ? `${date}: ${price}` : `${date}: sem voo`,
   cheapestDay: 'mais barato',
