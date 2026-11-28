@@ -36,6 +36,25 @@ for these stores. Mercado Livre waits for S4 (API app) or a later rung-3 spike w
 `GET /user-products/MLBU5910099497` → 401 "Missing access token". So an app token is required for reads. Still open: create
 an app, confirm which endpoint gives the price for an `MLBU` (user product) link, and what each user must set up.
 
+**Docs read (2026-11-28, developers.mercadolivre.com.br, in a browser: the page answers 403 to a plain fetch).**
+- **Creating an app is no longer self-service:** "Crie uma aplicação" sends the owner through a request form, "aprovação pode
+  levar até 10 dias", then the DevCenter opens. Use the account of whoever owns the solution; a legal entity is recommended.
+- **Only two grant types exist: `authorization_code` and `refresh_token`** (`unsupported_grant_type` lists exactly those). No
+  `client_credentials`, so there is no app-only token: a real Mercado Livre user must authorize the app once.
+- Flow: open `auth.mercadolivre.com.br/authorization?response_type=code&client_id=…&redirect_uri=…&state=…` (PKCE optional:
+  `code_challenge`, `S256`), then `POST https://api.mercadolibre.com/oauth/token` with the code. The `redirect_uri` must match
+  the registered one exactly and cannot vary (the docs' example is `https://localhost.com/redirect`; whether a loopback
+  `http://127.0.0.1:port` is accepted is not stated). The authorizing user must be the account's admin, not an operator.
+- **Tokens:** access token 6 h (`expires_in: 21600`), scopes `offline_access read write`; the refresh token lasts 6 months and
+  is **single use** (each refresh returns a new one, only the last works); a token also dies after 4 months without any call,
+  a password change, a secret change or a revoked permission.
+- **Search:** the "Busca de itens" page documents `/sites/SITE_ID/search` only by `seller_id` or `nickname` (both with a
+  Bearer token); keyword search (`q=`) is not documented there. Catalog search is `GET /products/search?status=active&site_id=MLB&q=…`
+  (or `product_identifier=` for a GTIN), with a token. Multi-item reads moved to `/items/bulk?ids=` (migrate by 2026-10-25).
+- IP allowlist management exists but is only for whitelisted integrators; a 403 can also come from a blocked IP.
+- Not stated by the pages: whether `GET /items/{id}` of another seller's item, or `/user-products/MLBU…`, answers with a user
+  token; rate limits; terms for a personal app. The spike must answer those with a real token.
+
 ## S6 — Same product in other stores
 
 2026-11-27, from the author's residential IP, one request every 10 s (36 in all), rung 1 for Kabum and Samsung, rung 2
