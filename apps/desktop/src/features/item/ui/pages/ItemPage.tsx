@@ -136,7 +136,7 @@ export function ItemPage({ id }: { id: string }) {
                     className="size-14 rounded-full sm:size-16"
                   />
                   <div className="min-w-0">
-                    <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+                    <h1 className="text-2xl font-semibold tracking-tight text-balance wrap-anywhere sm:text-3xl">
                       {item.name}
                     </h1>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
