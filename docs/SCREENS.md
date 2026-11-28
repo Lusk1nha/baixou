@@ -3,8 +3,7 @@
 The visual reference is the set of interactive mockups made during design (watchlist and item health states). They were
 throwaway sketches; this file is what counts. When a screen is built, the PR shows a capture of it in light and dark.
 No login, so no route guards. The app opens on a welcome screen (`features/welcome`: logo, then after 1 s the "Entrar" button;
-not authentication, see D6) and, only on the first run, a 3-step tour (what it is, how it works, how it behaves). It sits outside the
-router (`main.tsx`); the "seen" flag is in `localStorage` (`baixou-intro`).
+not authentication, see D6) and, only on the first run, a 6-step tour (name, theme and colour, start with the computer, what it is, how it works, how it behaves). It wraps the router from inside the providers (`App`'s `gate`); the "seen" flag and the optional name (greeting on later launches) are in `localStorage` (`baixou-intro`).
 
 ## Routes
 
@@ -15,6 +14,7 @@ router (`main.tsx`); the "seen" flag is in `localStorage` (`baixou-intro`).
 | `/item/:id`     | Item            | Big price, chart with goal line and lowest point, goals panel, last 30 checks strip, recent failures, actions   | 2     | ✅    |
 | `/alerts`       | Alerts          | Feed: drops, goals reached, back in stock, items that need attention                                            | 2     | ✅    |
 | `/settings`     | Settings        | General (theme, tray, autostart, intervals), Notifications (desktop, Telegram + test), Comparar com IA, Stores, Export | 2     | ✅    |
+| `/settings/diagnostics` | Diagnostics | Connection, last and next round, alerts waiting, database size; opened from Settings → Sistema | 2 | ✅ |
 | `Ctrl K`        | Command palette | Add link, search items, jump to an item or screen, toggle theme                                                 | 2     | ✅    |
 | `/flights`      | Flights         | A card per route: best pick (earliest date within 3% of the cheapest), day strip of the window, Google's verdict, history; add dialog (route, trip, window ≤ 7 days, leave after, adults) | 7     | ⚠️    |
 | `/flight/:id`   | Flight          | Best pick and Google's verdict, price over checks ("Ver por data": a line per departure date), the last check per date, the route's alerts | 7     | ✅    |

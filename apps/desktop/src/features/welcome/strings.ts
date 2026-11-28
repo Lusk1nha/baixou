@@ -7,6 +7,25 @@ export const welcomeStrings = {
     privacy: 'Tudo fica salvo só neste computador.',
   },
   intro: {
+    name: {
+      title: 'Como podemos te chamar?',
+      body: 'Só para deixar a conversa mais pessoal. Fica neste computador.',
+      label: 'Seu nome',
+      placeholder: 'Seu nome ou apelido',
+    },
+    look: {
+      title: 'Deixe com a sua cara',
+      body: 'Escolha o tema e a cor. Dá para mudar quando quiser.',
+    },
+    system: {
+      title: 'Fique de olho sem abrir o app',
+      body: 'O Baixou só vigia enquanto está aberto, então o melhor é ele começar junto com o computador.',
+      start: 'Abrir com o computador',
+      startHint: 'Ele fica na bandeja, quietinho.',
+      notify:
+        'Os avisos chegam como notificação do computador. Quer receber no celular? Ligue o Telegram depois, em Configurações.',
+      loading: 'Carregando suas configurações',
+    },
     skip: 'Pular',
     back: 'Voltar',
     next: 'Continuar',

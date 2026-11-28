@@ -9,9 +9,7 @@ const root = document.getElementById('root');
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <EntryGate>
-        <App />
-      </EntryGate>
+      <App gate={EntryGate} />
     </StrictMode>,
   );
 }

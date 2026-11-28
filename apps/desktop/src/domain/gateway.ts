@@ -90,6 +90,8 @@ export type Gateway = {
   getDiagnostics(): Promise<Diagnostics>;
   /** Writes a backup file (without the Telegram token and the AI key) and returns where it went. */
   exportBackup(): Promise<string>;
+  /** Opens the system file picker for a backup; resolves to the chosen path, or null if cancelled. */
+  pickBackupFile(label: string): Promise<string | null>;
   /** Replaces everything with the backup file at `path`. */
   importBackup(path: string): Promise<void>;
   /** Empties the product picture cache. */

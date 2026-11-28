@@ -9,28 +9,48 @@ import {
   ShieldCheck,
   Target,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { ease } from '@/shared/ui/ease';
 import capivaraLogo from '@/shared/ui/capivara-logo.png';
 
 import { welcomeStrings } from '../../strings';
+import { LookStep, NameStep, SystemStep } from './SetupSteps';
 
 const text = welcomeStrings.intro;
-const last = text.slides.length - 1;
 const stepIcons = [Link2, Target, Eye];
 const pointIcons = [Handshake, ShieldCheck, Lock];
 
+type Page = { key: string; title: string; body: string; content?: ReactNode };
+
 export function Intro({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState(0);
-  const slide = text.slides[step];
-
-  const next = () => (step === last ? onDone() : setStep(step + 1));
+  const next = () => (step === pages.length - 1 ? onDone() : setStep(step + 1));
   const back = () => setStep(Math.max(0, step - 1));
+
+  const pages: Page[] = [
+    { key: 'name', ...text.name, content: <NameStep onEnter={next} /> },
+    { key: 'look', ...text.look, content: <LookStep /> },
+    { key: 'system', ...text.system, content: <SystemStep /> },
+    ...text.slides.map((slide, i) => ({
+      key: slide.title,
+      title: slide.title,
+      body: slide.body,
+      content: (
+        <>
+          {i === 0 ? <Hero /> : null}
+          {'steps' in slide ? <Rows rows={slide.steps} icons={stepIcons} numbered /> : null}
+          {'points' in slide ? <Rows rows={slide.points} icons={pointIcons} /> : null}
+        </>
+      ),
+    })),
+  ];
+  const page = pages[step];
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement) return; // typing a name: arrows and Esc are the field's
       if (e.key === 'ArrowRight') next();
       else if (e.key === 'ArrowLeft') back();
       else if (e.key === 'Escape') onDone();
@@ -39,7 +59,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  if (!slide) return null;
+  if (!page) return null;
   return (
     <motion.main
       initial={{ opacity: 0 }}
@@ -53,23 +73,21 @@ export function Intro({ onDone }: { onDone: () => void }) {
         </Button>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col justify-center">
+      <div className="flex min-h-0 flex-1 flex-col justify-center overflow-y-auto">
         <AnimatePresence mode="wait">
           <motion.section
-            key={step}
+            key={page.key}
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -24 }}
             transition={{ duration: 0.3, ease }}
-            className="space-y-8"
+            className="space-y-8 py-2"
           >
-            {step === 0 ? <Hero /> : null}
             <header className="space-y-2 text-center">
-              <h1 className="font-heading text-3xl font-extrabold tracking-tight">{slide.title}</h1>
-              <p className="text-muted-foreground">{slide.body}</p>
+              <h1 className="font-heading text-3xl font-extrabold tracking-tight">{page.title}</h1>
+              <p className="text-muted-foreground">{page.body}</p>
             </header>
-            {'steps' in slide ? <Rows rows={slide.steps} icons={stepIcons} numbered /> : null}
-            {'points' in slide ? <Rows rows={slide.points} icons={pointIcons} /> : null}
+            {page.content}
           </motion.section>
         </AnimatePresence>
       </div>
@@ -79,22 +97,18 @@ export function Intro({ onDone }: { onDone: () => void }) {
           <ArrowLeft aria-hidden />
           {text.back}
         </Button>
-        <div
-          role="img"
-          aria-label={text.progress(step + 1, text.slides.length)}
-          className="flex gap-2"
-        >
-          {text.slides.map((s, i) => (
+        <div role="img" aria-label={text.progress(step + 1, pages.length)} className="flex gap-2">
+          {pages.map((p, i) => (
             <span
-              key={s.title}
+              key={p.key}
               className={`h-2 rounded-full transition-all duration-300 ${
                 i === step ? 'w-6 bg-primary' : 'w-2 bg-border'
               }`}
             />
           ))}
         </div>
-        <Button autoFocus onClick={next}>
-          {step === last ? text.start : text.next}
+        <Button onClick={next}>
+          {step === pages.length - 1 ? text.start : text.next}
           <ArrowRight aria-hidden />
         </Button>
       </footer>

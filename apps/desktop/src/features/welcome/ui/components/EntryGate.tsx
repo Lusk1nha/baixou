@@ -8,6 +8,7 @@ import { ease } from '@/shared/ui/ease';
 import capivaraLogo from '@/shared/ui/capivara-logo.png';
 
 import { useIntroStore } from '../../application/intro-store';
+import { greeting } from '../../domain/greeting';
 import { welcomeStrings } from '../../strings';
 import { Backdrop } from './Backdrop';
 import { Intro } from './Intro';
@@ -45,7 +46,7 @@ export function EntryGate({ children }: { children: ReactNode }) {
 }
 
 function Login({ onEnter }: { onEnter: () => void }) {
-  const seen = useIntroStore((state) => state.seen);
+  const { seen, name } = useIntroStore();
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const timer = window.setTimeout(() => (seen ? onEnter() : setReady(true)), REVEAL_MS);
@@ -82,7 +83,16 @@ function Login({ onEnter }: { onEnter: () => void }) {
       >
         <h1 className="font-heading text-5xl font-extrabold tracking-tight">{strings.appName}</h1>
         <p className="text-lg text-muted-foreground">
-          {text.greeting} <span className="font-medium text-primary">{text.greetingAccent}</span>
+          {seen ? (
+            <span className="font-medium text-primary">
+              {greeting(name, new Date().getHours())}
+            </span>
+          ) : (
+            <>
+              {text.greeting}{' '}
+              <span className="font-medium text-primary">{text.greetingAccent}</span>
+            </>
+          )}
         </p>
       </motion.div>
 

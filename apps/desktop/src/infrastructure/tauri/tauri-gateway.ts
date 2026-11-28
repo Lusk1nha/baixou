@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { open } from '@tauri-apps/plugin-dialog';
 import { z } from 'zod';
 
 import type { Gateway } from '@/domain';
@@ -77,6 +78,14 @@ export function createTauriGateway(): Gateway {
     sendTestNotification: async (channel) =>
       void (await call(wire.unit, 'send_test_notification', { channel })),
     exportBackup: () => call(z.string(), 'export_backup'),
+    pickBackupFile: async (label) => {
+      const picked = await open({
+        multiple: false,
+        directory: false,
+        filters: [{ name: label, extensions: ['sqlite'] }],
+      });
+      return typeof picked === 'string' ? picked : null;
+    },
     importBackup: async (path) => void (await call(wire.unit, 'import_backup', { path })),
     clearImageCache: async () => void (await call(wire.unit, 'clear_image_cache')),
     // Raw bytes over IPC, turned into a blob address; the caller caches it (a custom URL scheme never reached the

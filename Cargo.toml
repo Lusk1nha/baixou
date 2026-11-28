@@ -14,6 +14,7 @@ authors = ["Lucas Pedro da Hora"]
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-build = { version = "2", features = [] }
 tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
 tauri-plugin-notification = "2"
 # Click on a Linux notification (the plugin has no callback); same version the plugin already compiles.
 notify-rust = "4.19"

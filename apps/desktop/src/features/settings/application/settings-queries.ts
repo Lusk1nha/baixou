@@ -116,6 +116,15 @@ export function useExportBackup() {
   return useMutation({ mutationFn: () => gateway.exportBackup() });
 }
 
+/** Opens the system file picker; the result is the chosen path, or null if the person cancelled. */
+export function usePickBackupFile() {
+  const gateway = useGateway();
+  return useMutation({
+    mutationFn: (label: string) => gateway.pickBackupFile(label),
+    meta: { inlineError: true },
+  });
+}
+
 /** Restores a backup: everything on screen is read again afterwards. */
 export function useImportBackup() {
   const gateway = useGateway();

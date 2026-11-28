@@ -21,11 +21,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Link } from '@tanstack/react-router';
+
+import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { PageHeader } from '@/shared/ui/PageHeader';
-import { formatBytes, formatRelative } from '@/shared/format/format';
 import type { CheckInterval } from '@/domain';
 import { strings } from '@/shared/i18n/strings';
 import { ErrorState } from '@/shared/ui/states/ErrorState';
@@ -42,7 +44,7 @@ import { SettingRow, SettingsSection } from '../components/SettingRow';
 import { sectionId } from '../components/section-id';
 import { StoresSettings } from '../components/StoresSettings';
 import { TelegramSettings } from '../components/TelegramSettings';
-import { useDiagnostics, useSettings, useUpdateSettings } from '../../application/settings-queries';
+import { useSettings, useUpdateSettings } from '../../application/settings-queries';
 import { settingsStrings as s } from '../../strings';
 
 const themeOptions: { value: Theme; label: string; icon: typeof Sun }[] = [
@@ -114,7 +116,6 @@ const sections: { title: string; icon: LucideIcon }[] = [
   { title: s.judge.title, icon: Sparkles },
   { title: s.system.title, icon: Power },
   { title: s.stores.title, icon: Store },
-  { title: s.diagnostics.title, icon: Activity },
 ];
 
 /** The section being read: the last one whose top has passed the upper part of the window. */
@@ -178,29 +179,6 @@ function SectionNav() {
         ))}
       </ul>
     </nav>
-  );
-}
-
-function Diagnostics() {
-  const { data, isError, refetch } = useDiagnostics();
-  if (isError) return <ErrorState onRetry={() => void refetch()} />;
-  if (!data) return <Skeleton className="my-3 h-24" />;
-  const rows: [string, string][] = [
-    [s.diagnostics.connection, data.online ? s.diagnostics.online : s.diagnostics.offline],
-    [s.diagnostics.lastRun, data.lastRunAt ? formatRelative(data.lastRunAt) : '—'],
-    [s.diagnostics.nextRun, data.nextRunAt ? formatRelative(data.nextRunAt) : '—'],
-    [s.diagnostics.pending, String(data.pendingAlerts)],
-    [s.diagnostics.database, formatBytes(data.databaseBytes)],
-  ];
-  return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-2 py-3.5 text-sm sm:grid-cols-[auto_1fr]">
-      {rows.map(([label, value]) => (
-        <div key={label} className="contents">
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd className="font-medium tabular-nums">{value}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 
@@ -325,19 +303,20 @@ export function SettingsPage() {
                 </SettingRow>
                 <ImagesSetting enabled={settings.data.productImages} />
                 <BackupSetting />
+                <SettingRow title={s.diagnostics.title} hint={s.diagnostics.link}>
+                  <Link
+                    to="/settings/diagnostics"
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  >
+                    <Activity aria-hidden />
+                    {s.diagnostics.open}
+                  </Link>
+                </SettingRow>
               </SettingsSection>
             </>
           )}
 
           <StoresSettings />
-
-          <SettingsSection
-            title={s.diagnostics.title}
-            description={s.diagnostics.body}
-            icon={Activity}
-          >
-            <Diagnostics />
-          </SettingsSection>
 
           <DemoSettings />
         </div>
