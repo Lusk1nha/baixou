@@ -13,20 +13,14 @@ import { strings } from '@/shared/i18n/strings';
 
 export function GoalBadge({ item }: { item: WatchItemSummary }) {
   if (item.health !== 'healthy') return <HealthBadge health={item.health} />;
-  if (isOnGoal(item)) {
-    return (
-      <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-price-down-bg px-2 text-[11px] font-medium whitespace-nowrap text-price-down">
-        {strings.common.onGoal}
-      </span>
-    );
-  }
-  if (isLowestEver(item)) {
-    return (
-      <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-accent px-2 text-[11px] font-medium whitespace-nowrap text-accent-foreground">
-        {strings.common.lowestEver}
-      </span>
-    );
-  }
+  const mark = (dot: string, label: string) => (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap text-foreground/80">
+      <span className={`size-1.5 rounded-full ${dot}`} aria-hidden />
+      {label}
+    </span>
+  );
+  if (isOnGoal(item)) return mark('bg-price-down', strings.common.onGoal);
+  if (isLowestEver(item)) return mark('bg-primary', strings.common.lowestEver);
   if (item.target === null) return null;
   return (
     <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
@@ -42,7 +36,7 @@ export function WatchCard({ item }: { item: WatchItemSummary }) {
   return (
     <article
       className={cn(
-        'group relative flex h-full flex-col gap-3 tile p-4 transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_0_0_1px_var(--primary),0_28px_56px_-28px_var(--primary)] motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+        'group relative flex h-full flex-col gap-3 tile p-4 transition-colors duration-200 hover:border-foreground/25 motion-reduce:transition-none',
         onGoal && 'border-price-down/40',
       )}
     >

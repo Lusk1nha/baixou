@@ -92,11 +92,11 @@ function DesktopRail() {
   const toggleTheme = useToggleTheme();
 
   return (
-    <aside className="hidden w-[68px] shrink-0 flex-col items-center gap-1 border-r bg-sidebar/60 py-4 backdrop-blur-xl md:flex">
+    <aside className="hidden w-[68px] shrink-0 flex-col items-center gap-1 border-r bg-sidebar py-4 md:flex">
       <Link
         to="/"
         aria-label={strings.appName}
-        className="mb-5 flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-[0_8px_24px_-8px_var(--primary)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="mb-5 flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <TrendingDown className="size-5" aria-hidden />
       </Link>
@@ -110,14 +110,13 @@ function DesktopRail() {
                 aria-label={label}
                 className={cn(
                   iconButton,
-                  active &&
-                    'text-primary-foreground hover:bg-transparent hover:text-primary-foreground',
+                  active && 'text-background hover:bg-transparent hover:text-background',
                 )}
               >
                 {active ? (
                   <motion.span
                     layoutId="rail-active"
-                    className="absolute inset-0 rounded-xl bg-primary shadow-[0_8px_20px_-8px_var(--primary)]"
+                    className="absolute inset-0 rounded-xl bg-foreground"
                     transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                   />
                 ) : null}
@@ -188,7 +187,7 @@ function MobileBars() {
           </button>
         </div>
       </header>
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t bg-background/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t bg-background pb-[env(safe-area-inset-bottom)]">
         {navItems.map(({ to, label, icon: Icon }) => {
           const active = isActive(to, path);
           return (

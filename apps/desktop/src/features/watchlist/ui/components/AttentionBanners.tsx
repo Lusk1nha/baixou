@@ -18,11 +18,13 @@ export function AttentionBanners({ items }: { items: WatchItemSummary[] }) {
   return (
     <>
       {diagnostics && !diagnostics.online ? (
-        <div className="flex items-start gap-3 rounded-2xl border border-status-warn/30 bg-status-warn-bg px-4 py-3 text-status-warn">
-          <WifiOff className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <div className="flex items-start gap-3 tile !rounded-xl px-4 py-3">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-status-warn-bg text-status-warn">
+            <WifiOff className="size-4" aria-hidden />
+          </span>
           <div className="text-sm">
             <p className="font-medium">{s.banners.offlineTitle}</p>
-            <p className="opacity-90">{s.banners.offlineBody}</p>
+            <p className="text-muted-foreground">{s.banners.offlineBody}</p>
           </div>
         </div>
       ) : null}
@@ -33,18 +35,19 @@ export function AttentionBanners({ items }: { items: WatchItemSummary[] }) {
         return (
           <div
             key={store.host}
-            className="flex flex-wrap items-center gap-3 rounded-2xl border border-status-warn/30 bg-status-warn-bg px-4 py-3 text-status-warn"
+            className="flex flex-wrap items-center gap-3 tile !rounded-xl px-4 py-3"
           >
-            <ShieldAlert className="size-4 shrink-0" aria-hidden />
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-status-warn-bg text-status-warn">
+              <ShieldAlert className="size-4" aria-hidden />
+            </span>
             <div className="min-w-56 flex-1 text-sm">
               <p className="font-medium">{s.banners.storeTitle(store.store)}</p>
-              <p className="opacity-90">{s.banners.storeBody(Math.max(affected, 1))}</p>
+              <p className="text-muted-foreground">{s.banners.storeBody(Math.max(affected, 1))}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
                 variant="outline"
-                className="border-status-warn/30 bg-transparent text-status-warn hover:bg-status-warn/10 hover:text-status-warn"
                 onClick={() =>
                   storeAction.mutate(
                     { host: store.host, action: 'pause' },
@@ -58,7 +61,6 @@ export function AttentionBanners({ items }: { items: WatchItemSummary[] }) {
               </Button>
               <Button
                 size="sm"
-                className="bg-status-warn text-background hover:bg-status-warn/90"
                 onClick={() =>
                   storeAction.mutate(
                     { host: store.host, action: 'retry' },

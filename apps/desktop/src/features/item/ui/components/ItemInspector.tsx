@@ -31,7 +31,7 @@ function Fact({
   className?: string;
 }) {
   return (
-    <div className={cn('rounded-xl border bg-foreground/[0.03] px-3 py-2.5', className)}>
+    <div className={cn('rounded-xl border px-3 py-2.5', className)}>
       <p className="text-[11px] tracking-wide text-muted-foreground uppercase">{label}</p>
       <div className="mt-1 text-[15px] font-semibold tabular-nums">{children}</div>
     </div>
@@ -76,12 +76,12 @@ export function ItemInspector({ id }: { id: string }) {
         <ItemActionsMenu item={item} />
       </div>
 
-      <div className="tile-ink p-4">
-        <p className="text-xs text-white/65">{s.priceNow}</p>
+      <div className="rounded-xl border p-4">
+        <p className="text-xs text-muted-foreground">{s.priceNow}</p>
         <p
           className={cn(
             'mt-1 text-4xl leading-none font-semibold tracking-tight tabular-nums',
-            !fresh && 'text-white/60',
+            !fresh && 'text-muted-foreground',
           )}
         >
           {item.price === null ? (
@@ -90,14 +90,14 @@ export function ItemInspector({ id }: { id: string }) {
             <CountUp value={item.price} format={(n) => formatMoney(Math.round(n))} />
           )}
         </p>
-        <div className="mt-2 [&_span]:text-white/80">
+        <div className="mt-2">
           {fresh ? (
             <PriceDelta
               current={item.price}
               before={item.previousPrice}
               flatLabel={`${strings.common.noChange} ${s.sinceLastCheck}`}
               showPercent
-              className="text-xs !text-white"
+              className="text-xs"
             />
           ) : item.lastSeenAt ? (
             <span className="text-xs">
@@ -143,7 +143,7 @@ export function ItemInspector({ id }: { id: string }) {
       <PriceChart
         history={item.history}
         target={item.target}
-        className="rounded-xl bg-foreground/[0.03] p-4 shadow-none"
+        className="rounded-xl p-4 shadow-none"
       />
 
       <div className="flex flex-wrap gap-2">

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-export const palettes = ['ocean', 'indigo', 'aurora'] as const;
+export const palettes = ['ocean', 'indigo', 'aurora', 'volt'] as const;
 export type Palette = (typeof palettes)[number];
 
 type PaletteState = {

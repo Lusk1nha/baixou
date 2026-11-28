@@ -35,7 +35,7 @@ function Toolbar({
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
       <div className="mr-auto">
-        <h1 className="text-2xl font-semibold tracking-tight">{s.title}</h1>
+        <h1 className="text-[26px] leading-none font-medium tracking-tight">{s.title}</h1>
         {count !== undefined ? (
           <p className="text-sm text-muted-foreground">{s.count(count)}</p>
         ) : null}

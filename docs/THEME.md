@@ -37,7 +37,7 @@ Components, screens and charts only see layer 3 (classes) or `var(--token)`. Tok
 
 ## Palettes
 
-Ocean (sky blue) is the default. `indigo` and `aurora` are alternatives selected by `<html data-palette="…">`; each block in
+Ocean (sky blue) is the default. `indigo`, `aurora` and `volt` (lime) are alternatives selected by `<html data-palette="…">`; each block in
 `theme.css` only overrides `--hue` (the tint of every neutral) and the `--brand-*` scale, so no component changes. The choice
 lives in `shared/state/palette.ts` (persisted, applied before React by `public/boot.js`) and is changed from the `Ctrl K`
 palette. Price down/up and status colours are the same in every palette because they carry meaning.

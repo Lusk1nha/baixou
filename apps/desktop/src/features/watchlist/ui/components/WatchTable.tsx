@@ -84,7 +84,7 @@ export function WatchTable({ items, selectedId, onSelect, onOpen }: WatchTablePr
               {selected ? (
                 <motion.span
                   layoutId="row-selected"
-                  className="absolute inset-0 rounded-xl bg-primary/10 ring-1 ring-primary/30"
+                  className="absolute inset-0 rounded-xl bg-foreground/[0.06] before:absolute before:inset-y-2.5 before:left-0 before:w-[3px] before:rounded-full before:bg-primary"
                   transition={{ type: 'spring', stiffness: 500, damping: 40 }}
                 />
               ) : null}

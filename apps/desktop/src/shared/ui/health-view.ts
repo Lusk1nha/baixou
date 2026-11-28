@@ -43,6 +43,13 @@ export function healthView(health: ItemHealth): HealthView {
   };
 }
 
+export const toneDot: Record<Tone, string> = {
+  ok: 'bg-status-ok',
+  warn: 'bg-status-warn',
+  bad: 'bg-status-bad',
+  idle: 'bg-status-idle',
+};
+
 export const toneClasses: Record<Tone, string> = {
   ok: 'bg-status-ok-bg text-status-ok',
   warn: 'bg-status-warn-bg text-status-warn',
