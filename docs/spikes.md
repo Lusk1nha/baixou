@@ -111,6 +111,23 @@ when the flights source is built). Next: a saved page as a fixture for the parse
 | GRU → Calama, 4–10 Feb 2027           | `to Calama from GRU` (`to CJC` failed)    | 6, all LATAM, 1 stop | R$ 3.206; leaving after 19h: R$ 3.212 (19:30) | `Os preços estão normais`         |
 | GRU → Rome, 12–26 May 2027 (dates as a sample; the user has not picked any) | `to FCO from GRU` | 7, incl. `LATAM e Vueling` | R$ 4.905 (Air Europa, 1 stop) | `baixos no momento (R$ 745 mais barato…)` |
 
+**A window, for real:** GRU → Rome in October 2027, 10 days, as early as possible: 7 round-trip reads (leaving 1–7 Oct,
+back 10 days later), 12 s apart, all 200, 62 flights, nothing unparsed, no block.
+
+| Leaves | Back  | Flights | Cheapest                          | Verdict       |
+| ------ | ----- | ------- | --------------------------------- | ------------- |
+| 1 Oct  | 11 Oct | 9      | R$ 5.364 (Iberia, 1 stop, 14:10)  | normais       |
+| 2 Oct  | 12 Oct | 12     | R$ 5.680 (Iberia, 1 stop, 19:30)  | normais       |
+| 3 Oct  | 13 Oct | 10     | R$ 5.680 (Iberia, 1 stop, 19:30)  | normais       |
+| 4 Oct  | 14 Oct | 8      | R$ 5.314 (British Airways, 1 stop) | none shown   |
+| 5 Oct  | 15 Oct | 6      | R$ 5.680 (Iberia, 1 stop)         | normais       |
+| 6 Oct  | 16 Oct | 7      | R$ 5.364 (Iberia, 1 stop, 19:30)  | normais       |
+| 7 Oct  | 17 Oct | 10     | R$ 5.954 (Royal Air Maroc)        | normais       |
+
+The cheapest day (4 Oct) is only R$ 50 below the earliest one (1 Oct). The user prefers early dates, so "cheapest in the
+window" alone would pick a worse trip: the flight item should prefer the earliest date within a small margin of the
+window's cheapest, and show the whole window, not one number.
+
 - **A small airport's code may not be understood:** `to CJC` answered 200 with Google Flights' home page (title `Encontre voos
   baratos…`, no fares); `to Calama` worked. The item keeps a place name for the query, and a page without the
   `de <origem> a <destino>` title is `PriceNotFound`, never "no flights".
