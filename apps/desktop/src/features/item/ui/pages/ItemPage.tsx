@@ -133,6 +133,7 @@ export function ItemPage({ id }: { id: string }) {
                 <div className="flex min-w-0 items-start gap-4">
                   <ProductImage
                     category={item.category}
+                    imageId={item.hasImage ? item.id : null}
                     className="size-14 rounded-full sm:size-16"
                   />
                   <div className="min-w-0">

@@ -1,89 +1,48 @@
-import { Link } from '@tanstack/react-router';
-import {
-  AlertTriangle,
-  BellRing,
-  CheckCheck,
-  PackageCheck,
-  Sparkles,
-  Target,
-  TrendingDown,
-  type LucideIcon,
-} from 'lucide-react';
+import { BellRing, CheckCheck, FilterX } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { cn } from '@/lib/utils';
 import { PageHeader } from '@/shared/ui/PageHeader';
-import { formatMoney, formatRelative } from '@/shared/format/format';
-import type { Alert, AlertKind } from '@/domain';
 import { EmptyState } from '@/shared/ui/states/EmptyState';
 import { ErrorState } from '@/shared/ui/states/ErrorState';
 
-import { groupByDay } from '../../domain/alerts';
+import {
+  countByAlertFilter,
+  groupByDay,
+  matchesAlertFilter,
+  type AlertFilter,
+} from '../../domain/alerts';
 import { useAlerts, useMarkAlertsSeen } from '../../application/alerts-queries';
 import { alertsStrings as s } from '../../strings';
+import { AlertCard } from '../components/AlertCard';
+import { AlertFilters } from '../components/AlertFilters';
 
-const kindView: Record<AlertKind, { icon: LucideIcon; className: string }> = {
-  below_target: { icon: Target, className: 'bg-price-down-bg text-price-down' },
-  new_low: { icon: Sparkles, className: 'bg-accent text-accent-foreground' },
-  drop_percent: { icon: TrendingDown, className: 'bg-price-down-bg text-price-down' },
-  back_in_stock: { icon: PackageCheck, className: 'bg-accent text-accent-foreground' },
-  item_broken: { icon: AlertTriangle, className: 'bg-status-bad-bg text-status-bad' },
-};
-
-function message(alert: Alert): string {
-  if (alert.kind === 'item_broken') return s.kinds.item_broken;
-  return s.kinds[alert.kind](alert.price === null ? '—' : formatMoney(alert.price));
-}
-
-const linkClass =
-  'block truncate text-sm font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/50';
-
-function AlertRow({ alert }: { alert: Alert }) {
-  const view = kindView[alert.kind];
+/** Same shape as the loaded screen: the chips and a few cards. */
+function Loading() {
   return (
-    <li className="relative flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-muted/50">
-      <div
-        className={cn(
-          'flex size-9 shrink-0 items-center justify-center rounded-lg',
-          view.className,
-        )}
-      >
-        <view.icon className="size-4" aria-hidden />
+    <div className="space-y-4" aria-busy>
+      <div className="flex gap-2">
+        {[20, 28, 20, 20].map((w, i) => (
+          <Skeleton key={i} className="h-9 rounded-full" style={{ width: `${w * 4}px` }} />
+        ))}
       </div>
-      <div className="min-w-0 flex-1">
-        {alert.subject === 'flight' ? (
-          <Link to="/flights" className={linkClass}>
-            {alert.itemName}
-          </Link>
-        ) : (
-          <Link to="/item/$id" params={{ id: alert.itemId }} className={linkClass}>
-            {alert.itemName}
-          </Link>
-        )}
-        <p className="mt-0.5 text-sm text-muted-foreground">{message(alert)}</p>
-        {alert.previousPrice !== null && alert.kind !== 'item_broken' ? (
-          <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-            {s.fromPrice(formatMoney(alert.previousPrice))}
-          </p>
-        ) : null}
-      </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        <span className="text-xs text-muted-foreground">{formatRelative(alert.createdAt)}</span>
-        {!alert.seen ? (
-          <span className="size-2 rounded-full bg-primary">
-            <span className="sr-only">{s.unseen}</span>
-          </span>
-        ) : null}
-      </div>
-    </li>
+      {[0, 1, 2].map((i) => (
+        <Skeleton key={i} className="h-28 rounded-2xl" />
+      ))}
+    </div>
   );
 }
 
 export function AlertsPage() {
   const alerts = useAlerts();
   const markSeen = useMarkAlertsSeen();
-  const unseen = alerts.data?.some((a) => !a.seen) ?? false;
+  const [filter, setFilter] = useState<AlertFilter>('all');
+
+  const all = alerts.data;
+  const counts = countByAlertFilter(all ?? []);
+  const unseen = counts.unseen;
 
   return (
     <>
@@ -91,7 +50,7 @@ export function AlertsPage() {
         title={s.title}
         description={s.description}
         actions={
-          unseen ? (
+          unseen > 0 ? (
             <Button
               variant="outline"
               onClick={() => markSeen.mutate()}
@@ -104,34 +63,67 @@ export function AlertsPage() {
         }
       />
       {alerts.isPending ? (
-        <div className="space-y-2" aria-busy>
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-16 rounded-2xl" />
-          ))}
-        </div>
+        <Loading />
       ) : alerts.isError ? (
         <div className="tile">
           <ErrorState onRetry={() => void alerts.refetch()} />
         </div>
-      ) : alerts.data.length === 0 ? (
+      ) : all && all.length === 0 ? (
         <div className="tile">
           <EmptyState icon={BellRing} title={s.emptyTitle} description={s.emptyBody} />
         </div>
       ) : (
-        <div className="space-y-6">
-          {groupByDay(alerts.data).map((group) => (
-            <section key={group.key}>
-              <h2 className="mb-2 px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                {s[group.key]}
-              </h2>
-              <ul className="divide-y overflow-hidden tile">
-                {group.alerts.map((alert) => (
-                  <AlertRow key={alert.id} alert={alert} />
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
+        all && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <AlertFilters value={filter} counts={counts} onChange={setFilter} />
+              <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+                {unseen > 0 ? (
+                  <>
+                    <span className="relative flex size-2">
+                      <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60 motion-reduce:animate-none" />
+                      <span className="relative inline-flex size-2 rounded-full bg-primary" />
+                    </span>
+                    {s.newCount(unseen)}
+                  </>
+                ) : (
+                  s.allRead
+                )}
+              </p>
+            </div>
+            {(() => {
+              const visible = all.filter((a) => matchesAlertFilter(a, filter));
+              if (visible.length === 0) {
+                return (
+                  <div className="flex flex-col items-center gap-3 tile px-6 py-14 text-center">
+                    <FilterX className="size-6 text-muted-foreground" aria-hidden />
+                    <p className="text-sm text-muted-foreground">{s.filterEmpty}</p>
+                    <Button variant="outline" size="sm" onClick={() => setFilter('all')}>
+                      {s.showAll}
+                    </Button>
+                  </div>
+                );
+              }
+              let index = 0;
+              return groupByDay(visible).map((group) => (
+                <section key={group.key} aria-label={s.groups[group.key]}>
+                  <h2 className="mb-2.5 flex items-center gap-3 px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                    {s.groups[group.key]}
+                    <span className="h-px flex-1 bg-border" aria-hidden />
+                    <span className="tabular-nums">{group.alerts.length}</span>
+                  </h2>
+                  <motion.ul layout className="space-y-2.5">
+                    <AnimatePresence initial>
+                      {group.alerts.map((alert) => (
+                        <AlertCard key={alert.id} alert={alert} index={index++} />
+                      ))}
+                    </AnimatePresence>
+                  </motion.ul>
+                </section>
+              ));
+            })()}
+          </div>
+        )
       )}
     </>
   );

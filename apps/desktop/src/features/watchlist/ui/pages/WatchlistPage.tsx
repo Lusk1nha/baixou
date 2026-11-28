@@ -1,9 +1,8 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Search, TrendingDown } from 'lucide-react';
+import { TrendingDown } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 
-import { Input } from '@/components/ui/input';
 import { useMediaQuery } from '@/shared/application/use-media-query';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ItemInspector } from '@/features/item';
@@ -15,11 +14,22 @@ import { ErrorState } from '@/shared/ui/states/ErrorState';
 import { AddItemBar } from '../components/AddItemBar';
 import { AddItemDialog } from '../components/AddItemDialog';
 import { AttentionBanners } from '../components/AttentionBanners';
+import { StoreSnackbars } from '../components/StoreSnackbars';
 import { SummaryStats } from '../components/SummaryStats';
+import { SearchField } from '../components/SearchField';
+import { SortSelect } from '../components/SortSelect';
 import { WatchCard } from '../components/WatchCard';
 import { WatchFilters } from '../components/WatchFilters';
 import { WatchTable } from '../components/WatchTable';
-import { countByFilter, matchesFilter, sortForList, type Filter } from '../../domain/watchlist';
+import {
+  countByFilter,
+  matchesFilter,
+  matchesQuery,
+  nextSort,
+  sortItems,
+  type Filter,
+  type Sort,
+} from '../../domain/watchlist';
 import { useItems } from '../../application/watchlist-queries';
 import { watchlistStrings as s } from '../../strings';
 
@@ -34,24 +44,6 @@ function Toolbar({ count, hideAdd }: { count?: number; hideAdd?: boolean }) {
       </div>
       {hideAdd ? null : <AddItemDialog />}
     </header>
-  );
-}
-
-function SearchField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return (
-    <div className="relative w-full sm:w-60">
-      <Search
-        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-        aria-hidden
-      />
-      <Input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={s.searchPlaceholder}
-        aria-label={s.searchPlaceholder}
-        className="h-9 pl-9 max-md:h-11"
-      />
-    </div>
   );
 }
 
@@ -95,6 +87,7 @@ export function WatchlistPage() {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<Sort>(null);
   const [picked, setPicked] = useState<string>();
   // The inspector only fits on wide windows; on narrower ones a click opens the item instead.
   const inspectorFits = useMediaQuery('(min-width: 1280px)');
@@ -142,12 +135,11 @@ export function WatchlistPage() {
     );
   } else {
     const all = items.data;
-    const needle = query.trim().toLowerCase();
-    const visible = sortForList(
-      all.filter(
-        (i) => matchesFilter(i, filter) && (!needle || i.name.toLowerCase().includes(needle)),
-      ),
+    const visible = sortItems(
+      all.filter((i) => matchesFilter(i, filter) && matchesQuery(i, query)),
+      sort,
     );
+    const emptyText = query.trim() ? s.noResults(query.trim()) : s.filterEmpty;
     // The selection follows the filter: if the picked row is gone, the first one takes over.
     const selected = visible.find((i) => i.id === picked) ?? visible[0];
 
@@ -159,23 +151,24 @@ export function WatchlistPage() {
     body = (
       <>
         <SummaryStats items={all} filter={filter} onSelect={setFilter} />
-        <AttentionBanners items={all} />
-        <div className="hidden min-h-0 flex-1 gap-4 md:flex">
+        <AttentionBanners />
+        <StoreSnackbars items={all} />
+        <div className="hidden min-h-[22rem] flex-1 gap-4 md:flex">
           <section className="flex min-w-0 flex-1 flex-col overflow-hidden tile">
             <div className="flex items-center gap-3 border-b pr-3 pl-2">
               <div className="min-w-0 flex-1">{filterBar('table')}</div>
               <SearchField value={query} onChange={setQuery} />
             </div>
             {visible.length === 0 ? (
-              <p className="px-4 py-16 text-center text-sm text-muted-foreground">
-                {s.filterEmpty}
-              </p>
+              <p className="px-4 py-16 text-center text-sm text-muted-foreground">{emptyText}</p>
             ) : (
               <WatchTable
                 items={visible}
                 selectedId={selected?.id}
                 onSelect={(id) => (inspectorFits ? setPicked(id) : open(id))}
                 onOpen={open}
+                sort={sort}
+                onSort={(key) => setSort(nextSort(sort, key))}
               />
             )}
           </section>
@@ -197,9 +190,12 @@ export function WatchlistPage() {
         </div>
         <div className="space-y-3 md:hidden">
           <div className="tile px-1">{filterBar('phone')}</div>
-          <SearchField value={query} onChange={setQuery} />
+          <div className="flex gap-2">
+            <SearchField value={query} onChange={setQuery} />
+            <SortSelect sort={sort} onChange={setSort} />
+          </div>
           {visible.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">{s.filterEmpty}</p>
+            <p className="py-10 text-center text-sm text-muted-foreground">{emptyText}</p>
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2">
               {visible.map((item) => (
@@ -215,7 +211,7 @@ export function WatchlistPage() {
   }
 
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4 pb-28 md:overflow-hidden md:p-6">
+    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4 pb-28 md:p-6">
       {toolbar}
       {body}
     </div>
