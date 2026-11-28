@@ -18,6 +18,7 @@ export function useLiveUpdates() {
           keys.items,
           ['item'],
           keys.flights,
+          ['flight'],
           keys.alerts,
           keys.stores,
           keys.diagnostics,

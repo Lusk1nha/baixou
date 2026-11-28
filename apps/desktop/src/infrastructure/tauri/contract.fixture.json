@@ -522,5 +522,58 @@
         }
       ]
     }
-  ]
+  ],
+  "flight": {
+    "id": "01a22007-370d-75e0-9b3d-8d8fc592debe",
+    "origin": "São Paulo (GRU)",
+    "destination": "Salvador",
+    "windowStart": "2027-01-27",
+    "windowEnd": "2027-01-27",
+    "tripDays": null,
+    "departAfter": "18:00",
+    "passengers": 1,
+    "health": "healthy",
+    "lastCheckedAt": "2026-11-28T02:41:14.147Z",
+    "verdict": "low",
+    "verdictAmount": 11600,
+    "days": [
+      {
+        "departDate": "2027-01-27",
+        "returnDate": null,
+        "fare": {
+          "price": 31500,
+          "airline": "Gol",
+          "stops": 0,
+          "departs": "22:05",
+          "arrives": "00:25"
+        }
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-11-28T02:41:14.147Z",
+        "price": 31500
+      }
+    ],
+    "checks": [
+      {
+        "at": "2026-11-28T02:41:14.147Z",
+        "verdict": "low",
+        "days": [
+          {
+            "departDate": "2027-01-27",
+            "returnDate": null,
+            "fare": {
+              "price": 31500,
+              "airline": "Gol",
+              "stops": 0,
+              "departs": "22:05",
+              "arrives": "00:25"
+            }
+          }
+        ]
+      }
+    ],
+    "alerts": []
+  }
 }

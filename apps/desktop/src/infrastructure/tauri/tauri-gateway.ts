@@ -40,6 +40,7 @@ export function createTauriGateway(): Gateway {
       void (await call(wire.unit, 'mark_bought', { id, pricePaid })),
     updateRules: async (id, rules) => void (await call(wire.unit, 'update_rules', { id, rules })),
     listFlights: () => call(z.array(wire.flight), 'list_flights'),
+    getFlight: (id) => call(wire.flightDetail, 'get_flight', { id }),
     addFlight: (input) => call(wire.flight, 'add_flight', { input }),
     archiveFlight: async (id) => void (await call(wire.unit, 'archive_flight', { id })),
     listAlerts: () => call(z.array(wire.alert), 'list_alerts'),

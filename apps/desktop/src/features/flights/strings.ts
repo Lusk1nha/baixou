@@ -35,6 +35,22 @@ export const flightsStrings = {
     high: 'Preço alto para a rota',
   },
   verdictSource: 'Segundo o histórico do Google Voos',
+  back: 'Voos',
+  notFoundTitle: 'Esse voo não está mais na lista',
+  notFoundBody: 'Ele pode ter sido removido. O histórico continua salvo.',
+  backToList: 'Ver os voos',
+  chartTitle: 'Preço ao longo das checagens',
+  chartBest: 'Melhor escolha',
+  chartByDate: 'Ver por data',
+  chartByDateHint: (picked: string | null) =>
+    picked
+      ? `Linha cheia: a melhor escolha. Tracejadas: cada data de ida; ${picked} em destaque.`
+      : 'Linha cheia: a melhor escolha. Tracejadas: cada data de ida.',
+  chartEmpty: 'O gráfico aparece depois de duas checagens. O Baixou confere a cada 12 horas.',
+  lastCheck: 'Última checagem, por data de ida',
+  noFlightThatDay: 'Nenhum voo',
+  alertsTitle: 'Avisos desta rota',
+  alertLine: (price: string, before: string) => `Menor preço já visto: ${price} (antes ${before})`,
   daysTitle: 'Datas de ida',
   history: (checks: number) => `Últimas ${checks} checagens`,
   dayLabel: (date: string, price: string | null) =>

@@ -4,6 +4,7 @@ export const keys = {
   item: (id: string) => ['item', id] as const,
   alerts: ['alerts'] as const,
   flights: ['flights'] as const,
+  flight: (id: string) => ['flight', id] as const,
   stores: ['stores'] as const,
   settings: ['settings'] as const,
   diagnostics: ['diagnostics'] as const,

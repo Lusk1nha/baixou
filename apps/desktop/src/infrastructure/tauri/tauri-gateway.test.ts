@@ -47,6 +47,10 @@ describe('tauri gateway', () => {
     const [flight] = await gateway.listFlights();
     expect((flight?.days[0]?.fare?.departs ?? '') >= '18:00').toBe(true);
     expect(flight?.history).toHaveLength(1);
+    // the flight page of that watch (`flight` in the fixture: the same run's single check, as `get_flight` returns it)
+    invokeMock.mockResolvedValueOnce(fixture.flight);
+    const flightPage = await gateway.getFlight(fixture.flight.id);
+    expect(flightPage.checks[0]?.days).toEqual(flightPage.days);
     // the second store was cheaper: a new low on top of the goal alerts
     expect((await gateway.getDiagnostics()).pendingAlerts).toBe(4);
   });

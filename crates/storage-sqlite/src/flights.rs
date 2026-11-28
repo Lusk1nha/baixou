@@ -1,7 +1,7 @@
 //! The flights screen's read side: each active watch with its last check per date and the chosen price over checks.
 
 use kernel::iso_utc;
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
 use watch::{FLIGHT_EVERY_MS, Result, pick_day};
 
@@ -72,64 +72,161 @@ impl Database {
     pub fn flights(&self, now: i64) -> Result<Vec<FlightView>> {
         self.read(|c| {
             let mut stmt = c.prepare_cached(
-                "SELECT id, origin, destination, window_start, window_end, trip_days, depart_after, passengers
-                 FROM flight_watches WHERE status = 'active' ORDER BY window_start, created_at",
+                &format!("SELECT {WATCH_COLUMNS} FROM flight_watches WHERE status = 'active' ORDER BY window_start, created_at"),
             )?;
             let watches = stmt
-                .query_map([], |r| {
-                    Ok(FlightView {
-                        id: r.get(0)?,
-                        origin: r.get(1)?,
-                        destination: r.get(2)?,
-                        window_start: r.get(3)?,
-                        window_end: r.get(4)?,
-                        trip_days: r.get(5)?,
-                        depart_after: r.get(6)?,
-                        passengers: r.get(7)?,
-                        health: "stale",
-                        last_checked_at: None,
-                        verdict: None,
-                        verdict_amount: None,
-                        days: Vec::new(),
-                        history: Vec::new(),
-                    })
-                })?
+                .query_map([], watch_row)?
                 .collect::<rusqlite::Result<Vec<_>>>()?;
             watches.into_iter().map(|w| fill(c, w, now)).collect()
         })
     }
 }
 
-/// Adds the checks: the last one as `days`, every one as a `history` point (the price `pick_day` chooses).
-fn fill(c: &Connection, mut view: FlightView, now: i64) -> rusqlite::Result<FlightView> {
+const WATCH_COLUMNS: &str =
+    "id, origin, destination, window_start, window_end, trip_days, depart_after, passengers";
+
+fn watch_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<FlightView> {
+    Ok(FlightView {
+        id: r.get(0)?,
+        origin: r.get(1)?,
+        destination: r.get(2)?,
+        window_start: r.get(3)?,
+        window_end: r.get(4)?,
+        trip_days: r.get(5)?,
+        depart_after: r.get(6)?,
+        passengers: r.get(7)?,
+        health: "stale",
+        last_checked_at: None,
+        verdict: None,
+        verdict_amount: None,
+        days: Vec::new(),
+        history: Vec::new(),
+    })
+}
+
+/// The flight page: the card's fields plus every check (each date's fare) and the route's alerts.
+#[derive(Debug, Clone, Serialize)]
+pub struct FlightDetail {
+    /// What the card shows.
+    #[serde(flatten)]
+    pub summary: FlightView,
+    /// Every check, oldest first.
+    pub checks: Vec<FlightCheckView>,
+    /// The route's alerts, newest first.
+    pub alerts: Vec<FlightAlertView>,
+}
+
+/// One check: what each departure date cost then.
+#[derive(Debug, Clone, Serialize)]
+pub struct FlightCheckView {
+    pub at: String,
+    pub verdict: Option<String>,
+    pub days: Vec<FlightDayView>,
+}
+
+/// A new-low alert of the route.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FlightAlertView {
+    pub at: String,
+    pub price: i64,
+    pub previous_price: i64,
+}
+
+impl Database {
+    /// One flight watch with its whole history; `None` for an unknown id. Archived watches open too.
+    ///
+    /// # Errors
+    /// `Storage`.
+    pub fn flight_detail(&self, id: &str, now: i64) -> Result<Option<FlightDetail>> {
+        self.read(|c| {
+            let Some(view) = c
+                .query_row(
+                    &format!("SELECT {WATCH_COLUMNS} FROM flight_watches WHERE id = ?1"),
+                    [id],
+                    watch_row,
+                )
+                .optional()?
+            else {
+                return Ok(None);
+            };
+            let summary = fill(c, view, now)?;
+            let checks = rows(c, id)?
+                .chunk_by(|a, b| a.checked_at == b.checked_at)
+                .map(|check| {
+                    let prices: Vec<Option<i64>> =
+                        check.iter().map(|r| r.fare.as_ref().map(|f| f.price)).collect();
+                    FlightCheckView {
+                        at: iso_utc(check[0].checked_at),
+                        verdict: pick_day(&prices).and_then(|i| check[i].verdict.clone()),
+                        days: check.iter().map(day_view).collect(),
+                    }
+                })
+                .collect();
+            let mut stmt = c.prepare_cached(
+                "SELECT created_at, price_minor, previous_minor FROM flight_alerts WHERE flight_id = ?1
+                 ORDER BY created_at DESC",
+            )?;
+            let alerts = stmt
+                .query_map([id], |r| {
+                    Ok(FlightAlertView {
+                        at: iso_utc(r.get(0)?),
+                        price: r.get(1)?,
+                        previous_price: r.get(2)?,
+                    })
+                })?
+                .collect::<rusqlite::Result<_>>()?;
+            Ok(Some(FlightDetail {
+                summary,
+                checks,
+                alerts,
+            }))
+        })
+    }
+}
+
+fn day_view(r: &Row) -> FlightDayView {
+    FlightDayView {
+        depart_date: r.depart_date.clone(),
+        return_date: r.return_date.clone(),
+        fare: r.fare.clone(),
+    }
+}
+
+/// Every stored date result of a flight, by check then date.
+fn rows(c: &Connection, flight_id: &str) -> rusqlite::Result<Vec<Row>> {
     let mut stmt = c.prepare_cached(
         "SELECT checked_at, depart_date, return_date, outcome, price_minor, airline, stops, departs, arrives, verdict,
                 verdict_minor
          FROM flight_fares WHERE flight_id = ?1 ORDER BY checked_at, depart_date",
     )?;
-    let rows = stmt
-        .query_map([&view.id], |r| {
-            let price: Option<i64> = r.get(4)?;
-            Ok(Row {
-                checked_at: r.get(0)?,
-                depart_date: r.get(1)?,
-                return_date: r.get(2)?,
-                outcome: r.get(3)?,
-                fare: match price {
-                    Some(price) => Some(FareView {
-                        price,
-                        airline: r.get(5)?,
-                        stops: r.get(6)?,
-                        departs: r.get(7)?,
-                        arrives: r.get(8)?,
-                    }),
-                    None => None,
-                },
-                verdict: r.get(9)?,
-                verdict_minor: r.get(10)?,
-            })
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
+    stmt.query_map([flight_id], |r| {
+        let price: Option<i64> = r.get(4)?;
+        Ok(Row {
+            checked_at: r.get(0)?,
+            depart_date: r.get(1)?,
+            return_date: r.get(2)?,
+            outcome: r.get(3)?,
+            fare: match price {
+                Some(price) => Some(FareView {
+                    price,
+                    airline: r.get(5)?,
+                    stops: r.get(6)?,
+                    departs: r.get(7)?,
+                    arrives: r.get(8)?,
+                }),
+                None => None,
+            },
+            verdict: r.get(9)?,
+            verdict_minor: r.get(10)?,
+        })
+    })?
+    .collect()
+}
+
+/// Adds the checks: the last one as `days`, every one as a `history` point (the price `pick_day` chooses).
+fn fill(c: &Connection, mut view: FlightView, now: i64) -> rusqlite::Result<FlightView> {
+    let rows = rows(c, &view.id)?;
     // ponytail: every check is read to draw the history; keep the last N checks if a watch runs for years.
     for check in rows.chunk_by(|a, b| a.checked_at == b.checked_at) {
         let prices: Vec<Option<i64>> = check
@@ -162,13 +259,6 @@ fn fill(c: &Connection, mut view: FlightView, now: i64) -> rusqlite::Result<Flig
     view.last_checked_at = Some(iso_utc(checked_at));
     view.verdict = chosen.and_then(|r| r.verdict.clone());
     view.verdict_amount = chosen.and_then(|r| r.verdict_minor);
-    view.days = last
-        .iter()
-        .map(|r| FlightDayView {
-            depart_date: r.depart_date.clone(),
-            return_date: r.return_date.clone(),
-            fare: r.fare.clone(),
-        })
-        .collect();
+    view.days = last.iter().map(day_view).collect();
     Ok(view)
 }

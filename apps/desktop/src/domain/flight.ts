@@ -47,6 +47,19 @@ export type FlightWatch = {
   history: { at: string; price: Money | null }[];
 };
 
+/** One check of a watch: what each departure date cost then. */
+export type FlightCheck = {
+  at: string;
+  verdict: FlightVerdict | null;
+  days: FlightDay[];
+};
+
+/** A new-low alert of the route. */
+export type FlightAlert = { at: string; price: Money; previousPrice: Money };
+
+/** The flight page: the card plus every check and the route's alerts. */
+export type FlightDetail = FlightWatch & { checks: FlightCheck[]; alerts: FlightAlert[] };
+
 export type AddFlightInput = Pick<
   FlightWatch,
   'origin' | 'destination' | 'windowStart' | 'windowEnd' | 'tripDays' | 'departAfter' | 'passengers'

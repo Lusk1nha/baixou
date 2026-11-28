@@ -12,7 +12,7 @@ import {
   type WatchItemSummary,
 } from '@/domain';
 
-import { searchFlight, seedFlights } from './flights';
+import { flightDetail, searchFlight, seedFlights } from './flights';
 import { demoControls } from './scenario';
 import {
   bestSeries,
@@ -366,6 +366,15 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
     },
 
     listFlights: () => wait(flights.toSorted((a, b) => a.windowStart.localeCompare(b.windowStart))),
+
+    getFlight: async (id) => {
+      const flight = flights.find((f) => f.id === id);
+      if (!flight) {
+        await wait(undefined);
+        throw new Error('item.not_found');
+      }
+      return wait(flightDetail(flight));
+    },
 
     // Like the real one: saved at once, searched in the background, then the screen is told to refresh.
     addFlight: async (input) => {

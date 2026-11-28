@@ -141,6 +141,10 @@ async fn fake_store_and_a_real_store_end_to_end() {
     let now = clock.now_ms();
     let json = |v: &dyn erased::Json| v.json();
     println!("FLIGHTS {}", json(&db.flights(now).unwrap_or_default()));
+    println!(
+        "FLIGHT {}",
+        json(&db.flight_detail(&flight, now).ok().flatten())
+    );
     println!("WATCHLIST {}", json(&db.watchlist(now).unwrap_or_default()));
     println!(
         "DETAIL {}",

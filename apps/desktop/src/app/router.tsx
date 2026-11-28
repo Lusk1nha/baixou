@@ -1,7 +1,7 @@
 import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 
 import { AlertsPage } from '@/features/alerts';
-import { FlightsPage } from '@/features/flights';
+import { FlightPage, FlightsPage } from '@/features/flights';
 import { ItemPage } from '@/features/item';
 import { SettingsPage } from '@/features/settings';
 import { WatchlistPage } from '@/features/watchlist';
@@ -21,10 +21,20 @@ const itemRoute = createRoute({
   },
 });
 
+const flightRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/flight/$id',
+  component: function FlightRoute() {
+    const { id } = flightRoute.useParams();
+    return <FlightPage key={id} id={id} />;
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/', component: WatchlistPage }),
   itemRoute,
   createRoute({ getParentRoute: () => rootRoute, path: '/flights', component: FlightsPage }),
+  flightRoute,
   createRoute({ getParentRoute: () => rootRoute, path: '/alerts', component: AlertsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/settings', component: SettingsPage }),
 ]);

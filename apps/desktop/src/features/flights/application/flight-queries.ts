@@ -9,6 +9,11 @@ export function useFlights() {
   return useQuery({ queryKey: keys.flights, queryFn: () => gateway.listFlights() });
 }
 
+export function useFlight(id: string) {
+  const gateway = useGateway();
+  return useQuery({ queryKey: keys.flight(id), queryFn: () => gateway.getFlight(id) });
+}
+
 export function useAddFlight() {
   const gateway = useGateway();
   const client = useQueryClient();

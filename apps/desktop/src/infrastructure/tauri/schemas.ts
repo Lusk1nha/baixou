@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type {
   Alert,
+  FlightDetail,
   FlightWatch,
   AlertRule,
   Diagnostics,
@@ -189,6 +190,17 @@ export const flight = z.object({
   ),
   history: z.array(z.object({ at: iso, price: money.nullable() })),
 }) satisfies z.ZodType<FlightWatch>;
+
+export const flightDetail = flight.extend({
+  checks: z.array(
+    z.object({
+      at: iso,
+      verdict: z.enum(['low', 'normal', 'high']).nullable(),
+      days: flight.shape.days,
+    }),
+  ),
+  alerts: z.array(z.object({ at: iso, price: money, previousPrice: money })),
+}) satisfies z.ZodType<FlightDetail>;
 
 export const telegramSetup = z.object({
   bot: z.string().nullable(),

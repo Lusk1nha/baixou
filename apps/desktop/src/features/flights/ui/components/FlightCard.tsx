@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { Archive, Loader2, Minus, Plane, TrendingDown, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -16,6 +17,7 @@ import { Sparkline } from '@/shared/ui/Sparkline';
 
 import { flightsStrings as s } from '../../strings';
 import { DayStrip } from './DayStrip';
+import { summary } from './flight-summary';
 
 const verdictLook: Record<FlightVerdict, { className: string; icon: typeof Minus }> = {
   low: { className: 'bg-price-down/12 text-price-down', icon: TrendingDown },
@@ -23,7 +25,7 @@ const verdictLook: Record<FlightVerdict, { className: string; icon: typeof Minus
   high: { className: 'bg-price-up/12 text-price-up', icon: TrendingUp },
 };
 
-function Verdict({ flight }: { flight: FlightWatch }) {
+export function Verdict({ flight }: { flight: FlightWatch }) {
   if (!flight.verdict) return null;
   const look = verdictLook[flight.verdict];
   const text =
@@ -44,22 +46,6 @@ function Verdict({ flight }: { flight: FlightWatch }) {
   );
 }
 
-/** What the route is: trip kind, window, time filter, passengers. */
-function summary(flight: FlightWatch) {
-  const single = flight.windowStart === flight.windowEnd;
-  return [
-    flight.tripDays === null ? s.oneWay : s.roundTrip(flight.tripDays),
-    s.window(
-      formatCalendarDay(flight.windowStart),
-      single ? null : formatCalendarDay(flight.windowEnd),
-    ),
-    flight.departAfter ? s.departAfter(flight.departAfter) : null,
-    s.passengers(flight.passengers),
-  ]
-    .filter(Boolean)
-    .join(' · ');
-}
-
 /** The same comparison as the delta beside the price (this check against the one before), so colours agree. */
 function trendOf(current: number | null, before: number | null): 'down' | 'up' | 'flat' {
   if (current === null || before === null || current === before) return 'flat';
@@ -74,19 +60,33 @@ export function FlightCard({ flight, onArchive }: { flight: FlightWatch; onArchi
   const route = s.route(flight.origin, flight.destination);
 
   return (
-    <article className="flex h-full flex-col gap-5 tile p-5">
+    <article className="relative flex h-full flex-col gap-5 tile p-5 transition-colors hover:bg-muted/30">
       <header className="flex items-start gap-3">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
           <Plane className="size-4" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="font-medium tracking-tight">{route}</h2>
+          <h2 className="font-medium tracking-tight">
+            <Link
+              to="/flight/$id"
+              params={{ id: flight.id }}
+              className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-2xl hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {route}
+            </Link>
+          </h2>
           <p className="mt-0.5 text-sm text-muted-foreground">{summary(flight)}</p>
         </div>
         <Tooltip>
           <TooltipTrigger
             render={
-              <Button variant="ghost" size="icon-sm" aria-label={s.archive} onClick={onArchive} />
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={s.archive}
+                onClick={onArchive}
+                className="relative z-10"
+              />
             }
           >
             <Archive />

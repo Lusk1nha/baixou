@@ -1,7 +1,7 @@
 //! Flights: list, add (first search in the background), archive.
 
 use serde::Deserialize;
-use storage_sqlite::FlightView;
+use storage_sqlite::{FlightDetail, FlightView};
 use tauri::State;
 use watch::{NewFlight, WatchError};
 
@@ -49,6 +49,14 @@ pub fn add_flight(state: State<'_, AppState>, input: AddFlightInput) -> CmdResul
         .flights(state.now())?
         .into_iter()
         .find(|f| f.id == id)
+        .ok_or_else(|| WatchError::NotFound.into())
+}
+
+#[tauri::command]
+pub fn get_flight(state: State<'_, AppState>, id: String) -> CmdResult<FlightDetail> {
+    state
+        .db
+        .flight_detail(&id, state.now())?
         .ok_or_else(|| WatchError::NotFound.into())
 }
 

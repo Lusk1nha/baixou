@@ -31,7 +31,11 @@ const navItems: NavItem[] = [
 ];
 
 const isActive = (to: To, path: string) =>
-  to === '/' ? path === '/' || path.startsWith('/item') : path.startsWith(to);
+  to === '/'
+    ? path === '/' || path.startsWith('/item')
+    : to === '/flights'
+      ? path.startsWith('/flight')
+      : path.startsWith(to);
 
 const iconButton =
   'inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50';

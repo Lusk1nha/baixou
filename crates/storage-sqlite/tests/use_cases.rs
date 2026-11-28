@@ -770,6 +770,11 @@ async fn a_flight_window_is_searched_date_by_date_and_the_early_pick_shown() {
         1,
         "the same price again is not news"
     );
+    let detail = ok(w.db.flight_detail(&id, T0)).unwrap_or_else(|| panic!("no detail"));
+    assert_eq!(detail.checks.len(), 3, "the offline run left no check");
+    assert_eq!(detail.checks[0].days.len(), 2);
+    assert_eq!(detail.checks[0].verdict.as_deref(), Some("low"));
+    assert_eq!((detail.alerts.len(), detail.alerts[0].price), (1, 312_000));
 
     ok(w.watch.archive_flight(&id));
     assert!(

@@ -7,7 +7,10 @@ mod settings;
 mod uow;
 
 pub use database::Database;
-pub use flights::{FareView, FlightDayView, FlightPricePoint, FlightView};
+pub use flights::{
+    FareView, FlightAlertView, FlightCheckView, FlightDayView, FlightDetail, FlightPricePoint,
+    FlightView,
+};
 pub use queries::{
     AlertView, CandidateView, CheckEntry, Diagnostics, ItemDetail, ItemSummary, OfferView,
     OpinionView, PricePoint, StoreView,

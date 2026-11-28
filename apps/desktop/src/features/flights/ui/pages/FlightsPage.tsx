@@ -85,7 +85,7 @@ export function FlightsPage() {
   }
 
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4 pb-24 md:p-6">
+    <div className="flex flex-col gap-4">
       {toolbar}
       {body}
     </div>

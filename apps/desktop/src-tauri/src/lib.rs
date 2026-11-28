@@ -125,6 +125,7 @@ pub fn run() -> tauri::Result<()> {
             stores::pause_store,
             flights::list_flights,
             flights::add_flight,
+            flights::get_flight,
             flights::archive_flight,
             settings::get_settings,
             settings::update_settings,

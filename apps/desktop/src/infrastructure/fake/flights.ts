@@ -1,7 +1,9 @@
 import {
   addDays,
+  pickDay,
   type AddFlightInput,
   type FlightDay,
+  type FlightDetail,
   type FlightFare,
   type FlightWatch,
 } from '@/domain';
@@ -130,4 +132,34 @@ export function searchFlight(rand: Rand, now: number, input: AddFlightInput): Fl
       },
     ],
   };
+}
+
+/** The flight page from the card: each history point becomes a check whose dates moved with the chosen price. */
+export function flightDetail(flight: FlightWatch): FlightDetail {
+  const chosen = pickDay(flight.days)?.pick.fare?.price ?? null;
+  const checks = flight.history.map((point, i) => {
+    const ratio = point.price === null || chosen === null ? 1 : point.price / chosen;
+    const last = i === flight.history.length - 1;
+    return {
+      at: point.at,
+      verdict: flight.verdict,
+      days: last
+        ? flight.days
+        : flight.days.map((d, j) => ({
+            ...d,
+            fare: d.fare && {
+              ...d.fare,
+              price: Math.round((d.fare.price * ratio * (1 + ((i + j) % 3) * 0.01)) / 100) * 100,
+            },
+          })),
+    };
+  });
+  const prices = flight.history.flatMap((h) => (h.price === null ? [] : [h.price]));
+  const low = prices.at(-1);
+  const before = Math.min(...prices.slice(0, -1));
+  const alerts =
+    low !== undefined && low < before * 0.99
+      ? [{ at: flight.history.at(-1)?.at ?? '', price: low, previousPrice: before }]
+      : [];
+  return { ...flight, checks, alerts };
 }
