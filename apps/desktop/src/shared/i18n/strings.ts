@@ -64,6 +64,7 @@ export const strings = {
     markBought: 'Marcar como comprado',
     actionsFor: (name: string) => `Ações para ${name}`,
     cancel: 'Cancelar',
+    close: 'Fechar',
     save: 'Salvar',
     seenAgo: (relative: string) => `visto ${relative}`,
     lastSeenAgo: (relative: string) => `último preço visto ${relative}`,

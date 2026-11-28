@@ -33,3 +33,10 @@ it('Escape closes the manual price form and gives the focus back to the pencil',
   await waitFor(() => expect(screen.queryByLabelText('Preço na Amazon')).toBeNull());
   expect(document.activeElement).toBe(pencil);
 });
+
+it('names the dialog close button in Portuguese', async () => {
+  render(<App />);
+  await router.navigate({ to: '/' });
+  fireEvent.click(await screen.findByRole('button', { name: 'Adicionar produto' }));
+  expect(await screen.findByRole('button', { name: 'Fechar' })).toBeTruthy();
+});
