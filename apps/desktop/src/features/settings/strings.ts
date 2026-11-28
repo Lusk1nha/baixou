@@ -51,6 +51,13 @@ export const settingsStrings = {
     disconnect: 'Desconectar',
     disconnected: 'Telegram desconectado',
   },
+  pelando: {
+    title: 'Pelando',
+    body: 'O Pelando é um site de promoções feito pela comunidade. O Baixou não tira preço dele: só usa para descobrir em que outras lojas o produto está à venda. O preço continua sendo lido na própria loja.',
+    switch: 'Buscar e mostrar o Pelando',
+    switchHint:
+      'Ao procurar o produto em outras lojas, o Baixou também consulta o Pelando (o nome do produto vai para o site) e mostra o botão "Ver no Pelando" na página do item, com as análises e a temperatura das ofertas.',
+  },
   judge: {
     title: 'Comparar com IA',
     body: 'Opcional. Uma IA confere os resultados "nome parecido" das outras lojas e já marca os que são o mesmo produto. Quem confirma continua sendo você.',

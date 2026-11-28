@@ -72,6 +72,7 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
     closeToTray: true,
     quietHours: true,
     productImages: true,
+    pelando: true,
   };
 
   let telegramLooks = 0;
@@ -397,6 +398,7 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
         { host: 'magazineluiza.com.br', store: 'Magazine Luiza' },
         { host: 'casasbahia.com.br', store: 'Casas Bahia' },
       ];
+      if (settings.pelando) stores.push({ host: 'pelando.com.br', store: 'Pelando' });
       return wait(stores.filter((s) => !item.offers.some((o) => o.host.endsWith(s.host))));
     },
 

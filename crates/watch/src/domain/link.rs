@@ -9,7 +9,7 @@ pub struct ProductLink {
     pub host: String,
 }
 
-const TRACKING: [&str; 14] = [
+const TRACKING: [&str; 22] = [
     "dib",
     "dib_tag",
     "qid",
@@ -24,6 +24,14 @@ const TRACKING: [&str; 14] = [
     "th",
     "psc",
     "tracking_id",
+    "gclsrc",
+    "gad_source",
+    "gad_campaignid",
+    "gbraid",
+    "wbraid",
+    "gads_t_sig",
+    "uls_trackid",
+    "mmp_pid",
 ];
 
 impl ProductLink {

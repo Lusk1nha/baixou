@@ -24,7 +24,11 @@ use tauri_plugin_autostart::MacosLauncher;
 use watch::{Polite, Ports, Watch};
 
 use background::{Status, TauriEvents};
-use commands::{alerts, flights, items, pages, settings, settings::SavedJudge, stores, update};
+use commands::{
+    alerts, flights, items, pages, settings,
+    settings::{PelandoSwitch, SavedJudge},
+    stores, update,
+};
 use state::AppState;
 
 /// Started by the OS at login: stay in the tray.
@@ -52,7 +56,10 @@ fn compose(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let status = Arc::new(Status::new());
     let watch = Arc::new(Watch::new(Ports {
         storage: db.clone(),
-        source: Arc::new(Polite::new(StoreSource::new()?)),
+        source: Arc::new(Polite::new(PelandoSwitch::new(
+            StoreSource::new()?,
+            db.clone(),
+        ))),
         clock: clock.clone(),
         probe: Arc::new(TcpProbe),
         events: Arc::new(TauriEvents::new(app.handle().clone(), status.clone())),

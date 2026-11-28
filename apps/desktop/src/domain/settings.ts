@@ -28,6 +28,8 @@ export type Settings = {
   quietHours: boolean;
   /** Download the product pictures to show them in the list. */
   productImages: boolean;
+  /** Search Pelando for the same product and offer its button on the item page. */
+  pelando: boolean;
 };
 
 /** "Is it working?" without logs (docs/ARCHITECTURE.md, Observability). */

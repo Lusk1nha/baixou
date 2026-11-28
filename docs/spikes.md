@@ -259,3 +259,21 @@ spread over three runs. Found and fixed:
 - A Kabum soundbar read at R$ 2.099,90 while its search result said R$ 3.239,99: the page's own JSON-LD (cash price)
   is right; search prices can be stale, so the page is always read before an offer is added.
 
+
+## S8 — Pelando as a source of store links (2026-11-28)
+
+Asked: could Pelando (community deals) give discovery, reviews and prices? Read by hand, ~10 requests, rung 1 only.
+
+| Question                           | Finding                                                                                                                                                                                                   |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Does a plain request work?         | Yes, 200 at rung 1 (no Chrome emulation, no challenge): home, `/busca/<text>` (the site's own `SearchAction`) and `/d/<slug>` (a deal). `robots.txt` allows them for `*`. Its terms of use were **not** read. |
+| Where is the data?                 | Server-rendered, in the `props` of an `astro-island` (`initialQuery`): JSON in Astro's tagged form (`[0, scalar/object]`, `[1, [list]]`). No JSON-LD for results; the deal page has a `DiscussionForumPosting` with comments. |
+| What does a result carry?          | `kind` (`promotion` or `discussion`), `title`, `price`, `store.name`, `status` (`active`/`expired`), `temperature`, `commentCount`, `couponCode`, and **`sourceUrl`: the store's product link** (with Pelando's affiliate tag, or a short link such as `a.co`). |
+| How good are the links?            | `ssd kingston nv3 1tb` (20 results): Kabum product pages that still exist, Amazon `/dp/`, Shopee, many Mercado Livre. Almost every deal is `expired`, so its **price is old**; the page behind the link usually is not. `ps5 slim`: a mix of discussions and accessories, which the matching policy already vetoes. |
+| What is wrong with it as a price?  | A deal price can include a coupon or PIX (`couponCode`), and goes stale in hours. A live deal is a hint, never a reading: alerts need a fresh read from the store (AGENTS.md).                              |
+| Reviews?                           | `temperature` and comments exist, but as votes and free text. No rating of the product, nothing structured to match to an item.                                                                          |
+
+Outcome (D29): Pelando is a **discovery** source (links to stores, matched and confirmed like any candidate) and a button to
+read its analysis in the browser; never a price source. Noted gaps: short links (`a.co`, `s.shopee`) are skipped; Mercado
+Livre links are dropped (unsupported); Magazine Luiza and Casas Bahia links are kept but their pages fail to read (Akamai),
+so accepting one asks for a typed price; the review card does not say "found via Pelando" nor show the temperature.

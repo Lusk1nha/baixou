@@ -24,7 +24,9 @@ use watch::{
 pub use fetchers::{ChromeFetcher, Fetcher, PlainFetcher, Response};
 pub use page::{Page, read_page, read_search};
 pub use probe::TcpProbe;
-pub use stores::{Amazon, JsonLdStore, Kabum, MercadoLivre, StoreAdapter, StoreRegistry, Vtex};
+pub use stores::{
+    Amazon, JsonLdStore, Kabum, MercadoLivre, Pelando, StoreAdapter, StoreRegistry, Vtex,
+};
 pub use watch::UNSUPPORTED_STORE;
 
 /// Reads store pages: the ladder of fetchers plus the store registry.

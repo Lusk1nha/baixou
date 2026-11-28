@@ -76,6 +76,10 @@ export const itemStrings = {
     drop: (store: string) => `Parar de acompanhar a ${store}`,
     dropLast: 'É a única loja do item. Para parar de acompanhar, arquive o item.',
     dropped: (store: string) => `${store} saiu do item. O histórico dela continua salvo.`,
+    pelando: {
+      hint: 'Veja no Pelando o histórico, as análises e a temperatura das ofertas deste produto.',
+      open: 'Ver no Pelando',
+    },
     manualSearch: {
       title: 'Lojas que o Baixou não consegue buscar sozinho',
       hint: 'Abra a busca da loja, ache o produto e cole o link logo abaixo. Se o Baixou não conseguir ler a página, você digita o preço.',

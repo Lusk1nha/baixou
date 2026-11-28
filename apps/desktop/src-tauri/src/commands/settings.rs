@@ -10,7 +10,10 @@ use serde::Serialize;
 use storage_sqlite::{Database, Diagnostics, JudgeSetup, Settings, TelegramSetup};
 use tauri::{AppHandle, State};
 use tauri_plugin_autostart::ManagerExt;
-use watch::{Candidate, MatchJudge, Opinion, Seed, WatchError};
+use watch::{
+    Candidate, CheckOutcome, ManualSearch, MatchJudge, Opinion, PriceSource, ProductLink,
+    SearchOutcome, SearchQuery, Seed, WatchError,
+};
 
 use crate::{
     background::DesktopNotifier,
@@ -153,6 +156,70 @@ impl MatchJudge for SavedJudge {
                 LlmJudge::new(&target.endpoint, &target.model, target.key.as_deref()).ok()?;
             judge.opinion(seed, candidate).await
         })
+    }
+}
+
+/// The Pelando host: searched for candidates and offered as a button only while the setting is on (D29).
+const PELANDO: &str = "pelando.com.br";
+
+/// A `PriceSource` that hides Pelando while Settings has it off, read on every call like [`SavedJudge`] so the switch
+/// applies to the next search and the next item page without a restart.
+pub struct PelandoSwitch<S> {
+    inner: S,
+    db: Arc<Database>,
+}
+
+impl<S> PelandoSwitch<S> {
+    /// Wraps `inner`.
+    pub const fn new(inner: S, db: Arc<Database>) -> Self {
+        Self { inner, db }
+    }
+
+    fn on(&self) -> bool {
+        self.db.settings().is_ok_and(|s| s.pelando)
+    }
+}
+
+impl<S: PriceSource> PriceSource for PelandoSwitch<S> {
+    fn max_rung(&self) -> u8 {
+        self.inner.max_rung()
+    }
+
+    fn store_name(&self, link: &ProductLink) -> String {
+        self.inner.store_name(link)
+    }
+
+    fn fetch<'a>(&'a self, url: &'a str, rung: u8) -> BoxFuture<'a, CheckOutcome> {
+        self.inner.fetch(url, rung)
+    }
+
+    fn search_hosts(&self) -> Vec<String> {
+        let mut hosts = self.inner.search_hosts();
+        if !self.on() {
+            hosts.retain(|h| h != PELANDO);
+        }
+        hosts
+    }
+
+    fn can_search(&self, host: &str) -> bool {
+        (host != PELANDO || self.on()) && self.inner.can_search(host)
+    }
+
+    fn manual_searches(&self, text: &str) -> Vec<ManualSearch> {
+        let mut found = self.inner.manual_searches(text);
+        if !self.on() {
+            found.retain(|m| m.host != PELANDO);
+        }
+        found
+    }
+
+    fn search<'a>(
+        &'a self,
+        host: &'a str,
+        query: &'a SearchQuery,
+        rung: u8,
+    ) -> BoxFuture<'a, SearchOutcome> {
+        self.inner.search(host, query, rung)
     }
 }
 

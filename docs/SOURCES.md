@@ -167,6 +167,9 @@ Each store's adapter knows its search (built in Phase 6), cheapest and most exac
   Pichau renders its results in script: the product pages are quoted root paths (`"/ssd-kingston-nv3-1tb-…"`) with no `href`, taken when the query has words to match them against, and its search address is known (`searched_with`), so no home request. The recipe of the others is kept in memory per host.
 - **Stores that block the app (manual search):** Amazon, Mercado Livre, Magazine Luiza and Casas Bahia get a button that
   opens the store's own search page for the product in the browser; the person pastes the link, or types the price.
+- **Pelando (D29, S8):** community deals. Searched at rung 1 by free text (`/busca/<text>`); each live or expired promotion's
+  store link becomes a candidate (short links and Mercado Livre dropped), read in the store itself on accept. Never a price
+  source. Also a "Ver no Pelando" button. Turned off in Settings → Pelando.
 - **Aggregator (optional, later):** Google Shopping through SerpAPI covers stores without an adapter, at ~100 free
   searches/month. Only if per-store search leaves real gaps.
 

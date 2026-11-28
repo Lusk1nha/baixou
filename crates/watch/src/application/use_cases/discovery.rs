@@ -176,7 +176,14 @@ impl Watch {
                 SearchOutcome::Found(candidates) => {
                     let judged: Vec<_> = candidates
                         .into_iter()
-                        .filter(|c| !item.offers.iter().any(|o| o.url == c.url))
+                        // One tick per store: a link into a store the item already has (an aggregator such as
+                        // Pelando lists any store) is not another offer.
+                        .filter(|c| {
+                            !item.offers.iter().any(|o| {
+                                o.url == c.url
+                                    || (o.status != OfferStatus::Dropped && o.host == c.host)
+                            })
+                        })
                         .take(PER_SEARCH)
                         .map(|c| {
                             let m = judge(seed, &c, matches!(query, SearchQuery::Gtin(_)));

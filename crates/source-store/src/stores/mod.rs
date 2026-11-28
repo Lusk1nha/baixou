@@ -6,6 +6,7 @@ mod amazon;
 pub(crate) mod json_ld;
 mod kabum;
 mod mercado_livre;
+mod pelando;
 mod vtex;
 
 use watch::{CheckOutcome, SearchOutcome, SearchQuery};
@@ -14,6 +15,7 @@ pub use amazon::Amazon;
 pub use json_ld::JsonLdStore;
 pub use kabum::Kabum;
 pub use mercado_livre::MercadoLivre;
+pub use pelando::Pelando;
 pub use vtex::Vtex;
 
 use crate::page::Page;
@@ -151,6 +153,7 @@ impl Default for StoreRegistry {
             Box::new(Amazon),
             Box::new(MercadoLivre),
             Box::new(Kabum),
+            Box::new(Pelando),
             Box::new(Vtex::new("Samsung", "shop.samsung.com", "/br")),
             Box::new(
                 JsonLdStore::new("Magazine Luiza", &["magazineluiza.com.br"]).with_manual_search(

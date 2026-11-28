@@ -24,7 +24,10 @@ export function useUpdateSettings() {
     onError: (_e, _p, context) => {
       if (context?.before) client.setQueryData(keys.settings, context.before);
     },
-    onSettled: () => client.invalidateQueries({ queryKey: keys.settings }),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ['manual-searches'] });
+      return client.invalidateQueries({ queryKey: keys.settings });
+    },
   });
 }
 

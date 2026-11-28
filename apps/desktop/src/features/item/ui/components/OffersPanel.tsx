@@ -470,31 +470,54 @@ function ManualPrice({
   );
 }
 
+/** The aggregator's host as the backend names it (D29). */
+const PELANDO_HOST = 'pelando.com.br';
+
 /** Stores that block the app's search: one click opens their search page for this product, in the browser. */
 function ManualSearches({ itemId, offerCount }: { itemId: string; offerCount: number }) {
   const { data } = useManualSearches(itemId, offerCount);
   const open = useOpenManualSearch();
   // Optional help: while loading, on error, or when the item is in every such store, there is nothing to show.
   if (!data?.length) return null;
+  const pelando = data.find((store) => store.host === PELANDO_HOST);
+  const stores = data.filter((store) => store.host !== PELANDO_HOST);
   return (
-    <div className="mt-3 rounded-xl border border-dashed p-3">
-      <h3 className="text-sm font-medium">{t.manualSearch.title}</h3>
-      <p className="mt-0.5 text-xs text-muted-foreground">{t.manualSearch.hint}</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {data.map((store) => (
+    <>
+      {stores.length > 0 ? (
+        <div className="mt-3 rounded-xl border border-dashed p-3">
+          <h3 className="text-sm font-medium">{t.manualSearch.title}</h3>
+          <p className="mt-0.5 text-xs text-muted-foreground">{t.manualSearch.hint}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {stores.map((store) => (
+              <Button
+                key={store.host}
+                variant="outline"
+                size="sm"
+                disabled={open.isPending}
+                onClick={() => open.mutate({ id: itemId, host: store.host })}
+              >
+                <ExternalLink aria-hidden />
+                {t.manualSearch.open(store.store)}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {pelando ? (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed p-3">
+          <p className="min-w-0 flex-1 text-xs text-muted-foreground">{t.pelando.hint}</p>
           <Button
-            key={store.host}
             variant="outline"
             size="sm"
             disabled={open.isPending}
-            onClick={() => open.mutate({ id: itemId, host: store.host })}
+            onClick={() => open.mutate({ id: itemId, host: pelando.host })}
           >
             <ExternalLink aria-hidden />
-            {t.manualSearch.open(store.store)}
+            {t.pelando.open}
           </Button>
-        ))}
-      </div>
-    </div>
+        </div>
+      ) : null}
+    </>
   );
 }
 

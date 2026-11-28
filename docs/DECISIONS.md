@@ -224,3 +224,18 @@ another product" is already a policy veto, D16), because a store's habits (varia
 person's verdicts actually measure. **Revisit when:** a trusted store produces a wrong tick the person has to undo (then a
 higher bar or per-reason counts), or the person wants to see and reset what was learned.
 
+## D29 — Pelando finds store links and has a button; it is never a price source
+
+Asked on 2026-11-28 (spike S8). Pelando is community deals: a post is a user's pointer to a store, so its price is a
+claim that goes stale in hours and may need a coupon, and its reviews are votes and comments. The rule that alerts fire only
+from a fresh, sane read of the store stays. So Pelando is used for two things only: (1) **discovery**: it is one more
+searched host (`StoreAdapter` with `search_host`, free-text queries only), each promotion's `sourceUrl` becomes a candidate
+that goes through the same matching policy, review card and accept (the store's page is read then). A live deal keeps its
+price in the card, an expired one has none; links that are short, Pelando's own or to an unsupported store (Mercado Livre)
+are dropped; a store the item already has is not offered twice. (2) **A button "Ver no Pelando"** on the item page, which
+opens its search in the browser (a `ManualSearch`), for the analysis and temperature. One setting (`pelando`, default on,
+Settings → Pelando) turns both off: the shell hides the host from the search and the button without a restart. The product
+name goes to Pelando, like to any store searched. Politeness is unchanged (its own host slot, gap and breaker; two
+searches per item a week). **Revisit when:** Pelando answers a challenge (then only the button stays), the person wants
+"found via Pelando" or the temperature in the review card (a column on `candidates`), or "deals of the day" for
+products not watched yet (a feed, not a search).

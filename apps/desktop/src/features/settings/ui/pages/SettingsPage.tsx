@@ -2,6 +2,7 @@ import {
   Activity,
   Bell,
   Clock,
+  Flame,
   Laptop,
   Moon,
   Palette as PaletteIcon,
@@ -109,6 +110,7 @@ const sections: { title: string; icon: LucideIcon }[] = [
   { title: s.appearance.title, icon: PaletteIcon },
   { title: s.checks.title, icon: Clock },
   { title: s.notifications.title, icon: Bell },
+  { title: s.pelando.title, icon: Flame },
   { title: s.judge.title, icon: Sparkles },
   { title: s.system.title, icon: Power },
   { title: s.stores.title, icon: Store },
@@ -290,6 +292,16 @@ export function SettingsPage() {
                   />
                 </SettingRow>
                 <TelegramSettings setup={settings.data.telegram} />
+              </SettingsSection>
+
+              <SettingsSection title={s.pelando.title} description={s.pelando.body} icon={Flame}>
+                <SettingRow title={s.pelando.switch} hint={s.pelando.switchHint} htmlFor="pelando">
+                  <Switch
+                    id="pelando"
+                    checked={settings.data.pelando}
+                    onCheckedChange={(checked) => update.mutate({ pelando: checked })}
+                  />
+                </SettingRow>
               </SettingsSection>
 
               <SettingsSection title={s.judge.title} description={s.judge.body} icon={Sparkles}>

@@ -22,6 +22,8 @@ pub struct Settings {
     pub quiet_hours: bool,
     /// Download the product pictures to show them in the list.
     pub product_images: bool,
+    /// Search Pelando for the same product and show its button on the item page (D29).
+    pub pelando: bool,
 }
 
 /// Telegram as Settings shows it (`telegram` in `types.ts`).
@@ -67,6 +69,7 @@ impl Default for Settings {
             close_to_tray: true,
             quiet_hours: false,
             product_images: true,
+            pelando: true,
         }
     }
 }

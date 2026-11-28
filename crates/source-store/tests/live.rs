@@ -33,3 +33,19 @@ async fn real_stores_answer_as_the_spikes_found() {
         tokio::time::sleep(std::time::Duration::from_secs(3)).await;
     }
 }
+
+#[tokio::test]
+#[ignore = "touches pelando.com.br"]
+async fn pelando_search_answers_at_rung_one() {
+    use watch::{SearchOutcome, SearchQuery};
+    let source = StoreSource::new().unwrap_or_else(|e| panic!("{e}"));
+    let query = SearchQuery::Title("ssd kingston nv3 1tb".into());
+    let outcome = source.search("pelando.com.br", &query, 1).await;
+    let SearchOutcome::Found(found) = outcome else {
+        panic!("{outcome:?}")
+    };
+    for c in &found {
+        println!("{} {:?} {} {}", c.store, c.price_minor, c.title, c.url);
+    }
+    assert!(!found.is_empty());
+}

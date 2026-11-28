@@ -934,3 +934,40 @@ async fn an_unsupported_store_is_answered_at_once_without_climbing() {
         "rung 2 is never tried (it would only wait the store's gap)"
     );
 }
+
+#[tokio::test]
+async fn an_aggregators_link_into_a_store_the_item_already_has_is_not_another_offer() {
+    use watch::{Candidate, SearchOutcome};
+    let link = |url: &str, host: &str| Candidate {
+        url: url.into(),
+        host: host.into(),
+        store: String::new(),
+        title: "Console PS5 Slim Digital 825GB".into(),
+        price_minor: None,
+        seller: None,
+    };
+    let w = world();
+    w.source.script(URL, 1, [read(428_900)]);
+    w.source.script_search(
+        "pelando.com.br",
+        "title",
+        SearchOutcome::Found(vec![
+            link(
+                "https://www.kabum.com.br/produto/111/outro-anuncio",
+                "kabum.com.br",
+            ),
+            link("https://www.amazon.com.br/dp/B0FPGF9J2J", "amazon.com.br"),
+        ]),
+    );
+    let id = ok(w.watch.add_item(new_item(None), None).await);
+
+    let report = ok(w.watch.find_offers(&id).await);
+    let found: Vec<String> = ok(w.db.item_detail(&id, w.clock_now()))
+        .unwrap_or_else(|| panic!("no detail"))
+        .candidates
+        .into_iter()
+        .map(|c| c.url)
+        .collect();
+    assert_eq!(report.found, 1);
+    assert_eq!(found, ["https://www.amazon.com.br/dp/B0FPGF9J2J"]);
+}

@@ -143,6 +143,8 @@ pub fn read_search(registry: &StoreRegistry, page: &Page<'_>) -> SearchOutcome {
         .unwrap_or_default();
     match registry.for_host(&host).search_results(page) {
         Some(SearchOutcome::Found(mut candidates)) => {
+            // A link to a store Baixou refuses to read (Mercado Livre) cannot become an offer: not offered.
+            candidates.retain(|c| !registry.for_host(&c.host).unsupported());
             for c in &mut candidates {
                 c.store = registry.name(&c.host);
             }

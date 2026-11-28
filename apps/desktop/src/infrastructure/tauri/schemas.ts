@@ -250,6 +250,7 @@ export const settings = z.object({
   closeToTray: z.boolean(),
   quietHours: z.boolean(),
   productImages: z.boolean(),
+  pelando: z.boolean(),
 }) satisfies z.ZodType<Settings>;
 
 export const diagnostics = z.object({

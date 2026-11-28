@@ -265,6 +265,7 @@ fn each_store_is_asked_only_what_it_can_answer() {
         vec![
             "amazon.com.br",
             "kabum.com.br",
+            "pelando.com.br",
             "shop.samsung.com",
             "pichau.com.br",
             "terabyteshop.com.br",
@@ -292,6 +293,10 @@ fn stores_that_block_search_get_a_page_to_open_by_hand() {
                 "https://lista.mercadolivre.com.br/ps5-slim-digital-825gb"
             ),
             (
+                "pelando.com.br",
+                "https://www.pelando.com.br/busca/ps5%20slim%20digital%20825gb"
+            ),
+            (
                 "magazineluiza.com.br",
                 "https://www.magazineluiza.com.br/busca/ps5%20slim%20digital%20825gb/"
             ),
@@ -301,7 +306,7 @@ fn stores_that_block_search_get_a_page_to_open_by_hand() {
             ),
         ]
     );
-    assert_eq!(found[2].store, "Magazine Luiza");
+    assert_eq!(found[3].store, "Magazine Luiza");
 }
 
 #[tokio::test]
@@ -469,5 +474,53 @@ fn a_kindle_edition_is_read_from_its_price_label() {
         listing
             .title
             .is_some_and(|t| t.starts_with("Hábitos Atômicos"))
+    );
+}
+
+#[test]
+fn pelando_search_gives_store_links_live_deals_first_and_only_where_baixou_can_read() {
+    // Saved from pelando.com.br/busca/ps5%20slim on 2026-11-28 (docs/spikes.md, S8), trimmed to six deals.
+    let found = search(
+        "pelando-search.html",
+        "https://www.pelando.com.br/busca/ps5%20slim",
+    );
+    let got: Vec<(&str, Option<i64>, &str)> = found
+        .iter()
+        .map(|c| (c.host.as_str(), c.price_minor, c.title.as_str()))
+        .collect();
+    // Dropped: the discussion, the `a.co` and `s.shopee` short links, the Mercado Livre deal (unsupported store).
+    assert_eq!(
+        got,
+        vec![
+            (
+                "kabum.com.br",
+                Some(35_900),
+                "Controle Access Sony PS5 Slim Pro Sem Fio Branco"
+            ),
+            // Expired: no price, the real one is read on accept.
+            ("kabum.com.br", None, "Kingston NV3 SSD 1TB NVMe PCIe 4.0"),
+        ]
+    );
+    assert_eq!(found[0].store, "Kabum");
+}
+
+#[test]
+fn pelando_is_searched_in_free_text_only_and_has_a_button() {
+    let registry = StoreRegistry::default();
+    let pelando = registry.for_host("pelando.com.br");
+    assert_eq!(
+        pelando.search_url(&watch::SearchQuery::Title("ps5 slim".into())),
+        Some("https://www.pelando.com.br/busca/ps5%20slim".into())
+    );
+    assert_eq!(
+        pelando.search_url(&watch::SearchQuery::Gtin("123".into())),
+        None
+    );
+    assert!(
+        registry
+            .manual_searches("ps5 slim")
+            .iter()
+            .any(|m| m.host == "pelando.com.br"
+                && m.url == "https://www.pelando.com.br/busca/ps5%20slim")
     );
 }
