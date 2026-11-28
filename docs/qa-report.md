@@ -58,6 +58,20 @@ initials) or measurement artefacts on gradients.
 Also seen, harmless: with the browser's `?scenario=offline` the "Sem conexão" banner and a "loja bloqueando" banner show
 together; the second one is stale state, not a new failure.
 
+## Backend follow-up (same branch, after the first delivery)
+
+Fixed, each with a Rust test that failed before: **B1** (a `CollectionPage`/`SearchResultsPage` is never a product;
+fixture `kabum-category.html`), **B3** (`para` out of the accessory list; a shared model code such as `SNV3S` keeps a
+buried match as `probable`), **B4** (capacity, model number and hyphenated model family conflicts), **B2** in its
+deterministic part (voltage veto, `AFN-40` ≠ `AFD-40`, so the AFD fryers are `different` before the AI sees them; the AI
+itself and its invented reasons are unchanged), **B7** (a product page sent to an unrelated page with no price is
+`Gone`). Replaying the 161 saved candidates changed exactly the expected ones: NV3 2TB, S26, the two AFD fryers went to
+`different`; the buried Amazon NV3 1TB and three Buds3 pages went to `probable`. The S6 table (59 labelled results) is
+unchanged. Rust: 95 → 98 passed, clippy and fmt clean.
+
+Still open: **B5** (passengers in the Google query, needs a spike on its URL), **B6** (Kindle price: needs a saved page
+from rung 2 to build the extractor from), **B8** (route wording), **B9**, **B10**, and the AI judge's own errors.
+
 ## Part 1 — real engine, real stores
 
 27 links + 1 earlier run (28 attempts), 19 items added, 8 categories: SSD, monitor, mouse, console, small cable,
