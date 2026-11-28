@@ -55,6 +55,11 @@ impl From<&Preview> for LinkPreviewDto {
                 ok: false,
                 url,
                 reason: match other {
+                    CheckOutcome::Blocked { signal }
+                        if signal == source_store::UNSUPPORTED_STORE =>
+                    {
+                        "unsupported"
+                    }
                     CheckOutcome::Blocked { .. } => "blocked",
                     CheckOutcome::OutOfStock(_) => "out_of_stock",
                     CheckOutcome::Gone => "gone",

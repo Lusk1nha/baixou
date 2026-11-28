@@ -195,7 +195,7 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
       }
       const host = url.hostname.replace(/^www\./, '');
       if (host.includes('mercadolivre'))
-        return wait<LinkPreview>({ ok: false, url: raw, reason: 'blocked' });
+        return wait<LinkPreview>({ ok: false, url: raw, reason: 'unsupported' });
       if (raw.includes('sem-preco')) {
         return wait<LinkPreview>({ ok: false, url: raw, reason: 'price_not_found' });
       }

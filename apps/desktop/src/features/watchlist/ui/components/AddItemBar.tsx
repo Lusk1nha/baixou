@@ -52,7 +52,9 @@ function PreviewFailed({
     <div className="flex gap-3 p-4" role="alert">
       <AlertCircle className="mt-0.5 size-5 shrink-0 text-status-bad" aria-hidden />
       <div className="flex-1">
-        <p className="font-medium">{s.preview.failTitle}</p>
+        <p className="font-medium">
+          {preview.reason === 'unsupported' ? s.preview.unsupportedTitle : s.preview.failTitle}
+        </p>
         <p className="mt-0.5 text-sm text-muted-foreground">{s.preview.reasons[preview.reason]}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={onReset}>

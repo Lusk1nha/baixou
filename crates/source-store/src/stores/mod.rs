@@ -26,6 +26,11 @@ pub trait StoreAdapter: Send + Sync {
     fn handles(&self, host: &str) -> bool;
     /// The outcome this store's page describes; `None` when it finds no product (the pipeline then tries JSON-LD).
     fn extract(&self, page: &Page<'_>) -> Option<CheckOutcome>;
+    /// A store Baixou knows it cannot read (Mercado Livre's login wall, S1/S4): nothing is requested and the link is
+    /// reported as `Blocked { signal: "unsupported_store" }` right away.
+    fn unsupported(&self) -> bool {
+        false
+    }
     /// The host Baixou searches this store at, when it can read its search (Phase 6; docs/spikes.md, S6).
     fn search_host(&self) -> Option<&str> {
         None

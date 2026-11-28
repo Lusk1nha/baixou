@@ -30,6 +30,24 @@ impl Page<'_> {
     }
 }
 
+/// A bot wall in front of the page: Cloudflare, DataDome and PerimeterX captchas, and Akamai's interstitial
+/// (`bm-verify`, which Amazon's search answered with from 2026-11-28) or behavioural challenge (Magazine Luiza).
+/// Answering one is out (D7): the page is reported as blocked, never as "no results".
+fn challenge(body: &str) -> Option<&'static str> {
+    if body.contains("<title>Just a moment...</title>")
+        || body.contains("cf-chl-")
+        || body.contains("bm-verify=")
+        || body.contains("/_sec/verify")
+        || body.contains("sec-if-cpt-container")
+    {
+        Some("challenge")
+    } else if body.contains("captcha-delivery.com") || body.contains("px-captcha") {
+        Some("captcha")
+    } else {
+        None
+    }
+}
+
 fn blocked(signal: &str) -> CheckOutcome {
     CheckOutcome::Blocked {
         signal: signal.into(),
@@ -61,11 +79,8 @@ pub fn read_page(registry: &StoreRegistry, page: &Page<'_>) -> CheckOutcome {
         return CheckOutcome::Gone;
     }
     let body = page.body;
-    if body.contains("<title>Just a moment...</title>") || body.contains("cf-chl-") {
-        return blocked("challenge");
-    }
-    if body.contains("captcha-delivery.com") || body.contains("px-captcha") {
-        return blocked("captcha");
+    if let Some(signal) = challenge(body) {
+        return blocked(signal);
     }
     let host = ProductLink::parse(page.final_url)
         .map(|l| l.host)
@@ -95,11 +110,8 @@ pub fn read_search(registry: &StoreRegistry, page: &Page<'_>) -> SearchOutcome {
         _ => {}
     }
     let body = page.body;
-    if body.contains("<title>Just a moment...</title>") || body.contains("cf-chl-") {
-        return blocked("challenge");
-    }
-    if body.contains("captcha-delivery.com") || body.contains("px-captcha") {
-        return blocked("captcha");
+    if let Some(signal) = challenge(body) {
+        return blocked(signal);
     }
     let host = ProductLink::parse(page.final_url)
         .map(|l| l.host)

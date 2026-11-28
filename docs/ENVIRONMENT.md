@@ -32,7 +32,10 @@ page, a bot page, a page without a price, one out of stock, a 404 and a redirect
 app to exercise the real engine with no store involved. `cargo test -p baixou --test engine -- --ignored --nocapture`
 runs the same wiring as the app against it (and one real store) and prints the DTOs the frontend receives (with
 `BAIXOU_DATA_DIR=<dir>` it keeps that database, so the desktop app can be opened on it with the same variable);
-`cargo test -p source-store --test live -- --ignored --nocapture` reads the users' real stores once. Never loop them.
+`cargo test -p source-store --test live -- --ignored --nocapture` reads the users' real stores once, and
+`BAIXOU_DATA_DIR=<dir> cargo test -p baixou --test journey -- --ignored --nocapture` walks a user's journey on real
+stores (preview, add, search the others, accept what the review card ticks, the links that must fail politely;
+`BAIXOU_JOURNEY_URLS` replaces the products), about 50 requests over 10 minutes. Never loop them.
 For dev runs, `BAIXOU_DATA_DIR=.baixou-data pnpm dev` keeps the database out of the OS data folder.
 
 Logs go to the console and to `<data dir>/logs/baixou.<date>.log` (daily, 7 days kept). `RUST_LOG=debug` adds one line per

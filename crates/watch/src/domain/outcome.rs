@@ -19,6 +19,9 @@ pub struct Listing {
     pub seller: Option<String>,
 }
 
+/// The block signal of a store Baixou knows it cannot read at all (Mercado Livre): no rung will do better.
+pub const UNSUPPORTED_STORE: &str = "unsupported_store";
+
 /// The discriminated result of fetching one offer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CheckOutcome {

@@ -794,3 +794,23 @@ async fn a_flight_window_is_searched_date_by_date_and_the_early_pick_shown() {
         "archived: out of the list, history kept"
     );
 }
+
+#[tokio::test]
+async fn an_unsupported_store_is_answered_at_once_without_climbing() {
+    const ML: &str = "https://produto.mercadolivre.com.br/MLB-1-console-_JM";
+    let w = world();
+    w.source.script(
+        ML,
+        1,
+        [CheckOutcome::Blocked {
+            signal: watch::UNSUPPORTED_STORE.into(),
+        }],
+    );
+    let preview = ok(w.watch.preview_link(ML).await);
+    assert!(matches!(preview.outcome, CheckOutcome::Blocked { .. }));
+    assert_eq!(
+        w.source.calls(),
+        vec![(ML.to_owned(), 1)],
+        "rung 2 is never tried (it would only wait the store's gap)"
+    );
+}

@@ -28,7 +28,7 @@ pub use domain::{
     },
     notice::{AlertNotice, DELIVERY_MAX_AGE_MS, QUIET_FROM_HOUR, QUIET_UNTIL_HOUR, is_quiet_hour},
     offer::{BROKEN_AFTER, Observation, Offer, OfferStatus, PriceAt},
-    outcome::{CheckOutcome, Listing, OutcomeKind},
+    outcome::{CheckOutcome, Listing, OutcomeKind, UNSUPPORTED_STORE},
     ports::{
         CheckRecord, DueOffer, EventSink, FlightSource, MatchJudge, NetworkProbe, Notifier,
         PriceSource, Storage, UnitOfWork, WatchEvent,

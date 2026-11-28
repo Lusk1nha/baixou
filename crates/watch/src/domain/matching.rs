@@ -205,7 +205,7 @@ const ACCESSORY: &[&str] = &[
     "substituicao",
 ];
 /// Words that make it a bundle.
-const BUNDLE: &[&str] = &["+", "kit", "combo"];
+const BUNDLE: &[&str] = &["+", "kit", "combo", "pacote"];
 /// Words too common to tell products apart.
 const COMMON: &[&str] = &[
     "de", "com", "sem", "e", "o", "a", "para", "fone", "ouvido", "fio", "preto", "monitor",
@@ -234,7 +234,8 @@ pub fn judge(seed: Seed<'_>, candidate: &Candidate, by_gtin: bool) -> Match {
     if has(&their_words, ACCESSORY) && !has(&our_words, ACCESSORY) {
         return different("accessory");
     }
-    if has(&their_words, BUNDLE) && !has(&our_words, BUNDLE) {
+    // A bundle is not the bare product, either way round (docs/SOURCES.md, "Vetoes").
+    if has(&their_words, BUNDLE) != has(&our_words, BUNDLE) {
         return different("bundle");
     }
     let (a, b) = (attributes(&our_words), attributes(&their_words));
@@ -244,6 +245,10 @@ pub fn judge(seed: Seed<'_>, candidate: &Candidate, by_gtin: bool) -> Match {
         }
     }
     if a[OLED].1.is_empty() && !b[OLED].1.is_empty() {
+        return different("edition_conflict");
+    }
+    // "Buds3" and "Buds3 FE" are different model lines too: only one of them stating an edition is a conflict.
+    if a[LINE].1.is_empty() != b[LINE].1.is_empty() {
         return different("edition_conflict");
     }
 
@@ -341,14 +346,18 @@ fn words(text: &str) -> Vec<String> {
 }
 
 const OLED: usize = 4;
+const LINE: usize = 5;
+/// Model-line suffixes: "Buds3 FE" and "Buds3 Pro" are different products (journey of 2026-11-28).
+const EDITIONS: &[&str] = &["pro", "fe", "plus", "ultra", "lite", "mini"];
 
 /// Attributes that make two listings different products when both state them and they differ.
-fn attributes(words: &[String]) -> [(&'static str, Vec<String>); 5] {
+fn attributes(words: &[String]) -> [(&'static str, Vec<String>); 6] {
     let mut inch = Vec::new();
     let mut hz = Vec::new();
     let mut res = Vec::new();
     let mut channels = Vec::new();
     let mut oled = Vec::new();
+    let mut line = Vec::new();
     for (i, w) in words.iter().enumerate() {
         let next = words.get(i + 1).map(String::as_str);
         let digits = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit());
@@ -369,6 +378,9 @@ fn attributes(words: &[String]) -> [(&'static str, Vec<String>); 5] {
         if w == "oled" {
             oled.push(w.clone());
         }
+        if EDITIONS.contains(&w.as_str()) {
+            line.push(w.clone());
+        }
     }
     [
         ("inch_conflict", inch),
@@ -376,6 +388,7 @@ fn attributes(words: &[String]) -> [(&'static str, Vec<String>); 5] {
         ("resolution_conflict", res),
         ("channels_conflict", channels),
         ("edition_conflict", oled),
+        ("edition_conflict", line),
     ]
 }
 
@@ -426,7 +439,6 @@ fn title_score(ours: &str, theirs: &str) -> i64 {
             .map(str::to_owned)
             .collect()
     };
-    let theirs = split(theirs);
     let weight = |w: &str| {
         if w.chars().any(|c| c.is_ascii_digit()) {
             3
@@ -434,32 +446,46 @@ fn title_score(ours: &str, theirs: &str) -> i64 {
             1
         }
     };
-    // A capacity the candidate does not state is not held against it (a conflicting one is vetoed before this):
-    // "PlayStation®5 Slim Edição Digital" leaves out the 825GB of "PS5 Slim Digital 825GB".
-    let unit = |w: &str| matches!(w, "gb" | "tb");
-    let states_capacity = theirs.iter().any(|w| unit(w));
-    let mut ours: Vec<String> = split(ours)
-        .into_iter()
-        .filter(|w| !COMMON.contains(&w.as_str()))
-        .collect();
-    if !states_capacity {
-        let mut kept = Vec::with_capacity(ours.len());
-        for w in ours {
-            if unit(&w) {
-                kept.pop_if(|n: &mut String| n.chars().all(|c| c.is_ascii_digit()));
+    let tokens = |t: &str| -> Vec<String> {
+        split(t)
+            .into_iter()
+            .filter(|w| !COMMON.contains(&w.as_str()))
+            .collect()
+    };
+    let (ours, theirs) = (tokens(ours), tokens(theirs));
+    // How much of `base` the `other` title has. A capacity `other` does not state is not held against it (a
+    // conflicting one is vetoed before this): "PlayStation®5 Slim Edição Digital" leaves out the 825GB.
+    let coverage = |base: &[String], other: &[String]| -> i64 {
+        let unit = |w: &str| matches!(w, "gb" | "tb");
+        let mut kept: Vec<&String> = Vec::with_capacity(base.len());
+        for w in base {
+            if unit(w) && !other.iter().any(|o| unit(o)) {
+                kept.pop_if(|n| n.chars().all(|c| c.is_ascii_digit()));
             } else {
                 kept.push(w);
             }
         }
-        ours = kept;
-    }
-    let total: i64 = ours.iter().map(|w| weight(w)).sum();
-    let hit: i64 = ours
+        let total: i64 = kept.iter().map(|w| weight(w)).sum();
+        let hit: i64 = kept
+            .iter()
+            .filter(|w| other.contains(w))
+            .map(|w| weight(w))
+            .sum();
+        if total == 0 { 0 } else { hit * 100 / total }
+    };
+    let ours_in_theirs = coverage(&ours, &theirs);
+    // A short, exact title ("Galaxy Buds3 FE, Fone de Ouvido, Galaxy AI, Preto") against a long marketing one is
+    // measured by the short one, but only when it keeps every number of ours (the "3" of Buds3, a size, a model
+    // number): "Galaxy Buds FE" must not pass for "Galaxy Buds3 FE" (journey of 2026-11-28).
+    let keeps_numbers = ours
         .iter()
-        .filter(|w| theirs.contains(w))
-        .map(|w| weight(w))
-        .sum();
-    if total == 0 { 0 } else { hit * 100 / total }
+        .filter(|w| w.chars().all(|c| c.is_ascii_digit()))
+        .all(|n| theirs.contains(n));
+    if keeps_numbers {
+        ours_in_theirs.max(coverage(&theirs, &ours))
+    } else {
+        ours_in_theirs
+    }
 }
 
 #[cfg(test)]
@@ -519,6 +545,79 @@ mod tests {
             .replace('.', "")
             .parse()
             .unwrap_or_default()
+    }
+
+    #[test]
+    fn a_bundle_matches_the_same_bundle_and_not_the_bare_console() {
+        let identity = ProductIdentity::default();
+        // Amazon, 2026-11-28 user journey: the PS5 with two games, and what Kabum's search returned for it
+        let seed = Seed {
+            name: "PlayStation®5 Slim Digital 825GB – Pacote ASTRO BOT e Gran Turismo 7",
+            identity: &identity,
+            price_minor: Some(429_990),
+        };
+        let candidate = |title: &str| Candidate {
+            url: String::new(),
+            host: String::new(),
+            store: String::new(),
+            title: title.into(),
+            price_minor: Some(437_007),
+            seller: None,
+        };
+        let fe = Seed {
+            name: "Samsung Galaxy Buds3 Fe, Fone De Ouvido Sem Fio, Cancelamento Ativo De Ruído, Galaxy Ai Preto",
+            identity: &identity,
+            price_minor: Some(55_955),
+        };
+        let pro = judge(
+            fe,
+            &candidate(
+                "Samsung Galaxy Buds3 Pro, Fone de Ouvido sem fio, Cancelamento de Ruído Inteligente",
+            ),
+            false,
+        );
+        assert_eq!(
+            (pro.verdict, pro.reasons[0]),
+            (Verdict::Different, "edition_conflict")
+        );
+        // Amazon's short title of the very same product, cheaper than Kabum: probable, not "nome diferente"
+        let amazon = judge(
+            fe,
+            &candidate("Samsung Galaxy Buds3 FE,Fone de Ouvido,Galaxy AI,Preto"),
+            false,
+        );
+        assert_eq!(amazon.verdict, Verdict::Probable);
+        // the base Buds3 states no edition: another model line
+        let base = judge(
+            fe,
+            &candidate(
+                "Samsung Galaxy Buds3, Fone de Ouvido sem fio, som mais imersivo, Cancelamento Ativo de Ruído",
+            ),
+            false,
+        );
+        assert_eq!(base.verdict, Verdict::Different);
+        // the first-generation Buds FE lacks the 3: not the same
+        assert_eq!(
+            judge(fe, &candidate("Fone de Ouvido Galaxy Buds FE"), false).verdict,
+            Verdict::Different
+        );
+        let same_bundle = judge(
+            seed,
+            &candidate("Playstation 5 Digital 825gb + Dualsense + Gran Turismo 7 E Astro Bot"),
+            false,
+        );
+        assert_eq!(same_bundle.verdict, Verdict::Probable);
+        let bare = judge(
+            seed,
+            &candidate(
+                "Console Sony PlayStation 5 Edição Digital Slim, SSD 825GB, Controle DualSense, Astro's Playroom",
+            ),
+            false,
+        );
+        assert_eq!(
+            (bare.verdict, bare.reasons[0]),
+            (Verdict::Different, "bundle")
+        );
     }
 
     #[test]

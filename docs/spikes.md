@@ -150,3 +150,24 @@ window's cheapest, and show the whole window, not one number.
 out. Pasting a link by hand stays the way to add them as an offer when their product page can be read. **Revisit when**
 a rung 3 (a real webview the user drives) exists, or either store answers plain requests again.
 
+## Journey on real stores (2026-11-28)
+
+`cargo test -p baixou --test journey -- --ignored` walked a user's path through the app's use cases on four real
+products (Kabum Galaxy Buds3 FE and Odyssey G5 32", Samsung soundbar HW-Q600H, Amazon PS5 bundle), about 60 requests
+spread over three runs. Found and fixed:
+
+- **Amazon's search answers an Akamai interstitial (`bm-verify`) part of the time**, at rungs 1 and 2; it was read as
+  "not results". Now `Blocked { challenge }` (also Magazine Luiza's behavioural page), skipped without answering it (D7).
+- **Products from Kabum found nothing elsewhere** (Kabum pages have no EAN, Samsung searched by EAN only): Samsung's
+  VTEX catalog is now searched by title too (`ft=`, spaces as `%20`); the G5 32" and the Buds3 FE were found there.
+- **Matching:** a long marketing title made a short exact one look different (Amazon's "Galaxy Buds3 FE, Fone de
+  Ouvido, Galaxy AI, Preto" at R$ 538,53 was discarded): the score now also measures the shorter title, when it keeps
+  every number of the other. Model-line editions (Pro, FE, Plus, Ultra, Lite, Mini) veto when they differ or only one
+  title states one (Buds3 vs Buds3 FE vs Buds3 Pro). "Pacote" is a bundle, and the bundle veto works both ways (the
+  PS5 with two games found the same bundle at Kabum and discarded the bare console). The S6 table is unchanged.
+- **One store listing the same product three times** came all ticked: the review card ticks the cheapest per store.
+- **Mercado Livre** links answered "price not found" after two requests and 10 s: now refused at once, no request,
+  worded as an unsupported store.
+- A Kabum soundbar read at R$ 2.099,90 while its search result said R$ 3.239,99: the page's own JSON-LD (cash price)
+  is right; search prices can be stale, so the page is always read before an offer is added.
+

@@ -9,6 +9,7 @@ import type { Candidate } from '@/domain';
 import { useOpenPage } from '@/shared/application/use-open-page';
 import { formatMoney } from '@/shared/format/format';
 
+import { preTicked } from '../../domain/item';
 import { useAcceptCandidate, useRejectCandidate } from '../../application/item-queries';
 import { itemStrings as s } from '../../strings';
 
@@ -21,8 +22,8 @@ export function FoundOffers({ itemId, candidates }: { itemId: string; candidates
   const reject = useRejectCandidate();
   // Only what the user changed is kept; a proven match starts ticked, so new results from a later search do too.
   const [ticks, setTicks] = useState<Map<string, boolean>>(() => new Map());
-  const isPicked = (c: Candidate) =>
-    ticks.get(c.id) ?? (c.match === 'same' || c.opinion?.verdict === 'same');
+  const ticked = preTicked(candidates);
+  const isPicked = (c: Candidate) => ticks.get(c.id) ?? ticked.has(c.id);
   const [showDiscarded, setShowDiscarded] = useState(false);
   const [accepting, setAccepting] = useState(false);
   const shown = candidates.filter((c) => c.match !== 'different');

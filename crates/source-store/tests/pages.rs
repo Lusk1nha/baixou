@@ -216,6 +216,29 @@ fn vtex_search_builds_the_storefront_url_and_takes_the_in_stock_price() {
 }
 
 #[test]
+fn an_akamai_interstitial_is_a_block_not_an_empty_search() {
+    // What Amazon's search answered on 2026-11-28 at rungs 1 and 2 (trimmed): a proof-of-work page, no results.
+    let body = r#"<html><head><meta http-equiv="refresh" content="5; URL='/s?k=x&bm-verify=AAQ'" /></head>
+        <script>xhr.open("POST", "/_sec/verify?provider=interstitial", false);</script></html>"#;
+    let page = Page {
+        status: 200,
+        requested: "https://www.amazon.com.br/s?k=x",
+        final_url: "https://www.amazon.com.br/s?k=x",
+        body,
+    };
+    assert_eq!(
+        source_store::read_search(&StoreRegistry::default(), &page),
+        watch::SearchOutcome::Blocked {
+            signal: "challenge".into()
+        }
+    );
+    assert!(matches!(
+        read_page(&StoreRegistry::default(), &page),
+        CheckOutcome::Blocked { .. }
+    ));
+}
+
+#[test]
 fn each_store_is_asked_only_what_it_can_answer() {
     use watch::SearchQuery::{Gtin, Model, Title};
     let registry = StoreRegistry::default();
@@ -230,9 +253,45 @@ fn each_store_is_asked_only_what_it_can_answer() {
         url("amazon.com.br", Title("galaxy buds3 fe".into())).as_deref(),
         Some("https://www.amazon.com.br/s?k=galaxy+buds3+fe")
     );
-    assert_eq!(url("shop.samsung.com", Title("buds".into())), None);
+    assert_eq!(
+        url("shop.samsung.com", Title("galaxy buds3 fe".into())).as_deref(),
+        Some(
+            "https://shop.samsung.com/br/api/catalog_system/pub/products/search?ft=galaxy%20buds3%20fe"
+        )
+    );
+    assert_eq!(url("shop.samsung.com", Model("SM-R420".into())), None);
     assert_eq!(
         registry.search_hosts(),
         vec!["amazon.com.br", "kabum.com.br", "shop.samsung.com"]
+    );
+}
+
+#[tokio::test]
+async fn a_mercado_livre_link_is_refused_without_a_request() {
+    use kernel::BoxFuture;
+    use source_store::{Fetcher, Response, StoreSource, UNSUPPORTED_STORE};
+    use watch::PriceSource;
+
+    struct NoRequests;
+    impl Fetcher for NoRequests {
+        fn name(&self) -> &'static str {
+            "none"
+        }
+        fn get<'a>(&'a self, url: &'a str) -> BoxFuture<'a, Option<Response>> {
+            panic!("requested {url}")
+        }
+    }
+    let source = StoreSource::with(vec![Box::new(NoRequests)], StoreRegistry::default());
+    let outcome = source
+        .fetch(
+            "https://produto.mercadolivre.com.br/MLB-3846216473-console-_JM",
+            1,
+        )
+        .await;
+    assert_eq!(
+        outcome,
+        CheckOutcome::Blocked {
+            signal: UNSUPPORTED_STORE.into()
+        }
     );
 }

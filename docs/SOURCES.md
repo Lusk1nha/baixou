@@ -146,12 +146,16 @@ Each store's adapter knows its search (built in Phase 6), cheapest and most exac
 
 - **VTEX stores** (many Brazilian shops, Samsung among them): the public catalog API searches **by EAN**. Verified:
   `GET shop.samsung.com/br/api/catalog_system/pub/products/search?fq=alternateIds_Ean:8806099027193` → 200, exactly the
-  soundbar, with price and stock. One adapter serves every VTEX store; adding a store is adding its host.
+  soundbar, with price and stock. Without an EAN (a Kabum page has none), the cleaned title goes to the same API as a
+  full-text search (`ft=`, spaces as `%20`: it answers 400 to `+`); it lists bundles too, which the vetoes discard. One
+  adapter serves every VTEX store; adding a store is adding its host.
 - **Stores with their own search page** (Kabum, Amazon): the search results page, read like a product page (same fetch
   ladder and rung per host), with a per-store parser for the result list. S6 measured it: Amazon finds the exact product
   by EAN; Kabum does not index EAN, so it is searched by model code, then by cleaned title. Searching Amazon by model code
-  returns mostly accessories.
-- **Mercado Livre:** the API's search, if S4 gives a token.
+  returns mostly accessories. **Since 2026-11-28 Amazon's search answers an Akamai interstitial (`bm-verify`) at rungs 1
+  and 2**, read as `Blocked { challenge }` and skipped (D7); its product pages still read at rung 1.
+- **Mercado Livre:** the API's search, if S4 gives a token. Until then its links are refused without a request
+  (`Blocked { unsupported_store }`, worded "essa loja ainda não funciona no Baixou").
 - **Magazine Luiza, Casas Bahia:** not searched. Both answer search pages with an Akamai block at rungs 1 and 2 (spike S6b);
   getting past it means solving a challenge, which D7 rules out.
 - **Aggregator (optional, later):** Google Shopping through SerpAPI covers stores without an adapter, at ~100 free

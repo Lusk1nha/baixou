@@ -1,5 +1,5 @@
 //! Mercado Livre: product pages sit behind a login wall for anonymous visitors on every rung (S1/S2). Unsupported
-//! until the official API (S4) or a logged-in webview; this adapter makes the wall an explicit `Blocked`.
+//! until the official API (S4) or a logged-in webview, so its links are refused without a request.
 
 use watch::CheckOutcome;
 
@@ -16,6 +16,10 @@ impl StoreAdapter for MercadoLivre {
 
     fn handles(&self, host: &str) -> bool {
         is_host(host, "mercadolivre.com.br")
+    }
+
+    fn unsupported(&self) -> bool {
+        true
     }
 
     fn extract(&self, page: &Page<'_>) -> Option<CheckOutcome> {

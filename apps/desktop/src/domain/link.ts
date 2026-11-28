@@ -3,7 +3,13 @@ import type { Money } from './money';
 
 /** Why a pasted link could not become an item. */
 export type PreviewFailure =
-  'invalid_link' | 'blocked' | 'price_not_found' | 'gone' | 'out_of_stock' | 'network';
+  | 'invalid_link'
+  | 'unsupported'
+  | 'blocked'
+  | 'price_not_found'
+  | 'gone'
+  | 'out_of_stock'
+  | 'network';
 
 /** What reading a pasted link found, before anything is saved. */
 export type LinkPreview =

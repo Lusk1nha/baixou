@@ -1,4 +1,4 @@
-import { checkTone, type CheckEntry, type PricePoint } from '@/domain';
+import { checkTone, type Candidate, type CheckEntry, type PricePoint } from '@/domain';
 
 export const periods = [7, 30, 90, 0] as const;
 export type Period = (typeof periods)[number];
@@ -77,4 +77,21 @@ export function readRate(checks: CheckEntry[]) {
   const ran = checks.filter((c) => checkTone(c.outcome) !== 'missed');
   const read = ran.filter((c) => checkTone(c.outcome) === 'read').length;
   return { read, ran: ran.length, rate: ran.length === 0 ? null : read / ran.length };
+}
+
+/**
+ * Which results the review card ticks before the user does: the same product (proven, or the AI judge says so),
+ * but only the cheapest per store. One store often lists the same product several times (other sellers, colours);
+ * watching it once is the point (journey of 2026-11-28: three Kabum soundbars all came ticked).
+ */
+export function preTicked(candidates: Candidate[]): Set<string> {
+  const best = new Map<string, Candidate>();
+  for (const c of candidates) {
+    if (c.match !== 'same' && c.opinion?.verdict !== 'same') continue;
+    const kept = best.get(c.store);
+    const cheaper =
+      c.price !== null && (kept?.price === null || kept === undefined || c.price < kept.price);
+    if (!kept || cheaper) best.set(c.store, c);
+  }
+  return new Set([...best.values()].map((c) => c.id));
 }

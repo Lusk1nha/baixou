@@ -131,6 +131,7 @@ export const linkPreview = z.discriminatedUnion('ok', [
     url: z.string(),
     reason: z.enum([
       'invalid_link',
+      'unsupported',
       'blocked',
       'price_not_found',
       'gone',

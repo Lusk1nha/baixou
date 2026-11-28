@@ -20,6 +20,7 @@ pub use fetchers::{ChromeFetcher, Fetcher, PlainFetcher, Response};
 pub use page::{Page, read_page, read_search};
 pub use probe::TcpProbe;
 pub use stores::{Amazon, JsonLdStore, Kabum, MercadoLivre, StoreAdapter, StoreRegistry, Vtex};
+pub use watch::UNSUPPORTED_STORE;
 
 /// Reads store pages: the ladder of fetchers plus the store registry.
 pub struct StoreSource {
@@ -77,10 +78,15 @@ impl StoreSource {
     }
 
     async fn get(&self, url: &str, rung: u8) -> CheckOutcome {
+        let host = ProductLink::parse(url).map(|l| l.host).unwrap_or_default();
+        if self.registry.for_host(&host).unsupported() {
+            return CheckOutcome::Blocked {
+                signal: UNSUPPORTED_STORE.into(),
+            };
+        }
         let Some(fetcher) = self.fetcher(rung) else {
             return CheckOutcome::Network;
         };
-        let host = ProductLink::parse(url).map(|l| l.host).unwrap_or_default();
         let Some(response) = fetcher.get(url).await else {
             tracing::debug!(fetcher = fetcher.name(), %host, "transport error");
             return CheckOutcome::Network;

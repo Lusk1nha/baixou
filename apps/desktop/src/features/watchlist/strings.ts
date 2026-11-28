@@ -57,9 +57,12 @@ export const watchlistStrings = {
     confirm: 'Acompanhar',
     added: (name: string) => `Pronto, o Baixou está de olho em ${name}`,
     failTitle: 'Não consegui ler o preço',
+    unsupportedTitle: 'Essa loja ainda não funciona no Baixou',
     tryAnother: 'Tentar outro link',
     reasons: {
       invalid_link: 'Isso não parece um link de produto. Copie o endereço completo da página.',
+      unsupported:
+        'O Baixou ainda não lê essa loja: o Mercado Livre só mostra o preço para quem entra na conta. Procure o mesmo produto em outra loja.',
       blocked:
         'A loja recusou a leitura agora. Algumas lojas bloqueiam por um tempo; tente de novo mais tarde.',
       price_not_found:

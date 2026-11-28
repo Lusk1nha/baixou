@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CheckEntry } from '@/domain';
+import type { Candidate, CheckEntry } from '@/domain';
 
 import {
+  preTicked,
   chartPoints,
   lowestPoint,
   periodStats,
@@ -111,5 +112,31 @@ describe('withStores', () => {
       { at: 20, price: 450, s0: 500, s1: 450 },
       { at: 30, price: 450, s0: 490, s1: null },
     ]);
+  });
+});
+
+describe('preTicked', () => {
+  const candidate = (id: string, store: string, price: number | null, match: Candidate['match']) =>
+    ({
+      id,
+      store,
+      url: '',
+      title: '',
+      price,
+      seller: null,
+      match,
+      reasons: [],
+      opinion: null,
+    }) satisfies Candidate;
+
+  it('ticks the cheapest same product of each store, never a probable one', () => {
+    const ticked = preTicked([
+      candidate('k1', 'Kabum', 236_805, 'same'),
+      candidate('k2', 'Kabum', 209_990, 'same'),
+      candidate('k3', 'Kabum', null, 'same'),
+      candidate('a1', 'Amazon', 250_000, 'same'),
+      candidate('a2', 'Amazon', 199_000, 'probable'),
+    ]);
+    expect([...ticked].sort()).toEqual(['a1', 'k2']);
   });
 });

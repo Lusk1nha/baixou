@@ -1,7 +1,7 @@
 //! The fetch ladder (docs/SOURCES.md): start at the host's learned rung, move one rung up per `Blocked`, skip a
 //! host whose circuit breaker is open. No transaction is open while fetching.
 
-use crate::{CheckOutcome, HostProfile, ProductLink, Result, UnitOfWork};
+use crate::{CheckOutcome, HostProfile, ProductLink, Result, UNSUPPORTED_STORE, UnitOfWork};
 
 use super::Watch;
 
@@ -35,7 +35,10 @@ impl Watch {
             });
         }
         let mut outcome = self.source.fetch(&link.url, rung).await;
-        while matches!(outcome, CheckOutcome::Blocked { .. }) && rung < max {
+        // A known-unsupported store is not climbed: a heavier rung changes nothing and costs the per-store gap.
+        while matches!(&outcome, CheckOutcome::Blocked { signal } if signal != UNSUPPORTED_STORE)
+            && rung < max
+        {
             tracing::info!(host = %link.host, from = rung, "blocked, climbing one rung");
             rung += 1;
             outcome = self.source.fetch(&link.url, rung).await;

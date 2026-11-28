@@ -4,7 +4,7 @@
 use serde_json::Value;
 use watch::{Candidate, CheckOutcome, SearchOutcome, SearchQuery};
 
-use super::{StoreAdapter, is_host};
+use super::{StoreAdapter, encode_query, is_host};
 use crate::{page::Page, price::money};
 
 /// A VTEX store: display name, host and the path its storefront lives under (`/br` for Samsung).
@@ -39,17 +39,25 @@ impl StoreAdapter for Vtex {
         Some(self.host)
     }
 
-    /// EAN only: a text search (`ft=`) returns bundles before the product.
+    /// EAN first (exact); then the cleaned title as a full-text search (`ft=`), which lists bundles too, left to the
+    /// matching policy's veto. Needed since Amazon's search closed (2026-11-28): a Kabum page has no EAN. The
+    /// catalog API answers 400 to `+` for spaces, so they are `%20` here.
     fn search_url(&self, query: &SearchQuery) -> Option<String> {
-        let SearchQuery::Gtin(ean) = query else {
-            return None;
-        };
-        ean.bytes().all(|b| b.is_ascii_digit()).then(|| {
-            format!(
-                "https://{}{}/api/catalog_system/pub/products/search?fq=alternateIds_Ean:{ean}",
-                self.host, self.base
-            )
-        })
+        let api = format!(
+            "https://{}{}/api/catalog_system/pub/products/search",
+            self.host, self.base
+        );
+        match query {
+            SearchQuery::Gtin(ean) => ean
+                .bytes()
+                .all(|b| b.is_ascii_digit())
+                .then(|| format!("{api}?fq=alternateIds_Ean:{ean}")),
+            SearchQuery::Title(text) => Some(format!(
+                "{api}?ft={}",
+                encode_query(text).replace('+', "%20")
+            )),
+            SearchQuery::Model(_) => None,
+        }
     }
 
     fn search_results(&self, page: &Page<'_>) -> Option<SearchOutcome> {
