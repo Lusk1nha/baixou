@@ -5,6 +5,7 @@ import { ease } from '@/shared/ui/ease';
 
 import { CommandPalette } from './CommandPalette';
 import { Topbar } from './Topbar';
+import { UpdateBanner } from './UpdateBanner';
 
 export function AppShell() {
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -16,6 +17,7 @@ export function AppShell() {
       <div className="ambient-fade absolute inset-0 ambient" aria-hidden />
       <div className="relative flex h-full flex-col">
         <Topbar />
+        <UpdateBanner />
         <main
           className={
             workbench ? 'min-h-0 min-w-0 flex-1' : 'min-h-0 min-w-0 flex-1 overflow-y-auto'

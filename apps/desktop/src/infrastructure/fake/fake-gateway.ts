@@ -543,6 +543,18 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
         databaseBytes: 1_830_000 + items.length * 48_000,
       }),
 
+    // The demo scenario shows the notice so it can be designed and checked; the others are "up to date".
+    checkUpdate: () => wait(scenario === 'demo' ? { current: '0.1.0', latest: '0.2.0' } : null),
+
+    openUpdatePage: () => {
+      window.open(
+        'https://github.com/Lusk1nha/baixou/releases/latest',
+        '_blank',
+        'noopener,noreferrer',
+      );
+      return Promise.resolve();
+    },
+
     openPage: (url) => {
       window.open(url, '_blank', 'noopener,noreferrer');
       return Promise.resolve();

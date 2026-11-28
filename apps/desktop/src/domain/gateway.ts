@@ -6,6 +6,7 @@ import type { Money } from './money';
 import type { AlertRule } from './rules';
 import type { Diagnostics, JudgeSetup, Settings, TelegramSetup } from './settings';
 import type { StoreHealth } from './store';
+import type { AppUpdate } from './update';
 
 /** Whole-app states the demo data can force, so every screen can be designed and checked (docs/FRONTEND.md). */
 export const demoScenarios = ['demo', 'healthy', 'empty', 'offline', 'error', 'slow'] as const;
@@ -81,6 +82,10 @@ export type Gateway = {
   /** Sends a sample alert through one channel. */
   sendTestNotification(channel: NotificationChannel): Promise<void>;
   getDiagnostics(): Promise<Diagnostics>;
+  /** A release newer than the running app (GitHub, asked at most once a day); rejects when unreachable. */
+  checkUpdate(): Promise<AppUpdate | null>;
+  /** Opens the releases page in the default browser. */
+  openUpdatePage(): Promise<void>;
   /** Opens a store page in the default browser (only links the backend knows, in the desktop app). */
   openPage(url: string): Promise<void>;
   /** Calls `onChange` whenever the backend changed something on its own (a scheduled check, an alert). */

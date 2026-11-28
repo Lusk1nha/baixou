@@ -11,3 +11,4 @@ export * from './money';
 export * from './rules';
 export * from './settings';
 export * from './store';
+export * from './update';

@@ -9,4 +9,5 @@ export const keys = {
   stores: ['stores'] as const,
   settings: ['settings'] as const,
   diagnostics: ['diagnostics'] as const,
+  update: ['update'] as const,
 };
