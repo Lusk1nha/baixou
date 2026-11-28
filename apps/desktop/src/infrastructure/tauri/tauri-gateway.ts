@@ -25,6 +25,10 @@ export function createTauriGateway(): Gateway {
       toLinkPreview(await call(wire.linkPreview, 'preview_link', { url })),
     addItem: async (input) => toItemSummary(await call(wire.itemSummary, 'add_item', { input })),
     checkNow: async (id) => toItemSummary(await call(wire.itemSummary, 'check_now', { id })),
+    addOffer: async (id, url) =>
+      toItemDetail(await call(wire.itemDetail, 'add_offer', { id, url })),
+    dropOffer: async (id, offerId) =>
+      toItemDetail(await call(wire.itemDetail, 'drop_offer', { id, offerId })),
     setPaused: async (id, paused) => void (await call(wire.unit, 'set_paused', { id, paused })),
     archiveItem: async (id) => void (await call(wire.unit, 'archive_item', { id })),
     markBought: async (id, pricePaid) =>

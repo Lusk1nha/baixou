@@ -105,6 +105,8 @@ pub fn run() -> tauri::Result<()> {
             items::get_item,
             items::preview_link,
             items::add_item,
+            items::add_offer,
+            items::drop_offer,
             items::check_now,
             items::set_paused,
             items::archive_item,

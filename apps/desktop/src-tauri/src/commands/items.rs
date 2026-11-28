@@ -113,6 +113,29 @@ pub async fn add_item(state: State<'_, AppState>, input: AddItemInput) -> CmdRes
     summary(&state, &id)
 }
 
+/// Adds another store's link to an item (read first, saved only with a price). Returns the item page.
+#[tauri::command]
+pub async fn add_offer(
+    state: State<'_, AppState>,
+    id: String,
+    url: String,
+) -> CmdResult<ItemDetail> {
+    let preview = ProductLink::parse(&url).and_then(|l| state.take_preview(&l.url));
+    state.watch.add_offer(&id, &url, preview).await?;
+    get_item(state, id)
+}
+
+/// Stops checking one store of an item (history kept). Returns the item page.
+#[tauri::command]
+pub fn drop_offer(
+    state: State<'_, AppState>,
+    id: String,
+    offer_id: String,
+) -> CmdResult<ItemDetail> {
+    state.watch.drop_offer(&id, &offer_id)?;
+    get_item(state, id)
+}
+
 #[tauri::command]
 pub async fn check_now(state: State<'_, AppState>, id: String) -> CmdResult<ItemSummary> {
     state.watch.check_item(&id).await?;

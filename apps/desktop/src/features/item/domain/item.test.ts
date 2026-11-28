@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { CheckEntry } from '@/domain';
 
-import { chartPoints, lowestPoint, recentFailures } from './item';
+import { chartPoints, lowestPoint, recentFailures, withStores } from './item';
 
 const at = (hoursAgo: number) =>
   new Date(Date.UTC(2026, 10, 27) - hoursAgo * 3_600_000).toISOString();
@@ -40,5 +40,33 @@ describe('chart data', () => {
   it('finds the lowest seen point', () => {
     expect(lowestPoint(chartPoints(history, 0, now))?.price).toBe(450.9);
     expect(lowestPoint([{ at: 1, price: null }])).toBeNull();
+  });
+});
+
+describe('withStores', () => {
+  it("gives each row every store's last price at that time", () => {
+    const iso = (ms: number) => new Date(ms).toISOString();
+    const rows = [
+      { at: 10, price: 500 },
+      { at: 20, price: 450 },
+      { at: 30, price: 450 },
+    ];
+    const kabum = {
+      history: [
+        { at: iso(10), price: 50_000 },
+        { at: iso(30), price: 49_000 },
+      ],
+    };
+    const amazon = {
+      history: [
+        { at: iso(20), price: 45_000 },
+        { at: iso(25), price: null },
+      ],
+    };
+    expect(withStores(rows, [kabum, amazon])).toEqual([
+      { at: 10, price: 500, s0: 500, s1: null },
+      { at: 20, price: 450, s0: 500, s1: 450 },
+      { at: 30, price: 450, s0: 490, s1: null },
+    ]);
   });
 });

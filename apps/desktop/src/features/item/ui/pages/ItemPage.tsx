@@ -20,6 +20,7 @@ import { GoalsPanel } from '../components/GoalsPanel';
 import { HealthPanel } from '../components/HealthPanel';
 import { ItemActionsMenu } from '../components/ItemActionsMenu';
 import { MarkBoughtDialog } from '../components/MarkBoughtDialog';
+import { OffersPanel } from '../components/OffersPanel';
 import { PriceChart } from '../components/PriceChart';
 import { useItemActions } from '../../application/useItemActions';
 import { useItem } from '../../application/item-queries';
@@ -112,7 +113,10 @@ export function ItemPage({ id }: { id: string }) {
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-semibold tracking-tight text-balance">{item.name}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <span>{item.store}</span>
+              <span>
+                {item.store}
+                {item.offerCount > 1 ? ` · ${s.inStores(item.offerCount)}` : null}
+              </span>
               <HealthBadge health={item.health} />
             </div>
           </div>
@@ -199,7 +203,9 @@ export function ItemPage({ id }: { id: string }) {
           </Fact>
         </div>
 
-        <PriceChart history={item.history} target={item.target} />
+        <PriceChart history={item.history} target={item.target} offers={item.offers} />
+
+        <OffersPanel item={item} />
 
         <div className="grid gap-6 lg:grid-cols-2">
           <GoalsPanel

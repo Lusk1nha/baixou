@@ -50,7 +50,7 @@ CREATE TABLE candidates (                     -- discovery results (Phase 6): wh
 - Observations are append-only and belong to an offer. The item's chart shows the **best price over time** (lowest fresh
   read across offers at each point), with each offer's line available on hover or toggle. An unchanged price is still stored (it proves the check ran); the chart collapses
   runs of equal values.
-- **Nothing is deleted by the user's actions.** Removing an item archives it; removing a store from an item marks the offer `dropped`; buying marks it `bought` with the price paid.
+- **Nothing is deleted by the user's actions.** Removing an item archives it; removing a store from an item marks the offer `dropped` (its observations stay, but no longer count toward the item's lowest price, goals or chart); buying marks it `bought` with the price paid.
   History stays, and "you saved R$ X" is computed from bought items.
 - **Retention:** keep observations for 1 year, then thin older ones to one per day. Checks are kept 90 days (the item page shows
   the last 30). Delivered alerts are kept 1 year.

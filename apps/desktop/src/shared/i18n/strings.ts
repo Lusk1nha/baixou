@@ -73,6 +73,8 @@ export const strings = {
     'link.invalid': 'Isso não parece um link de produto.',
     'link.not_readable':
       'Não consegui ler o preço dessa página agora. Tente de novo em alguns minutos.',
+    'offer.duplicate': 'Esse link já está neste item.',
+    'offer.last': 'É a única loja do item. Para parar de acompanhar, arquive o item.',
     'input.invalid': 'Confira os valores e tente de novo.',
     'storage.failed':
       'Não consegui salvar no seu computador. Tente de novo; se continuar, reinicie o Baixou.',

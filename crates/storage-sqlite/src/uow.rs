@@ -95,7 +95,7 @@ impl UnitOfWork for Uow<'_> {
         let lowest_ever = self
             .conn
             .query_row(
-                "SELECT MIN(price_minor) FROM observations WHERE item_id = ?1",
+                "SELECT MIN(price_minor) FROM observations WHERE item_id = ?1 AND offer_id NOT IN (SELECT id FROM offers WHERE status = 'dropped')",
                 [item_id],
                 |r| r.get(0),
             )
@@ -104,7 +104,7 @@ impl UnitOfWork for Uow<'_> {
             .conn
             .prepare_cached(
                 "SELECT observed_at / ?3 AS day, MIN(price_minor) FROM observations
-                 WHERE item_id = ?1 AND observed_at >= ?2 GROUP BY day ORDER BY day",
+                 WHERE item_id = ?1 AND offer_id NOT IN (SELECT id FROM offers WHERE status = 'dropped') AND observed_at >= ?2 GROUP BY day ORDER BY day",
             )
             .map_err(storage)?;
         let daily_best = stmt
@@ -116,7 +116,7 @@ impl UnitOfWork for Uow<'_> {
         let last_new_low = self
             .conn
             .query_row(
-                "SELECT price_minor FROM alerts WHERE item_id = ?1 AND kind = 'new_low'
+                "SELECT price_minor FROM alerts WHERE item_id = ?1 AND kind = 'new_low' AND offer_id NOT IN (SELECT id FROM offers WHERE status = 'dropped')
                  ORDER BY created_at DESC LIMIT 1",
                 [item_id],
                 |r| r.get(0),

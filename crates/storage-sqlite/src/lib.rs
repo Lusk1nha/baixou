@@ -7,6 +7,6 @@ mod uow;
 
 pub use database::Database;
 pub use queries::{
-    AlertView, CheckEntry, Diagnostics, ItemDetail, ItemSummary, PricePoint, StoreView,
+    AlertView, CheckEntry, Diagnostics, ItemDetail, ItemSummary, OfferView, PricePoint, StoreView,
 };
 pub use settings::{Settings, TelegramSetup};

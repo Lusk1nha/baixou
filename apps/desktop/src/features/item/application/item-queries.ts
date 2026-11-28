@@ -57,6 +57,35 @@ export function useMarkBought() {
   });
 }
 
+/** Adds a store to the item. The error shows next to the link field, not as a toast. */
+export function useAddOffer() {
+  const gateway = useGateway();
+  const client = useQueryClient();
+  const invalidate = useInvalidateItem();
+  return useMutation({
+    mutationFn: ({ id, url }: { id: string; url: string }) => gateway.addOffer(id, url),
+    meta: { inlineError: true },
+    onSuccess: (item, { id }) => {
+      client.setQueryData(keys.item(id), item);
+      return invalidate(id);
+    },
+  });
+}
+
+export function useDropOffer() {
+  const gateway = useGateway();
+  const client = useQueryClient();
+  const invalidate = useInvalidateItem();
+  return useMutation({
+    mutationFn: ({ id, offerId }: { id: string; offerId: string }) =>
+      gateway.dropOffer(id, offerId),
+    onSuccess: (item, { id }) => {
+      client.setQueryData(keys.item(id), item);
+      return invalidate(id);
+    },
+  });
+}
+
 export function useUpdateRules() {
   const gateway = useGateway();
   const invalidate = useInvalidateItem();

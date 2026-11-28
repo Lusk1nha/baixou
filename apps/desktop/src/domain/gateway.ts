@@ -28,6 +28,10 @@ export type Gateway = {
   previewLink(url: string): Promise<LinkPreview>;
   addItem(input: AddItemInput): Promise<WatchItemSummary>;
   checkNow(id: string): Promise<WatchItemSummary>;
+  /** Reads another store's link and adds it to the item (nothing is saved without a price). */
+  addOffer(itemId: string, url: string): Promise<WatchItemDetail>;
+  /** Stops checking one store of the item; its history stays. */
+  dropOffer(itemId: string, offerId: string): Promise<WatchItemDetail>;
   setPaused(id: string, paused: boolean): Promise<void>;
   archiveItem(id: string): Promise<void>;
   markBought(id: string, pricePaid: Money): Promise<void>;

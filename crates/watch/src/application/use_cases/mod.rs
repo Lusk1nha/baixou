@@ -5,6 +5,7 @@ pub mod alerts;
 pub mod check_item;
 pub mod deliver_alerts;
 pub mod item_lifecycle;
+pub mod offers;
 pub mod preview_link;
 pub mod run_due_checks;
 pub mod settings;

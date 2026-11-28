@@ -12,7 +12,16 @@ import {
 } from '@/domain';
 
 import { demoControls } from './scenario';
-import { HOUR, iso, random, seedAlerts, seedItems, storePrice, summarise } from './seed';
+import {
+  bestSeries,
+  HOUR,
+  iso,
+  random,
+  seedAlerts,
+  seedItems,
+  storePrice,
+  summarise,
+} from './seed';
 import { storeName } from './store-names';
 
 function nameFromUrl(url: URL): string {
@@ -30,6 +39,7 @@ const toSummary = ({
   checks: _c,
   rules: _r,
   createdAt: _a,
+  offers: _o,
   ...summary
 }: WatchItemDetail) => summary satisfies WatchItemSummary;
 
@@ -129,6 +139,20 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
         health: 'healthy',
         createdAt: at,
         history: [{ at, price }],
+        offers: [
+          {
+            id: `offer-${at}`,
+            store: storeName(host),
+            host,
+            url: input.url,
+            status: 'active',
+            health: 'healthy',
+            price,
+            lastSeenAt: at,
+            best: false,
+            history: [{ at, price }],
+          },
+        ],
         checks: [{ at, outcome: 'read' }],
         rules: [
           ...(input.target === null
@@ -156,15 +180,63 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
         const checks = [...item.checks.slice(1), { at, outcome }];
         return wait(toSummary(replace({ ...item, checks, lastCheckedAt: at })));
       }
-      const drift = Math.round((rand() - 0.6) * 0.03 * (item.price ?? 0));
-      const price = storePrice(((item.price ?? 0) + drift) / 100);
+      const offers = item.offers.map((o) => {
+        const drift = Math.round((rand() - 0.6) * 0.03 * (o.price ?? 0));
+        const price = storePrice(((o.price ?? item.price ?? 0) + drift) / 100);
+        return {
+          ...o,
+          health: 'healthy' as const,
+          price,
+          lastSeenAt: at,
+          history: [...o.history, { at, price }],
+        };
+      });
       const next = summarise({
         ...item,
         health: 'healthy',
-        history: [...item.history, { at, price }],
+        offers,
+        history: bestSeries(offers),
         checks: [...item.checks.slice(1), { at, outcome: 'read' }],
       });
       return wait(toSummary(replace(next)));
+    },
+
+    // Like the real backend: Mercado Livre and "sem-preco" links read no price; a link already watched is refused.
+    addOffer: async (id, raw) => {
+      const item = find(id);
+      const url = new URL(raw.trim());
+      const host = url.hostname.replace(/^www\./, '');
+      await wait(undefined);
+      if (item.offers.some((o) => o.url === url.toString())) throw new Error('offer.duplicate');
+      if (host.includes('mercadolivre') || raw.includes('sem-preco')) {
+        throw new Error('link.not_readable');
+      }
+      const at = iso(Date.now());
+      const price = storePrice(((item.price ?? 100_000) / 100) * (0.92 + rand() * 0.16));
+      const offers = [
+        ...item.offers,
+        {
+          id: `offer-${at}`,
+          store: storeName(host),
+          host,
+          url: url.toString(),
+          status: 'active' as const,
+          health: 'healthy' as const,
+          price,
+          lastSeenAt: at,
+          best: false,
+          history: [{ at, price }],
+        },
+      ];
+      return wait(replace(summarise({ ...item, offers, history: bestSeries(offers) })));
+    },
+
+    dropOffer: async (id, offerId) => {
+      const item = find(id);
+      await wait(undefined);
+      if (item.offers.length === 1) throw new Error('offer.last');
+      const offers = item.offers.filter((o) => o.id !== offerId);
+      return wait(replace(summarise({ ...item, offers, history: bestSeries(offers) })));
     },
 
     setPaused: async (id, paused) => {

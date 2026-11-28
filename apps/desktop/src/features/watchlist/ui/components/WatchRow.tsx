@@ -9,6 +9,7 @@ import { Sparkline } from '@/shared/ui/Sparkline';
 import { formatMoney, formatRelative } from '@/shared/format/format';
 import { isLowestEver, isOnGoal, trendOf, type WatchItemSummary } from '@/domain';
 import { strings } from '@/shared/i18n/strings';
+import { watchlistStrings as s } from '../../strings';
 
 function GoalBadge({ item }: { item: WatchItemSummary }) {
   if (item.health !== 'healthy') return <HealthBadge health={item.health} />;
@@ -56,7 +57,7 @@ export function WatchRow({ item }: { item: WatchItemSummary }) {
         </Link>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-muted px-2 text-[11px] leading-5 text-muted-foreground">
-            {item.store}
+            {item.offerCount > 1 ? s.storeIn(item.store, item.offerCount) : item.store}
           </span>
           <GoalBadge item={item} />
         </div>

@@ -7,10 +7,13 @@ import type {
   ItemHealth,
   ItemStatus,
   Money,
+  Offer,
   PricePoint,
   WatchItemDetail,
   WatchItemSummary,
 } from '@/domain';
+
+import { storeName } from './store-names';
 
 export const DAY = 86_400_000;
 export const HOUR = 3_600_000;
@@ -51,6 +54,8 @@ type Spec = {
   health?: ItemHealth;
   /** Days without a good read at the end (stale, blocked, out of stock, …). */
   unseenDays?: number;
+  /** Other stores of the same product: [host, price difference in reais]. */
+  others?: [string, number][];
 };
 
 const specs: Spec[] = [
@@ -80,6 +85,10 @@ const specs: Spec[] = [
     noise: 90,
     dips: [[40, 3, 500]],
     target: 7200,
+    others: [
+      ['amazon.com.br', -150],
+      ['magazineluiza.com.br', 210],
+    ],
   },
   {
     id: 'iphone',
@@ -253,9 +262,42 @@ function rulesFor(spec: Spec, health: ItemHealth): AlertRule[] {
   return rules;
 }
 
-/** Derives the list fields from the full history, the same way the backend's watchlist query will. */
+/** Derives the list fields from the full history, the same way the backend's watchlist query will. The shown
+ * store is the one with the best price; with more than one store, that offer is marked. */
 export function summarise(base: Omit<WatchItemDetail, keyof DerivedFields>): WatchItemDetail {
-  return { ...base, ...derive(base.history, base.checks, base.rules) };
+  const priced = base.offers.filter((o) => o.price !== null);
+  const best = priced.reduce<Offer | undefined>(
+    (min, o) => (min === undefined || (o.price ?? 0) < (min.price ?? 0) ? o : min),
+    undefined,
+  );
+  const shown = best ?? base.offers[0];
+  const many = base.offers.length > 1;
+  return {
+    ...base,
+    ...(shown ? { store: shown.store, host: shown.host, url: shown.url } : {}),
+    offers: base.offers.map((o) => ({
+      ...o,
+      best: many && o.id === best?.id && base.health === 'healthy',
+    })),
+    ...derive(base.history, base.checks, base.rules),
+    offerCount: base.offers.length,
+  };
+}
+
+/** The best price over time, like the backend: after each read, the lowest last price among the stores. A store
+ * with no price at that moment (computer off, blocked) does not count. */
+export function bestSeries(offers: Offer[]): PricePoint[] {
+  const reads = offers
+    .flatMap((o) => o.history.map((p) => ({ ...p, offer: o.id })))
+    .toSorted((a, b) => a.at.localeCompare(b.at));
+  const last = new Map<string, Money | null>();
+  return reads.flatMap((read, i) => {
+    last.set(read.offer, read.price);
+    // one point per moment: stores read at the same time collapse into one
+    if (reads[i + 1]?.at === read.at) return [];
+    const prices = [...last.values()].filter((p) => p !== null);
+    return [{ at: read.at, price: prices.length ? Math.min(...prices) : null }];
+  });
 }
 
 type DerivedFields = Pick<
@@ -268,9 +310,14 @@ type DerivedFields = Pick<
   | 'sparkline'
   | 'lastSeenAt'
   | 'lastCheckedAt'
+  | 'offerCount'
 >;
 
-function derive(history: PricePoint[], checks: CheckEntry[], rules: AlertRule[]): DerivedFields {
+function derive(
+  history: PricePoint[],
+  checks: CheckEntry[],
+  rules: AlertRule[],
+): Omit<DerivedFields, 'offerCount'> {
   const seen = history.filter((p): p is { at: string; price: Money } => p.price !== null);
   const last = seen.at(-1);
   const weekAgoAt = Date.now() - 7 * DAY;
@@ -292,8 +339,29 @@ export function seedItems(now: number): WatchItemDetail[] {
   const rand = random(42);
   return specs.map((spec) => {
     const health = spec.health ?? 'healthy';
-    const history = buildHistory(spec, now, rand);
+    const main = buildHistory(spec, now, rand);
     const checks = buildChecks(spec, health, now);
+    const stores: [string, number][] = [[spec.host, 0], ...(spec.others ?? [])];
+    const offers: Offer[] = stores.map(([host, delta], i) => {
+      const history = main.map((p) => ({
+        at: p.at,
+        price: p.price === null || delta === 0 ? p.price : storePrice(p.price / 100 + delta),
+      }));
+      const seen = history.filter((p) => p.price !== null).at(-1);
+      return {
+        id: `${spec.id}-offer-${i}`,
+        store: i === 0 ? spec.store : storeName(host),
+        host,
+        url: `https://www.${host}/produto/${spec.id}`,
+        status: spec.status === 'broken' ? 'broken' : 'active',
+        health,
+        price: seen?.price ?? null,
+        lastSeenAt: seen?.at ?? null,
+        best: false,
+        history,
+      };
+    });
+    const history = bestSeries(offers);
     return summarise({
       id: spec.id,
       name: spec.name,
@@ -307,6 +375,7 @@ export function seedItems(now: number): WatchItemDetail[] {
       history,
       checks,
       rules: rulesFor(spec, health),
+      offers,
     });
   });
 }

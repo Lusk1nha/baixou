@@ -134,6 +134,8 @@ would talk to `watch` through that facade or through events, never through its `
 - **Best price.** The item's current price is the lowest **fresh** read among its active offers (fresh = the offer is Healthy,
   see `ItemHealth`). A stale offer never sets the best price, so an old low price from a store we can no longer read cannot
   fire an alert. The best price remembers which offer it came from; the UI shows "R$ 4.289 na Kabum · em 3 lojas".
+  A **dropped** offer stops counting everywhere (lowest price, goals' history, chart), since it may have been the wrong
+  product; its reads stay stored. `AddOffer` reads the link first and adds the offer with that read in one transaction.
 
 - **`CheckOutcome`** (what a source returns, see [SOURCES.md](SOURCES.md#check-outcomes-and-item-health)):
   `Read { price, availability, detail }`, `OutOfStock`, `Blocked { signal }`, `PriceNotFound`, `Gone`, `Network`.

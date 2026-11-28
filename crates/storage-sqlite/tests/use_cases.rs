@@ -428,3 +428,71 @@ fn telegram_setup_goes_token_then_chat_and_a_new_token_starts_over() {
     ok(w.db.clear_telegram());
     assert_eq!(ok(w.db.telegram_token()), None);
 }
+
+#[tokio::test]
+async fn a_cheaper_store_becomes_the_best_price_and_dropping_it_keeps_its_history() {
+    const AMAZON: &str = "https://www.amazon.com.br/dp/B0CL5KNB9M";
+    let w = world();
+    w.source.script(URL, 1, [read(428_900)]);
+    w.source.script(AMAZON, 1, [read(399_900)]);
+    let id = ok(w.watch.add_item(new_item(None), None).await);
+
+    w.clock.advance(HOUR_MS);
+    let offer = ok(w.watch.add_offer(&id, AMAZON, None).await);
+    assert!(matches!(
+        w.watch.add_offer(&id, AMAZON, None).await,
+        Err(WatchError::DuplicateOffer)
+    ));
+    assert_eq!(
+        w.source.calls().len(),
+        2,
+        "a duplicate is refused before any request"
+    );
+
+    let row = &ok(w.db.watchlist(w.clock_now()))[0];
+    assert_eq!(
+        (row.store.as_str(), row.price, row.offer_count),
+        ("amazon.com.br", Some(399_900), 2)
+    );
+    let detail = ok(w.db.item_detail(&id, w.clock_now())).unwrap_or_else(|| panic!("no detail"));
+    let best: Vec<_> = detail
+        .offers
+        .iter()
+        .map(|o| (o.store.as_str(), o.best))
+        .collect();
+    assert_eq!(best, vec![("kabum.com.br", false), ("amazon.com.br", true)]);
+    let series: Vec<_> = detail.history.iter().map(|p| p.price).collect();
+    assert_eq!(
+        series,
+        vec![Some(428_900), Some(399_900)],
+        "best price over time"
+    );
+    let kinds: Vec<_> = ok(w.db.alerts_feed())
+        .iter()
+        .map(|a| a.kind.clone())
+        .collect();
+    assert_eq!(
+        kinds,
+        vec!["new_low".to_owned()],
+        "a cheaper store is a new low"
+    );
+
+    // A dropped store no longer counts (it may have been the wrong product), but its reads stay stored.
+    ok(w.watch.drop_offer(&id, &offer));
+    let row = &ok(w.db.watchlist(w.clock_now()))[0];
+    assert_eq!(
+        (row.price, row.lowest_price, row.offer_count),
+        (Some(428_900), Some(428_900), 1)
+    );
+    let kabum = &ok(w.db.item_detail(&id, w.clock_now()))
+        .unwrap_or_else(|| panic!("no detail"))
+        .offers[0];
+    assert!(matches!(
+        w.watch.drop_offer(&id, &kabum.id),
+        Err(WatchError::LastOffer)
+    ));
+    assert_eq!(
+        ok(w.db.item_detail(&id, w.clock_now())).map(|d| d.history.len()),
+        Some(1)
+    );
+}

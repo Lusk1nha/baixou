@@ -59,6 +59,8 @@ async fn fake_store_and_a_real_store_end_to_end() {
             .await
             .unwrap_or_else(|e| panic!("{e}"));
     }
+    // A second store for the same item (D15): the fake store's other product stands in for it.
+    ok(watch.add_offer(&console, &fake("/p/fone"), None).await);
     for path in [
         "/sem-preco",
         "/bloqueado",

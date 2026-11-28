@@ -1,4 +1,6 @@
 export const watchlistStrings = {
+  /** Store chip when the item is watched in several stores: where the best price is, and how many. */
+  storeIn: (store: string, n: number) => `${store} · em ${n} lojas`,
   title: 'Sua lista',
   description: 'Os produtos que o Baixou acompanha para você.',
   pastePlaceholder: 'Cole o link de um produto',

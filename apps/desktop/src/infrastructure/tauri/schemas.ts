@@ -45,6 +45,7 @@ export const itemSummary = z.object({
   sparkline: z.array(money.nullable()),
   lastSeenAt: iso.nullable(),
   lastCheckedAt: iso.nullable(),
+  offerCount: z.number(),
 });
 export type ItemSummaryWire = z.infer<typeof itemSummary>;
 
@@ -72,6 +73,20 @@ export const itemDetail = itemSummary.extend({
   history: z.array(z.object({ at: iso, price: money.nullable() })),
   checks: z.array(z.object({ at: iso, outcome })),
   rules: z.array(alertRule),
+  offers: z.array(
+    z.object({
+      id: z.string(),
+      store: z.string(),
+      host: z.string(),
+      url: z.string(),
+      status: z.enum(['active', 'broken']),
+      health,
+      price: money.nullable(),
+      lastSeenAt: iso.nullable(),
+      best: z.boolean(),
+      history: z.array(z.object({ at: iso, price: money.nullable() })),
+    }),
+  ),
 });
 
 /** `LinkPreviewDto`: the domain preview without the icon category. */

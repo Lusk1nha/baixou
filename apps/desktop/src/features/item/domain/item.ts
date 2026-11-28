@@ -13,6 +13,29 @@ export function chartPoints(history: PricePoint[], period: Period, now = Date.no
     .map((p) => ({ at: new Date(p.at).getTime(), price: p.price === null ? null : p.price / 100 }));
 }
 
+/** Adds one series per store (`s0`, `s1`, …) to the chart rows: the store's last price at each row's time, so the
+ * stepped lines read "what each store charged then". `null` before a store's first read or while it was unseen. */
+export function withStores(
+  rows: { at: number; price: number | null }[],
+  stores: { history: PricePoint[] }[],
+): ({ at: number; price: number | null } & Record<string, number | null>)[] {
+  const series = stores.map((store) =>
+    store.history.map((p) => ({ at: new Date(p.at).getTime(), price: p.price })),
+  );
+  const next = series.map(() => 0);
+  return rows.map((row) => {
+    const extra: Record<string, number | null> = {};
+    series.forEach((points, i) => {
+      let k = next[i] ?? 0;
+      while (k < points.length && (points[k]?.at ?? Infinity) <= row.at) k += 1;
+      next[i] = k;
+      const price = points[k - 1]?.price ?? null;
+      extra[`s${i}`] = price === null ? null : price / 100;
+    });
+    return { ...row, ...extra };
+  });
+}
+
 export function lowestPoint(points: { at: number; price: number | null }[]) {
   let lowest: { at: number; price: number } | null = null;
   for (const p of points) {
