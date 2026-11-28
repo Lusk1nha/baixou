@@ -212,15 +212,21 @@ model code, a regional variant). An LLM reads the two titles, the brand, model c
   still confirms.
 - Measured on the 11 S6 candidates the policy leaves `probable` (10 truly the same product, 1 not;
   `cargo test -p judge-llm --test live -- --ignored --nocapture`, temperature 0, same result on repeat runs):
-  `qwen2.5:7b` called 7 of the 10 "same", `phi3` 3, `qwen2.5:3b` 1; none gave a false "same". The 7B model is the one
-  Settings suggests (~5 GB, ~8 GB of free memory, ~1 s per pair on this CPU after loading). **Prices are left out of the
+  `qwen2.5:7b` called 7 of the 10 "same", `phi3` 3, `qwen2.5:3b` 1; none gave a false "same". Settings suggests
+  `qwen2.5:14b` since 2026-11-28 (~9 GB, ~12 GB of free memory, ~1.6 s per pair on this CPU after loading; measured
+  below), with the 7B one (~5 GB) for machines with less memory. **Prices are left out of the
   question**: the policy already judged them, and with prices the 7B model called most true matches different (2 of 10).
   Small models still invent differences (a colour only one title states). The set is small (one true "different"):
   every wrong opinion seen in use becomes a case in it. Rerun on 2026-11-28 with the owner's own products (21 probable
   pairs, 4 truly different): 12 of 17 same, no false same (spikes.md).
 - **It learns the person's taste (D30):** each question carries the person's 3 latest accepts and 3 latest discards of
   probable results (`candidates`, nothing new stored) as a reference list in the instructions, never as earlier answers
-  (a small model copies those). Measured: 13 of 17 instead of 12, still no false same.
+  (a small model copies those). Measured: 13 of 17 instead of 12 with the 7B model, **16 of 17 with `qwen2.5:14b`**
+  (12 without examples), never a false same. A stricter prompt ("compare only what both titles state") was tried and
+  made both models worse (7B 7/17, 14B 10/17), so the instructions stayed.
+- The review card shows the AI's reason only when it leaves a result unticked (`variant`, `different`); a `same`
+  opinion shows its label, with the reason on hover, because small models' "same" reasons are filler and sometimes
+  name a value no title states.
 - The second use, later: rewriting a noisy title into a good search query when GTIN and MPN are missing.
 
 ### Learning from accepted offers

@@ -292,3 +292,15 @@ by itself. Results of the review card (`probable` / `different`):
   shown as **earlier chat answers**, the model copied the last one: 5 of 17 right and one false same. Shown instead as a
   **reference list in the instructions** (3 accepted + 3 rejected pairs from other items): 13 of 17, no false same. The
   app uses the reference list.
+- **Bigger model and a stricter prompt** (same 21 pairs, temperature 0, `BAIXOU_JUDGE_EXAMPLES` 0 / 3):
+
+  | Model, prompt         | No examples | Person's verdicts (D30) | False same |
+  | --------------------- | ----------- | ----------------------- | ---------- |
+  | `qwen2.5:7b`, current | 12/17       | 13/17                   | 0          |
+  | `qwen2.5:7b`, strict  | 7/17        | 5/17                    | 0          |
+  | `qwen2.5:14b`, current | 12/17      | **16/17**               | 0          |
+  | `qwen2.5:14b`, strict | 10/17       | 14/17                   | 0          |
+
+  The strict prompt ("compare only attributes both titles state", reasons naming only written values) made both worse:
+  longer instructions confuse small models. The 14B model with the person's verdicts missed only the PS5 bundle
+  ("specifies each item separately"), ~1.6 s per pair after loading. Settings now suggests it.

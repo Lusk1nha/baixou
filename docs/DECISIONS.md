@@ -228,5 +228,6 @@ Not as earlier chat answers: measured on the S6 gray zone, `qwen2.5:7b` copied t
 and a false "same"), while the reference list gave 13 of 17 with no false "same" (12 without examples). Nothing new is
 stored and nothing leaves the machine with Ollama; with a hosted endpoint those titles are sent too (only product
 listings, as before). The judge still only ticks or unticks probable ones. **Revisit when:** a wrong tick follows from an
-example (then examples only from the same store or category), or a larger model makes the examples useless.
+example (then examples only from the same store or category), or a larger model makes the examples useless. With
+`qwen2.5:14b` they help more, not less: 12 of 17 without, 16 of 17 with, no false "same" (now the suggested model).
 
