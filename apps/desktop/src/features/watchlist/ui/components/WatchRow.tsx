@@ -41,16 +41,16 @@ export function WatchRow({ item }: { item: WatchItemSummary }) {
   return (
     <div
       className={cn(
-        'group relative grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-4 rounded-2xl border bg-card px-4 py-3.5 shadow-xs transition-[border-color,box-shadow] hover:border-foreground/15 hover:shadow-sm',
+        'group relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border bg-card px-3 py-3 shadow-xs transition-[border-color,box-shadow] hover:border-foreground/15 hover:shadow-sm sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:gap-4 sm:px-4 sm:py-3.5',
         onGoal && 'border-price-down/40 hover:border-price-down/60',
       )}
     >
-      <ProductImage category={item.category} />
+      <ProductImage category={item.category} className="hidden sm:flex" />
       <div className="min-w-0">
         <Link
           to="/item/$id"
           params={{ id: item.id }}
-          className="block truncate font-medium outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+          className="block truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50 sm:text-base"
         >
           {item.name}
         </Link>
@@ -65,7 +65,7 @@ export function WatchRow({ item }: { item: WatchItemSummary }) {
         <Sparkline points={item.sparkline} trend={fresh ? trendOf(item) : 'flat'} />
       </div>
       <div className="flex items-center gap-1">
-        <div className="min-w-28 text-right">
+        <div className="text-right sm:min-w-28">
           {item.price === null ? (
             <p className="text-sm text-muted-foreground">{strings.common.noPrice}</p>
           ) : (

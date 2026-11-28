@@ -51,7 +51,7 @@ export function PriceChart({ history, target }: { history: PricePoint[]; target:
               aria-checked={period === p}
               onClick={() => setPeriod(p)}
               className={cn(
-                'h-7 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                'h-7 rounded-md px-2.5 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                 period === p && 'bg-card text-foreground shadow-xs',
               )}
             >
@@ -85,7 +85,7 @@ export function PriceChart({ history, target }: { history: PricePoint[]; target:
             tickFormatter={(v: number) => formatMoneyShort(v * 100)}
             tickLine={false}
             axisLine={false}
-            width={72}
+            width={64}
           />
           <ChartTooltip
             cursor={{ strokeDasharray: '3 3' }}

@@ -39,7 +39,7 @@ function BackLink() {
 
 function Fact({ label, children, hint }: { label: string; children: ReactNode; hint?: ReactNode }) {
   return (
-    <div className="rounded-2xl border bg-card px-4 py-3 shadow-xs">
+    <div className="min-w-0 rounded-2xl border bg-card px-4 py-3 shadow-xs">
       <p className="text-xs text-muted-foreground">{label}</p>
       <div className="mt-1 text-lg font-semibold tracking-tight tabular-nums">{children}</div>
       {hint ? <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div> : null}
@@ -147,7 +147,7 @@ export function ItemPage({ id }: { id: string }) {
       ) : null}
 
       <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Fact
             label={s.priceNow}
             hint={
@@ -194,7 +194,7 @@ export function ItemPage({ id }: { id: string }) {
               before={item.weekAgoPrice}
               flatLabel={strings.common.noChange}
               showPercent
-              className="text-lg font-semibold [&_svg]:size-4.5"
+              className="flex-wrap text-base font-semibold sm:text-lg [&_svg]:size-4.5"
             />
           </Fact>
         </div>

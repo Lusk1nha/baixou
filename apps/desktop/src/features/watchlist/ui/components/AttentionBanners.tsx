@@ -40,7 +40,7 @@ export function AttentionBanners({ items }: { items: WatchItemSummary[] }) {
               <p className="font-medium">{s.banners.storeTitle(store.store)}</p>
               <p className="opacity-90">{s.banners.storeBody(Math.max(affected, 1))}</p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
                 variant="outline"

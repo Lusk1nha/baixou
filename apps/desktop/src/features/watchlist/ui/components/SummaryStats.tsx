@@ -18,9 +18,9 @@ function Stat({
   accent?: 'down' | 'goal';
 }) {
   return (
-    <div className="rounded-2xl border bg-card px-4 py-3 shadow-xs">
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Icon className="size-3.5" aria-hidden />
+    <div className="min-w-0 rounded-2xl border bg-card px-3 py-3 shadow-xs sm:px-4">
+      <p className="flex items-start gap-1.5 text-xs leading-tight text-muted-foreground">
+        <Icon className="mt-px hidden size-3.5 shrink-0 sm:block" aria-hidden />
         {label}
       </p>
       <p
