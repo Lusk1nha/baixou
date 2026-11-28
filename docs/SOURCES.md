@@ -181,12 +181,15 @@ Applied to each candidate against the item's identity, in order:
    sometimes use a box or regional GTIN) → `probable`.
 2. **Same brand + MPN** (normalised: `HW-Q600H/ZD` ≈ `HWQ600H`) → `same`, unless a veto applies.
 3. **Vetoes** → `different`, with the reason code: conflicting capacity, edition/media, voltage, quantity; candidate is a
-   bundle and the item is not (or the reverse); candidate is used/refurbished; candidate is an accessory ("para PS5",
-   "compatível com", "capa", "suporte").
+   bundle and the item is not (or the reverse); candidate is used/refurbished; candidate is an accessory ("compatível
+   com", "capa", "suporte"; the word "para" alone is not enough, marketing titles use it). Capacity is the biggest size
+   a title states (1TB ≠ 2TB, 1TB = 1024GB), voltage understands "bivolt", and a different model number (`S25` ≠ `S26`,
+   `PS4` ≠ `PS5`) or hyphenated model family (`AFN-40` ≠ `AFD-40`) is a conflict too.
 4. **Price sanity:** candidate price below 50% or above 160% of the item's best price → at most `probable` (usually an
    accessory, a bundle or a marketplace oddity).
 5. **Score** the rest: token similarity of the cleaned titles weighted by rarity (model codes and numbers weigh most,
-   "console", "sony" weigh little), plus brand equality. High score → `probable`; low → `different`.
+   "console", "sony" weigh little), plus brand equality. High score → `probable`; low → `different`, unless both titles
+   carry the same model-code-like word (`SNV3S`), which keeps a buried match as `probable`.
 
 A candidate is only `same` from an identifier (GTIN or brand + MPN). **Title similarity alone never says `same`**, only
 `probable`. Every verdict carries its reason codes, shown to the user in plain words ("mesmo código de barras", "1TB em
