@@ -1,0 +1,27 @@
+# Maintainer: Lucas Pedro da Hora
+#
+# Repackages the release's .deb: the binary links the system's webkit2gtk and gtk3 (unlike the AppImage, which bundles
+# its own glib and can clash with a rolling distro's). pkgver and the checksums below are placeholders: aur.yml fills
+# them in from the release when it is published (docs/RELEASING.md).
+pkgname=baixou-bin
+pkgver=0.1.1
+pkgrel=1
+pkgdesc='Price tracker for products and flights that lives in the system tray'
+arch=('x86_64')
+url='https://github.com/Lusk1nha/baixou'
+license=('MIT')
+depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator')
+provides=('baixou')
+conflicts=('baixou')
+options=('!strip' '!debug')
+source=("$pkgname-$pkgver.deb::$url/releases/download/v$pkgver/Baixou_${pkgver}_amd64.deb"
+        "LICENSE-$pkgver::https://raw.githubusercontent.com/Lusk1nha/baixou/v$pkgver/LICENSE")
+noextract=("$pkgname-$pkgver.deb")
+sha256sums=('SKIP'
+            'SKIP')
+
+package() {
+  # A .deb is an ar archive; its payload is data.tar.* (the file at /usr/bin/baixou and the desktop entry and icons).
+  bsdtar -xOf "$pkgname-$pkgver.deb" 'data.tar.*' | bsdtar -xf - -C "$pkgdir"
+  install -Dm644 "LICENSE-$pkgver" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

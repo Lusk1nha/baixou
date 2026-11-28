@@ -12,17 +12,40 @@ keeps the price history on your machine and tells you when it drops, by desktop 
 
 ## Download
 
-Get the latest `Baixou_<version>_amd64.AppImage` from the [Releases page](../../releases/latest). Linux only for now.
+Pick what matches your system. All files are on the [Releases page](../../releases/latest); the app is Linux only for now.
+
+**Arch, CachyOS, Manjaro, EndeavourOS** (AUR):
 
 ```bash
-sudo pacman -S --needed fuse2   # Arch-based (CachyOS, Manjaro); on other distros install libfuse2
+yay -S baixou-bin    # or paru
+```
+
+**Debian, Ubuntu and relatives** (`.deb`), **Fedora and relatives** (`.rpm`):
+
+```bash
+sudo apt install ./Baixou_*_amd64.deb
+sudo dnf install ./Baixou-*.rpm
+```
+
+**Any other distro or no root** (AppImage):
+
+```bash
+sudo pacman -S --needed fuse2   # Arch-based; on other distros install libfuse2
 chmod +x Baixou_*.AppImage
 ./Baixou_*.AppImage
 ```
 
-Keep the file in a fixed folder: "Abrir com o computador" points at its path. To update, quit from the tray icon and
-replace the file; your data stays. On GNOME the tray icon needs the AppIndicator extension. The build is not signed, so
-the system may warn you. Check it against `SHA256SUMS` on the release if you like.
+Keep the AppImage in a fixed folder: "Abrir com o computador" points at its path (the packages install to
+`/usr/bin/baixou`, so they have no such catch).
+
+- **Tray:** on GNOME the tray icon needs the AppIndicator extension (`gnome-shell-extension-appindicator`; Ubuntu
+  ships it). KDE works out of the box.
+- **Verify:** `sha256sum -c --ignore-missing SHA256SUMS` next to the downloaded files. The builds are not signed, so the
+  system may warn you.
+- **Updating:** once a day the app checks for a newer release and shows a card under the top bar. With the AUR package
+  it is `yay -Syu`; with a `.deb` or `.rpm`, install the new file over the old; with the AppImage, quit from the tray
+  icon and replace the file. Your data stays.
+- Windows and macOS: no installer yet.
 
 ## Build from source
 
@@ -34,10 +57,11 @@ pnpm run doctor   # diagnose the machine (`pnpm doctor` is pnpm's own command)
 pnpm dev          # desktop app
 pnpm dev:web      # UI only, in a browser, on fake data
 pnpm check        # everything CI runs
-pnpm build        # AppImage in target/release/bundle/appimage/
+pnpm build        # AppImage, .deb and .rpm in target/release/bundle/
 ```
 
-The design is in [docs/](docs/README.md); the rules for contributors (and AI agents) are in [AGENTS.md](AGENTS.md).
+The design is in [docs/](docs/README.md); the rules for contributors (and AI agents) are in [AGENTS.md](AGENTS.md); how a
+release is cut and how the AUR package is kept is in [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Use it responsibly
 

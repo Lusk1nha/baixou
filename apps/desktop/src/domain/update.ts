@@ -2,4 +2,6 @@
 export type AppUpdate = {
   current: string;
   latest: string;
+  /** Running from an AppImage: the person swaps the file. Otherwise the package manager updates it. */
+  appimage: boolean;
 };
