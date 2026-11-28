@@ -59,6 +59,60 @@ impl Database {
         result
     }
 
+    /// Empties every table, the secrets included (Settings → Sistema → "Apagar tudo"), so the next start is a clean
+    /// install. The data as it was is first copied next to the database as `before-reset.sqlite`, without the
+    /// Telegram token and the AI key, so a mistaken reset can be undone with "Restaurar" (history is never lost
+    /// silently, D9).
+    ///
+    /// # Errors
+    /// `Storage`; the data is left as it was when the copy or the emptying fails.
+    pub fn reset_all(&self) -> Result<()> {
+        let live = self
+            .path
+            .as_deref()
+            .ok_or(WatchError::InvalidInput("reset"))?;
+        let safety = live.with_extension("before-reset.sqlite");
+        let _ = std::fs::remove_file(&safety);
+        self.read(|c| {
+            c.execute("VACUUM INTO ?1", [safety.to_string_lossy()])
+                .map(drop)
+        })?;
+        let copy = Connection::open(&safety).map_err(storage)?;
+        copy.execute(&format!("DELETE FROM settings WHERE {SECRET}"), [])
+            .map_err(storage)?;
+        drop(copy);
+        restrict_to_owner(&safety)?;
+
+        let conn = self.lock();
+        let tables: Vec<String> = {
+            let mut stmt = conn
+                .prepare(
+                    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+                )
+                .map_err(storage)?;
+            stmt.query_map([], |r| r.get(0))
+                .map_err(storage)?
+                .collect::<rusqlite::Result<_>>()
+                .map_err(storage)?
+        };
+        // Foreign keys off inside the transaction, so the order of the tables does not matter.
+        conn.execute_batch("PRAGMA foreign_keys = OFF; BEGIN IMMEDIATE")
+            .map_err(storage)?;
+        let emptied = tables
+            .iter()
+            .try_for_each(|table| conn.execute_batch(&format!("DELETE FROM \"{table}\"")));
+        match emptied {
+            Ok(()) => conn.execute_batch("COMMIT").map_err(storage)?,
+            Err(e) => {
+                let _ = conn.execute_batch("ROLLBACK; PRAGMA foreign_keys = ON");
+                return Err(storage(e));
+            }
+        }
+        // Freed pages would still hold the old text (the Telegram token among it): rewrite the file.
+        conn.execute_batch("PRAGMA foreign_keys = ON; VACUUM; PRAGMA wal_checkpoint(TRUNCATE)")
+            .map_err(storage)
+    }
+
     fn import_from_work(&self, live: &Path, work: &Path) -> Result<()> {
         {
             let conn = Connection::open(work).map_err(|_| WatchError::InvalidInput("backup"))?;

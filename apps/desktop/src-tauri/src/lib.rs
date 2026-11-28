@@ -165,6 +165,8 @@ pub fn run() -> tauri::Result<()> {
             settings::export_backup,
             settings::export_history_csv,
             settings::import_backup,
+            settings::reset_app_data,
+            settings::restart_app,
             settings::product_image,
             pages::open_page,
             pages::open_author_page,

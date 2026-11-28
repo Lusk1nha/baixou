@@ -554,6 +554,12 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
     exportBackup: () => wait('/home/voce/Downloads/baixou-backup-20261128-120000.sqlite'),
     exportHistoryCsv: () => wait('/home/voce/Downloads/baixou-precos-20261128-120000.csv'),
     pickBackupFile: () => wait('/home/voce/Downloads/baixou-backup-20261128-120000.sqlite'),
+    // The fake backend keeps nothing between loads: "restarting" is reloading the page.
+    resetApp: () => wait(undefined),
+    restartApp: () => {
+      window.location.reload();
+      return new Promise<void>(() => undefined);
+    },
     importBackup: (path) =>
       path.trim() ? wait(undefined) : Promise.reject(new Error('input.invalid')),
 

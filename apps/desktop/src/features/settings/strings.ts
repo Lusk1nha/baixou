@@ -157,6 +157,20 @@ export const settingsStrings = {
     importFailed:
       'Esse arquivo não parece uma cópia do Baixou, ou é de uma versão mais nova. Nada foi alterado.',
   },
+  reset: {
+    title: 'Apagar tudo e começar de novo',
+    hint: 'Apaga produtos, histórico, alertas e configurações, inclusive o Telegram e a chave da IA, e abre o Baixou como na primeira vez.',
+    button: 'Apagar tudo…',
+    dialogTitle: 'Apagar tudo e começar do zero?',
+    dialogBody:
+      'Isso apaga os seus produtos e voos, todo o histórico de preços, os alertas, as configurações, o Telegram, a chave da IA e as suas preferências (tema, cor e nome). O Baixou reinicia e mostra a apresentação de novo.',
+    safety:
+      'Uma cópia dos dados, sem o token do Telegram nem a chave da IA, fica ao lado do banco como before-reset.sqlite. Para desfazer, use "Restaurar de um arquivo".',
+    cancel: 'Cancelar',
+    confirm: 'Apagar tudo',
+    working: 'Apagando…',
+    failed: 'Não consegui apagar tudo. Feche e abra o Baixou e tente de novo.',
+  },
   stores: {
     title: 'Lojas',
     body: 'Como cada loja respondeu nos últimos 7 dias. Quando uma loja bloqueia, o Baixou sobe de nível sozinho: começa lendo a página como qualquer visitante e, se precisar, passa a usar um navegador de verdade.',

@@ -60,3 +60,41 @@ fn a_backup_restores_the_data_and_leaves_the_secrets_alone() {
     drop((a, b));
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn a_reset_empties_everything_and_keeps_a_copy_without_the_secrets() {
+    let dir = std::env::temp_dir().join(format!("baixou-reset-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let live = dir.join("live.sqlite");
+    let db = Database::open(&live).unwrap();
+    db.read(|c| {
+        c.execute(
+            "INSERT INTO watch_items (id, kind, name, spec, status, created_at) VALUES ('1', 'product', 'ps5', '{}', 'active', 1)",
+            [],
+        )
+        .map(drop)
+    })
+    .unwrap();
+    db.save_telegram_bot("111:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "bot_a")
+        .unwrap();
+
+    db.reset_all().unwrap();
+
+    let count = |db: &Database, table: &str| -> i64 {
+        db.read(|c| c.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0)))
+            .unwrap()
+    };
+    assert_eq!(count(&db, "watch_items"), 0);
+    assert_eq!(count(&db, "settings"), 0);
+    assert_eq!(db.telegram_token().unwrap(), None);
+
+    // The copy keeps the history (so "Restaurar" can bring it back) but never the secrets.
+    let safety = Database::open(&dir.join("live.before-reset.sqlite")).unwrap();
+    assert_eq!(count(&safety, "watch_items"), 1);
+    assert_eq!(safety.telegram_token().unwrap(), None);
+    // The live file no longer holds the old token in freed pages.
+    let bytes = std::fs::read(&live).unwrap();
+    assert!(!bytes.windows(10).any(|w| w == b"111:AAAAAA"));
+    drop((db, safety));
+    let _ = std::fs::remove_dir_all(&dir);
+}
