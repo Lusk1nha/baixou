@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Candidate, CheckEntry, Offer } from '@/domain';
 
 import {
+  hostTrust,
   preTicked,
   bestOffer,
   chartPoints,
@@ -129,6 +130,7 @@ describe('preTicked', () => {
       match,
       reasons: [],
       opinion: null,
+      hostRecord: { accepted: 0, rejected: 0 },
     }) satisfies Candidate;
 
   it('ticks the cheapest same product of each store, never a probable one', () => {
@@ -203,5 +205,36 @@ describe('bestOffer', () => {
   });
   it('marks nobody when there is a single store', () => {
     expect(bestOffer([offer('a', 100_00, 0)]).id).toBeNull();
+  });
+});
+
+describe("learning from the person's decisions", () => {
+  it('trusts a store once they accepted nearly all of at least 5, and distrusts one they nearly always discarded', () => {
+    expect(hostTrust({ accepted: 4, rejected: 0 })).toBeNull();
+    expect(hostTrust({ accepted: 9, rejected: 1 })).toBe('trusted');
+    expect(hostTrust({ accepted: 8, rejected: 2 })).toBeNull();
+    expect(hostTrust({ accepted: 1, rejected: 5 })).toBe('distrusted');
+    expect(hostTrust({ accepted: 2, rejected: 3 })).toBeNull();
+  });
+
+  it('ticks a probable result from a trusted store, unless the judge says it is another version', () => {
+    const probable = (id: string, store: string, opinion: Candidate['opinion']): Candidate => ({
+      id,
+      store,
+      url: '',
+      title: '',
+      price: 100,
+      seller: null,
+      match: 'probable',
+      reasons: [],
+      opinion,
+      hostRecord: store === 'Kabum' ? { accepted: 10, rejected: 0 } : { accepted: 0, rejected: 8 },
+    });
+    const ticked = preTicked([
+      probable('k1', 'Kabum', null),
+      probable('a1', 'Amazon', null),
+      probable('k2', 'Kabum', { verdict: 'variant', reason: 'outra versão' }),
+    ]);
+    expect([...ticked]).toEqual(['k1']);
   });
 });

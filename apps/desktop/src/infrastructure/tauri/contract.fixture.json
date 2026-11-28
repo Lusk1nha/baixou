@@ -363,7 +363,11 @@
         "seller": null,
         "match": "probable",
         "reasons": ["title_similar"],
-        "opinion": null
+        "opinion": null,
+        "hostRecord": {
+          "accepted": 0,
+          "rejected": 0
+        }
       },
       {
         "id": "01a222ca-6414-7134-a7e2-828ef6490d7e",
@@ -374,7 +378,11 @@
         "seller": null,
         "match": "probable",
         "reasons": ["title_similar"],
-        "opinion": null
+        "opinion": null,
+        "hostRecord": {
+          "accepted": 0,
+          "rejected": 0
+        }
       },
       {
         "id": "01a222ca-6414-7134-a7e2-82908104ce45",
@@ -385,7 +393,11 @@
         "seller": null,
         "match": "different",
         "reasons": ["accessory"],
-        "opinion": null
+        "opinion": null,
+        "hostRecord": {
+          "accepted": 0,
+          "rejected": 0
+        }
       },
       {
         "id": "01a222ca-6414-7134-a7e2-828d8a7f9957",
@@ -396,7 +408,11 @@
         "seller": null,
         "match": "different",
         "reasons": ["capacity_conflict"],
-        "opinion": null
+        "opinion": null,
+        "hostRecord": {
+          "accepted": 0,
+          "rejected": 0
+        }
       },
       {
         "id": "01a222ca-6414-7134-a7e2-82919f416164",
@@ -407,7 +423,11 @@
         "seller": null,
         "match": "different",
         "reasons": ["capacity_conflict"],
-        "opinion": null
+        "opinion": null,
+        "hostRecord": {
+          "accepted": 0,
+          "rejected": 0
+        }
       },
       {
         "id": "01a222ca-6414-7134-a7e2-828fd0e736d1",
@@ -418,7 +438,11 @@
         "seller": null,
         "match": "different",
         "reasons": ["bundle"],
-        "opinion": null
+        "opinion": null,
+        "hostRecord": {
+          "accepted": 0,
+          "rejected": 0
+        }
       }
     ],
     "searchedAt": "2026-11-28T15:33:38.964Z"

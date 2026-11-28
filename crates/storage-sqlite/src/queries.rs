@@ -102,6 +102,18 @@ pub struct CandidateView {
     pub reasons: Vec<String>,
     /// The AI judge's opinion, on a probable one.
     pub opinion: Option<OpinionView>,
+    /// What the person decided before about this store's probable results, on every item.
+    #[serde(rename = "hostRecord")]
+    pub host_record: HostRecord,
+}
+
+/// The person's past verdicts on one store's probable results: the only candidates they have to judge themselves.
+#[derive(Debug, Clone, Serialize)]
+pub struct HostRecord {
+    /// Probable results they accepted.
+    pub accepted: i64,
+    /// Probable results they discarded.
+    pub rejected: i64,
 }
 
 /// What the AI judge said about a candidate.
@@ -303,7 +315,9 @@ impl Database {
                 .collect::<rusqlite::Result<_>>()?;
             checks.reverse();
             let mut stmt = c.prepare_cached(
-                "SELECT id, store, url, title, price_minor, seller, match, reasons, opinion, opinion_reason
+                "SELECT id, store, url, title, price_minor, seller, match, reasons, opinion, opinion_reason,
+                   (SELECT COUNT(*) FROM candidates d WHERE d.host = candidates.host AND d.match = 'probable' AND d.status = 'accepted'),
+                   (SELECT COUNT(*) FROM candidates d WHERE d.host = candidates.host AND d.match = 'probable' AND d.status = 'rejected')
                  FROM candidates WHERE item_id = ?1 AND status = 'pending'
                  ORDER BY CASE match WHEN 'same' THEN 0 WHEN 'probable' THEN 1 ELSE 2 END,
                    CASE opinion WHEN 'same' THEN 0 WHEN 'variant' THEN 2 WHEN 'different' THEN 3 ELSE 1 END,
@@ -325,6 +339,10 @@ impl Database {
                             .get::<_, Option<String>>(8)?
                             .zip(r.get::<_, Option<String>>(9)?)
                             .map(|(verdict, reason)| OpinionView { verdict, reason }),
+                        host_record: HostRecord {
+                            accepted: r.get(10)?,
+                            rejected: r.get(11)?,
+                        },
                     })
                 })?
                 .collect::<rusqlite::Result<_>>()?;

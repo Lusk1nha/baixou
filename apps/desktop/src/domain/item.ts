@@ -90,6 +90,8 @@ export type Candidate = {
   reasons: string[];
   /** The AI judge's opinion, on a probable result when the judge is on. */
   opinion: Opinion | null;
+  /** What the person decided before about this store's probable results, on every item. */
+  hostRecord: { accepted: number; rejected: number };
 };
 
 /** The item page: the summary plus its history (best price over time), checks, goals and stores. */

@@ -9,7 +9,7 @@ import type { Candidate } from '@/domain';
 import { useOpenPage } from '@/shared/application/use-open-page';
 import { formatMoney } from '@/shared/format/format';
 
-import { preTicked } from '../../domain/item';
+import { hostTrust, preTicked } from '../../domain/item';
 import { useAcceptCandidate, useRejectCandidate } from '../../application/item-queries';
 import { itemStrings as s } from '../../strings';
 
@@ -102,6 +102,8 @@ function CandidateRow({ candidate: c, checked, disabled, onToggle, onDiscard }: 
   const reasons = c.reasons.map((r) => t.reasons[r] ?? r);
   if (c.seller) reasons.push(t.soldBy(c.seller));
   const id = `candidate-${c.id}`;
+  const trust = c.match === 'probable' ? hostTrust(c.hostRecord) : null;
+  const decided = c.hostRecord.accepted + c.hostRecord.rejected;
 
   return (
     <li className={cn('flex items-center gap-3 py-2.5', c.match === 'different' && 'opacity-75')}>
@@ -128,6 +130,13 @@ function CandidateRow({ candidate: c, checked, disabled, onToggle, onDiscard }: 
         <span className="mt-0.5 block truncate text-xs text-muted-foreground" title={c.title}>
           {c.title}
         </span>
+        {trust ? (
+          <span className="mt-1 block text-xs text-muted-foreground">
+            {trust === 'trusted'
+              ? t.trusted(c.hostRecord.accepted, decided)
+              : t.distrusted(c.hostRecord.rejected, decided)}
+          </span>
+        ) : null}
         {c.opinion ? (
           <span
             className={cn(

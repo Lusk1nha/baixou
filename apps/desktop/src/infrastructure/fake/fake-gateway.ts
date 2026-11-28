@@ -120,6 +120,7 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
             match: 'same',
             reasons: ['mpn_equal'],
             opinion: null,
+            hostRecord: { accepted: 0, rejected: 0 },
           },
           {
             id: `${id}-found-similar`,
@@ -133,6 +134,8 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
             opinion: settings.judge.enabled
               ? { verdict: 'different', reason: 'Vitrine é produto de mostruário, não novo.' }
               : null,
+            // Demo: the person usually discards this store's probable results.
+            hostRecord: { accepted: 0, rejected: 6 },
           },
           {
             id: `${id}-found-case`,
@@ -144,6 +147,7 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
             match: 'different',
             reasons: ['accessory'],
             opinion: null,
+            hostRecord: { accepted: 0, rejected: 0 },
           },
         ]
       : [];

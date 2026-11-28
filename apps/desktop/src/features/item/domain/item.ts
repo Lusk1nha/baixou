@@ -86,15 +86,36 @@ export function readRate(checks: CheckEntry[]) {
   return { read, ran: ran.length, rate: ran.length === 0 ? null : read / ran.length };
 }
 
+/** What the person's own past decisions say about a store's probable results (the only ones they judge by hand): with
+ * at least 5 decisions, almost always accepted is `trusted` and almost always discarded is `distrusted`. */
+export function hostTrust(record: {
+  accepted: number;
+  rejected: number;
+}): 'trusted' | 'distrusted' | null {
+  const total = record.accepted + record.rejected;
+  if (total < 5) return null;
+  if (record.accepted * 10 >= total * 9) return 'trusted';
+  if (record.accepted * 5 <= total) return 'distrusted';
+  return null;
+}
+
 /**
  * Which results the review card ticks before the user does: the same product (proven, or the AI judge says so),
- * but only the cheapest per store. One store often lists the same product several times (other sellers, colours);
+ * but only the cheapest per store; and, once the person has nearly always accepted a store's probable results (at
+ * least 5 decisions), that store's probable results too, unless the judge says otherwise. One store often lists the same product several times (other sellers, colours);
  * watching it once is the point (journey of 2026-11-28: three Kabum soundbars all came ticked).
  */
 export function preTicked(candidates: Candidate[]): Set<string> {
   const best = new Map<string, Candidate>();
   for (const c of candidates) {
-    if (c.match !== 'same' && c.opinion?.verdict !== 'same') continue;
+    const proven = c.match === 'same' || c.opinion?.verdict === 'same';
+    // A probable result from a store whose probable results the person nearly always accepted starts ticked too.
+    const trusted =
+      c.match === 'probable' &&
+      c.opinion?.verdict !== 'variant' &&
+      c.opinion?.verdict !== 'different' &&
+      hostTrust(c.hostRecord) === 'trusted';
+    if (!proven && !trusted) continue;
     const kept = best.get(c.store);
     const cheaper =
       c.price !== null && (kept?.price === null || kept === undefined || c.price < kept.price);

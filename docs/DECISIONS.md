@@ -199,3 +199,14 @@ alerts stay on the store's own price, so history is not rewritten. Stored in `of
 the aggregate. **Revisit when:** the person asks for goals on the total (then it becomes part of the item's price rule and the
 history needs a decision), or a store starts publishing a shipping quote for a postcode.
 
+## D27 — The review card learns from the person's own verdicts, per store
+
+Every accept and discard of a candidate is already stored (`candidates.status`, with the policy's verdict), so no new data is
+kept. For each store, the card counts the person's past verdicts on its **probable** results (the only ones they judge by
+hand). With at least 5 verdicts: 90% accepted or more makes the store `trusted` (its probable results start ticked, unless
+the AI judge says another version), 20% accepted or less makes it `distrusted` (a line says so; nothing is hidden or
+ticked). Proven matches and the "nothing is watched without a click" rule are unchanged. Per store, not per word ("Pro is
+another product" is already a policy veto, D16), because a store's habits (variants, marketplace sellers) are what the
+person's verdicts actually measure. **Revisit when:** a trusted store produces a wrong tick the person has to undo (then a
+higher bar or per-reason counts), or the person wants to see and reset what was learned.
+

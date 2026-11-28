@@ -401,6 +401,7 @@ function tvCandidates(price: Money): Candidate[] {
       match: 'same',
       reasons: ['gtin_search'],
       opinion: null,
+      hostRecord: { accepted: 0, rejected: 0 },
     },
     {
       id: 'tv-amazon',
@@ -415,6 +416,8 @@ function tvCandidates(price: Money): Candidate[] {
         verdict: 'same',
         reason: 'Mesma TV OLED C4 de 55"; os 144Hz são o modo de jogo que a Amazon cita.',
       },
+      // Demo: the person accepted this store's probable results almost every time.
+      hostRecord: { accepted: 9, rejected: 1 },
     },
     {
       id: 'tv-65',
@@ -426,6 +429,7 @@ function tvCandidates(price: Money): Candidate[] {
       match: 'different',
       reasons: ['inch_conflict'],
       opinion: null,
+      hostRecord: { accepted: 0, rejected: 0 },
     },
     {
       id: 'tv-wall',
@@ -437,6 +441,7 @@ function tvCandidates(price: Money): Candidate[] {
       match: 'different',
       reasons: ['accessory'],
       opinion: null,
+      hostRecord: { accepted: 0, rejected: 0 },
     },
   ];
 }

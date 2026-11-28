@@ -142,6 +142,10 @@ export const itemStrings = {
     showDiscarded: (n: number) => `Ver descartados (${n})`,
     hideDiscarded: 'Esconder descartados',
     soldBy: (seller: string) => `vendido por ${seller}`,
+    trusted: (accepted: number, total: number) =>
+      `Você costuma aceitar os resultados dessa loja (${accepted} de ${total})`,
+    distrusted: (rejected: number, total: number) =>
+      `Você costuma descartar os resultados dessa loja (${rejected} de ${total})`,
     noPrice: 'sem preço',
     opinion: {
       same: 'IA: mesmo produto',

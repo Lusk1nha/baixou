@@ -14,7 +14,7 @@ pub use flights::{
     FlightView,
 };
 pub use queries::{
-    AlertView, CandidateView, CheckEntry, Diagnostics, ItemDetail, ItemSummary, OfferView,
-    OpinionView, PricePoint, StoreView,
+    AlertView, CandidateView, CheckEntry, Diagnostics, HostRecord, ItemDetail, ItemSummary,
+    OfferView, OpinionView, PricePoint, StoreView,
 };
 pub use settings::{JudgeSetup, JudgeTarget, Settings, TelegramSetup};

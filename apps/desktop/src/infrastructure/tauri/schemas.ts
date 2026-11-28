@@ -114,6 +114,7 @@ export const itemDetail = itemSummary.extend({
       opinion: z
         .object({ verdict: z.enum(['same', 'variant', 'different']), reason: z.string() })
         .nullable(),
+      hostRecord: z.object({ accepted: z.number(), rejected: z.number() }),
     }),
   ),
   searchedAt: iso.nullable(),
