@@ -25,7 +25,10 @@ impl FlightSource for GoogleFlights {
             let Some(page) = self.0.get(&search_url(query)).await else {
                 return FlightOutcome::Network;
             };
-            let outcome = read_results(page.status, &page.final_url, &page.body);
+            let outcome = for_passengers(
+                read_results(page.status, &page.final_url, &page.body),
+                query.passengers,
+            );
             tracing::debug!(
                 outcome = outcome.kind(),
                 status = page.status,
@@ -37,8 +40,8 @@ impl FlightSource for GoogleFlights {
 }
 
 /// The natural-language search S3 used; `hl=pt-BR` keeps the labels in the language the parser reads.
-// ponytail: the page shows prices for 1 adult; passengers only scale the stored request until a query for N adults
-// is verified against the page.
+// Google's natural-language query does not take passengers (2026-11-28: "for 2 adults", "with 2 adults" and
+// `px=2` all gave the 1-adult page or the home page), so the page is read for 1 adult and [`for_passengers`] scales it.
 #[must_use]
 pub fn search_url(q: &FlightQuery) -> String {
     let when = match &q.return_date {
@@ -48,6 +51,28 @@ pub fn search_url(q: &FlightQuery) -> String {
     let text = format!("Flights to {} from {} {when}", q.destination, q.origin);
     let encoded: String = byte_serialize(text.as_bytes()).collect();
     format!("https://www.google.com/travel/flights?q={encoded}&hl=pt-BR&gl=BR&curr=BRL")
+}
+
+/// Fares and the "cheaper than usual" amount for `adults` travelling together: the page prices one adult, and the
+/// same fare costs the same for each (seat buckets can make a party of several dearer, which this does not see).
+#[must_use]
+pub fn for_passengers(outcome: FlightOutcome, adults: u8) -> FlightOutcome {
+    let n = i64::from(adults.max(1));
+    match outcome {
+        FlightOutcome::Fares { mut fares, verdict } => {
+            for fare in &mut fares {
+                fare.price_minor *= n;
+            }
+            let verdict = match verdict {
+                Some(FlightVerdict::Low(Some(amount))) => {
+                    Some(FlightVerdict::Low(Some(amount * n)))
+                }
+                other => other,
+            };
+            FlightOutcome::Fares { fares, verdict }
+        }
+        other => other,
+    }
 }
 
 /// A results page to an outcome: blocks by status and signature, fares from the labels, the home page (a place
