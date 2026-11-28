@@ -1,4 +1,4 @@
-import { ExternalLink, RefreshCw } from 'lucide-react';
+import { CircleCheck, ExternalLink, RefreshCw } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -8,11 +8,11 @@ import { checkTone, type CheckTone, type WatchItemDetail } from '@/domain';
 import { strings } from '@/shared/i18n/strings';
 import { useOpenPage } from '@/shared/application/use-open-page';
 
-import { recentFailures } from '../../domain/item';
+import { readRate, recentFailures } from '../../domain/item';
 import { itemStrings as s } from '../../strings';
 
 const toneClass: Record<CheckTone, string> = {
-  read: 'bg-status-ok',
+  read: 'bg-status-ok/60',
   failed: 'bg-status-bad',
   other: 'bg-status-idle/60',
   missed: 'bg-border',
@@ -31,13 +31,12 @@ export function HealthPanel({ item, onCheckNow }: HealthPanelProps) {
   const openPage = useOpenPage();
   const failures = recentFailures(item.checks);
 
+  const { read, ran, rate } = readRate(item.checks);
+
   return (
     <section className="tile p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="font-medium">{s.health.title}</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">{s.health.description}</p>
-        </div>
+        <h2 className="font-medium">{s.health.title}</h2>
         {item.lastCheckedAt ? (
           <p className="text-xs text-muted-foreground">
             {s.health.lastChecked(formatRelative(item.lastCheckedAt))}
@@ -45,13 +44,30 @@ export function HealthPanel({ item, onCheckNow }: HealthPanelProps) {
         ) : null}
       </div>
 
-      <div className="mt-4 flex h-7 gap-[3px]" aria-label={s.health.description}>
+      <div className="mt-4 flex items-end justify-between gap-4">
+        <div>
+          <p className="text-[11px] tracking-wide text-muted-foreground uppercase">
+            {s.health.rate}
+          </p>
+          <p className="mt-1 flex items-baseline gap-2">
+            <span className="text-3xl leading-none font-medium tracking-tight tabular-nums">
+              {rate === null ? '—' : `${Math.round(rate * 100)}%`}
+            </span>
+            <span className="text-xs text-muted-foreground">{s.health.rateOf(read, ran)}</span>
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 flex h-9 gap-[3px]" aria-label={s.health.description}>
         {item.checks.map((check) => (
           <Tooltip key={check.at}>
             <TooltipTrigger
               render={
                 <span
-                  className={cn('h-full flex-1 rounded-[3px]', toneClass[checkTone(check.outcome)])}
+                  className={cn(
+                    'h-full flex-1 rounded-[3px] transition-opacity hover:opacity-70',
+                    toneClass[checkTone(check.outcome)],
+                  )}
                   aria-label={`${formatDateTime(check.at)}: ${strings.outcome[check.outcome]}`}
                 />
               }
@@ -62,7 +78,11 @@ export function HealthPanel({ item, onCheckNow }: HealthPanelProps) {
           </Tooltip>
         ))}
       </div>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground">
+        <span>{s.health.older}</span>
+        <span>{s.health.newest}</span>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
         {legend.map(([tone, label]) => (
           <span key={tone} className="inline-flex items-center gap-1.5">
             <span className={cn('size-2 rounded-[2px]', toneClass[tone])} aria-hidden />
@@ -71,19 +91,21 @@ export function HealthPanel({ item, onCheckNow }: HealthPanelProps) {
         ))}
       </div>
 
-      <h3 className="mt-5 text-sm font-medium">{s.health.recent}</h3>
+      <h3 className="mt-5 border-t pt-4 text-sm font-medium">{s.health.recent}</h3>
       {failures.length === 0 ? (
-        <p className="mt-1 text-sm text-muted-foreground">{s.health.noFailures}</p>
+        <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+          <CircleCheck className="size-4 text-status-ok" aria-hidden />
+          {s.health.noFailures}
+        </p>
       ) : (
-        <ul className="mt-2 space-y-2">
+        <ul className="mt-2 divide-y">
           {failures.map((failure) => (
             <li
               key={failure.at}
-              className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-status-bad-bg/60 px-3 py-2 text-sm"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm"
             >
-              <span className="font-medium text-status-bad">
-                {strings.outcome[failure.outcome]}
-              </span>
+              <span className="size-1.5 rounded-full bg-status-bad" aria-hidden />
+              <span className="font-medium">{strings.outcome[failure.outcome]}</span>
               <span className="text-muted-foreground">
                 {formatRelative(failure.at)}
                 {failure.count > 1 ? ` · ${failure.count}×` : ''}

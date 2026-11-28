@@ -5,15 +5,15 @@ database, no sync between users: each person's install is independent.
 
 ## What is stored
 
-| Data                 | Sensitivity | Table                |
-| -------------------- | ----------- | -------------------- |
-| What the user watches | Medium (reveals interests, plans, trips) | `watch_items`, `offers`, `alert_rules` |
-| Candidates found in other stores | Low | `candidates`        |
-| Price history        | Low         | `observations`       |
-| Every check (outcome, timing) | Low | `checks`        |
-| Alerts (outbox)      | Low         | `alerts`             |
-| Per-host fetch rung, circuit breaker | Low | `host_profiles` |
-| Settings, Telegram token, AI key | **High** (the token can send messages as the bot; the key spends money) | `settings` |
+| Data                                 | Sensitivity                                                             | Table                                  |
+| ------------------------------------ | ----------------------------------------------------------------------- | -------------------------------------- |
+| What the user watches                | Medium (reveals interests, plans, trips)                                | `watch_items`, `offers`, `alert_rules` |
+| Candidates found in other stores     | Low                                                                     | `candidates`                           |
+| Price history                        | Low                                                                     | `observations`                         |
+| Every check (outcome, timing)        | Low                                                                     | `checks`                               |
+| Alerts (outbox)                      | Low                                                                     | `alerts`                               |
+| Per-host fetch rung, circuit breaker | Low                                                                     | `host_profiles`                        |
+| Settings, Telegram token, AI key     | **High** (the token can send messages as the bot; the key spends money) | `settings`                             |
 
 ## Schema
 

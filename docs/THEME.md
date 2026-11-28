@@ -33,11 +33,11 @@ Components, screens and charts only see layer 3 (classes) or `var(--token)`. Tok
   added if it starts to drift.)
 - Light and dark both defined for every token; dark follows the OS and can be forced in Settings.
 - Colour never carries meaning alone: a health state or a price change always has an icon or a word as well.
-- Prices use tabular figures. Font: Inter Variable.
+- Prices use tabular figures. Font: Geist Variable.
 
 ## Palettes
 
-Ocean (sky blue) is the default. `indigo`, `aurora` and `volt` (lime) are alternatives selected by `<html data-palette="…">`; each block in
+Volt (a soft lime on matte neutrals) is the default; Ocean is cobalt blue. `indigo`, `aurora` and `volt` (lime) are alternatives selected by `<html data-palette="…">`; each block in
 `theme.css` only overrides `--hue` (the tint of every neutral) and the `--brand-*` scale, so no component changes. The choice
 lives in `shared/state/palette.ts` (persisted, applied before React by `public/boot.js`) and is changed from the `Ctrl K`
 palette. Price down/up and status colours are the same in every palette because they carry meaning.
@@ -46,7 +46,7 @@ Shape tokens next to the brand: `--radius`, `--elevation-card` (class `shadow-ca
 
 ## Desktop workbench
 
-The app is a desktop tool, not a page: an icon rail (`app/shell/Rail.tsx`; a bottom bar on a phone), and the list fills the
+The app is a desktop tool, not a page: a top bar with the sections and search (`app/shell/Topbar.tsx`; a bottom bar on a phone), and the list fills the
 window as a workbench: toolbar (filters, search, add), a KPI strip, a dense table and, from 1280px, an inspector of the
 selected row (`ItemInspector`). Arrows move the selection, Enter or double click opens the item. Other screens scroll as pages.
 

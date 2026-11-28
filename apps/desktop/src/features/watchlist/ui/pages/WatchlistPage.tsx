@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 
 import { Input } from '@/components/ui/input';
+import { useMediaQuery } from '@/shared/application/use-media-query';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ItemInspector } from '@/features/item';
 import { ease } from '@/shared/ui/ease';
@@ -21,43 +22,35 @@ import { countByFilter, matchesFilter, sortForList, type Filter } from '../../do
 import { useItems } from '../../application/watchlist-queries';
 import { watchlistStrings as s } from '../../strings';
 
-function Toolbar({
-  count,
-  query,
-  onQuery,
-  filters,
-}: {
-  count?: number;
-  query?: string;
-  onQuery?: (value: string) => void;
-  filters?: React.ReactNode;
-}) {
+function Toolbar({ count }: { count?: number }) {
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
+    <header className="flex items-center gap-4">
       <div className="mr-auto">
         <h1 className="text-[26px] leading-none font-medium tracking-tight">{s.title}</h1>
         {count !== undefined ? (
-          <p className="text-sm text-muted-foreground">{s.count(count)}</p>
+          <p className="mt-1.5 text-sm text-muted-foreground">{s.count(count)}</p>
         ) : null}
       </div>
-      {filters}
-      {onQuery ? (
-        <div className="relative w-full sm:w-56">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            value={query ?? ''}
-            onChange={(e) => onQuery(e.target.value)}
-            placeholder={s.searchPlaceholder}
-            aria-label={s.searchPlaceholder}
-            className="h-9 pl-9"
-          />
-        </div>
-      ) : null}
       <AddItemDialog />
     </header>
+  );
+}
+
+function SearchField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="relative w-full sm:w-60">
+      <Search
+        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+        aria-hidden
+      />
+      <Input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={s.searchPlaceholder}
+        aria-label={s.searchPlaceholder}
+        className="h-9 pl-9"
+      />
+    </div>
   );
 }
 
@@ -80,6 +73,8 @@ export function WatchlistPage() {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string>();
+  // The inspector only fits on wide windows; on narrower ones a click opens the item instead.
+  const inspectorFits = useMediaQuery('(min-width: 1280px)');
 
   const open = (id: string) => void navigate({ to: '/item/$id', params: { id } });
 
@@ -114,58 +109,65 @@ export function WatchlistPage() {
     // The selection follows the filter: if the picked row is gone, the first one takes over.
     const selected = visible.find((i) => i.id === picked) ?? visible[0];
 
-    toolbar = (
-      <Toolbar
-        count={all.length}
-        query={query}
-        onQuery={setQuery}
-        filters={<WatchFilters value={filter} counts={countByFilter(all)} onChange={setFilter} />}
-      />
+    const counts = countByFilter(all);
+    toolbar = <Toolbar count={all.length} />;
+    const filterBar = (id: string) => (
+      <WatchFilters id={id} value={filter} counts={counts} onChange={setFilter} />
     );
     body = (
       <>
         <SummaryStats items={all} />
         <AttentionBanners items={all} />
-        {visible.length === 0 ? (
-          <p className="tile border-dashed px-4 py-12 text-center text-sm text-muted-foreground">
-            {s.filterEmpty}
-          </p>
-        ) : (
-          <>
-            <div className="hidden min-h-0 flex-1 gap-4 md:flex">
-              <section className="flex min-w-0 flex-1 flex-col overflow-hidden tile">
-                <WatchTable
-                  items={visible}
-                  selectedId={selected?.id}
-                  onSelect={setPicked}
-                  onOpen={open}
-                />
-              </section>
-              {selected ? (
-                <aside className="hidden w-[26rem] shrink-0 overflow-y-auto tile xl:block">
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.div
-                      key={selected.id}
-                      initial={{ opacity: 0, x: 12 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -8 }}
-                      transition={{ duration: 0.2, ease }}
-                    >
-                      <ItemInspector id={selected.id} />
-                    </motion.div>
-                  </AnimatePresence>
-                </aside>
-              ) : null}
+        <div className="hidden min-h-0 flex-1 gap-4 md:flex">
+          <section className="flex min-w-0 flex-1 flex-col overflow-hidden tile">
+            <div className="flex items-center gap-3 border-b pr-3 pl-2">
+              <div className="min-w-0 flex-1">{filterBar('table')}</div>
+              <SearchField value={query} onChange={setQuery} />
             </div>
-            <ul className="grid gap-3 sm:grid-cols-2 md:hidden">
+            {visible.length === 0 ? (
+              <p className="px-4 py-16 text-center text-sm text-muted-foreground">
+                {s.filterEmpty}
+              </p>
+            ) : (
+              <WatchTable
+                items={visible}
+                selectedId={selected?.id}
+                onSelect={(id) => (inspectorFits ? setPicked(id) : open(id))}
+                onOpen={open}
+              />
+            )}
+          </section>
+          {selected ? (
+            <aside className="hidden w-[26rem] shrink-0 overflow-y-auto tile xl:block">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={selected.id}
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -8 }}
+                  transition={{ duration: 0.2, ease }}
+                >
+                  <ItemInspector id={selected.id} />
+                </motion.div>
+              </AnimatePresence>
+            </aside>
+          ) : null}
+        </div>
+        <div className="space-y-3 md:hidden">
+          <div className="tile px-1">{filterBar('phone')}</div>
+          <SearchField value={query} onChange={setQuery} />
+          {visible.length === 0 ? (
+            <p className="py-10 text-center text-sm text-muted-foreground">{s.filterEmpty}</p>
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-2">
               {visible.map((item) => (
                 <li key={item.id}>
                   <WatchCard item={item} />
                 </li>
               ))}
             </ul>
-          </>
-        )}
+          )}
+        </div>
       </>
     );
   }

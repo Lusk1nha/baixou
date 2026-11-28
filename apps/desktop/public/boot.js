@@ -9,6 +9,6 @@
   document.documentElement.classList.toggle('dark', dark);
   try {
     var palette = JSON.parse(localStorage.getItem('baixou-palette') || '{}').state?.palette;
-    if (palette && palette !== 'ocean') document.documentElement.dataset.palette = palette;
+    document.documentElement.dataset.palette = palette || 'volt';
   } catch (e) {}
 })();

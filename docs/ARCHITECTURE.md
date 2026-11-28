@@ -269,26 +269,26 @@ Index, cache or denormalisation only after measuring.
 
 Each pattern is here because it solves a problem this app has; the right column says which.
 
-| Pattern                    | Where                                                                      | Problem it solves                                          |
-| -------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Hexagonal (ports/adapters) | ports in `watch/domain/ports.rs`; adapters `storage-sqlite`, `source-store` | Domain free of SQL, HTTP, Tauri; every port has a fake     |
-| Facade                     | `Watch` (`watch/application/mod.rs`)                                        | One entry point for the shell; use cases stay one per file |
-| Aggregate + entity         | `WatchItem` owns its `Offer`s and `AlertRule`s                              | Status changes from one place; invalid moves are errors    |
-| State machine              | `ItemStatus`, `OfferStatus`, `HostProfile` (breaker closed/open)            | Each transition is a tested method, not scattered `if`s    |
-| Factory method             | `WatchItem::new_product`, `Offer::new`, `HostProfile::new`, `StoreSource::new` | Creation rules live with the type, not in the use case  |
-| Value object               | `Money`, `ProductLink`, `ProductIdentity`, `PriceWindow`                    | Validation once (http only, valid GTIN, minor units)       |
-| Discriminated result       | `PriceSource::fetch → CheckOutcome`                                         | Blocked or out of stock are data to show, not exceptions   |
-| Strategy + registry        | `StoreAdapter` + `StoreRegistry` (Amazon, Mercado Livre, JSON-LD stores)    | New store = one adapter or one registry line               |
-| Strategy (ordered)         | `Fetcher` per rung: `PlainFetcher`, `ChromeFetcher` (the fetch ladder)      | Rung 3 (webview) = one more `Fetcher`                      |
-| Decorator                  | `Polite` (per-host gap + jitter), `Fallback` (Phase 7)                      | Politeness and fallback without bloating adapters          |
-| Policy                     | `Policy` variants of `AlertRule`, price sanity in `Offer`                   | New goal type = one variant; rules testable alone          |
-| Anti-corruption layer      | `source-store/src/page.rs` + adapters                                       | Store payloads never leak into the domain                  |
-| Unit of Work + outbox      | `Storage::begin` → `UnitOfWork`; `alerts.delivered`                         | One short transaction per check; no alert lost or repeated |
-| Repository                 | `UnitOfWork::item` / `save_item` (one per aggregate root)                   | Aggregates load and save whole, no `find_all`              |
-| Read-side queries (CQRS)   | `storage-sqlite/src/queries.rs`                                             | Fast screens; aggregates stay about rules                  |
-| Dependency injection       | `apps/desktop/src-tauri/src/lib.rs` (`compose`), Tauri managed `AppState`   | One instance of each adapter without a Singleton           |
-| Observer                   | `EventSink` + `WatchEvent` → `TauriEvents` (UI, notifier); `subscribe` on the frontend port | Background checks refresh screens and wake delivery |
-| Fakes for every port       | `watch::testing::FakeSource`, in-memory SQLite, fake gateway, `fake-store`  | Whole app runs and is tested without network               |
+| Pattern                    | Where                                                                                       | Problem it solves                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Hexagonal (ports/adapters) | ports in `watch/domain/ports.rs`; adapters `storage-sqlite`, `source-store`                 | Domain free of SQL, HTTP, Tauri; every port has a fake     |
+| Facade                     | `Watch` (`watch/application/mod.rs`)                                                        | One entry point for the shell; use cases stay one per file |
+| Aggregate + entity         | `WatchItem` owns its `Offer`s and `AlertRule`s                                              | Status changes from one place; invalid moves are errors    |
+| State machine              | `ItemStatus`, `OfferStatus`, `HostProfile` (breaker closed/open)                            | Each transition is a tested method, not scattered `if`s    |
+| Factory method             | `WatchItem::new_product`, `Offer::new`, `HostProfile::new`, `StoreSource::new`              | Creation rules live with the type, not in the use case     |
+| Value object               | `Money`, `ProductLink`, `ProductIdentity`, `PriceWindow`                                    | Validation once (http only, valid GTIN, minor units)       |
+| Discriminated result       | `PriceSource::fetch → CheckOutcome`                                                         | Blocked or out of stock are data to show, not exceptions   |
+| Strategy + registry        | `StoreAdapter` + `StoreRegistry` (Amazon, Mercado Livre, JSON-LD stores)                    | New store = one adapter or one registry line               |
+| Strategy (ordered)         | `Fetcher` per rung: `PlainFetcher`, `ChromeFetcher` (the fetch ladder)                      | Rung 3 (webview) = one more `Fetcher`                      |
+| Decorator                  | `Polite` (per-host gap + jitter), `Fallback` (Phase 7)                                      | Politeness and fallback without bloating adapters          |
+| Policy                     | `Policy` variants of `AlertRule`, price sanity in `Offer`                                   | New goal type = one variant; rules testable alone          |
+| Anti-corruption layer      | `source-store/src/page.rs` + adapters                                                       | Store payloads never leak into the domain                  |
+| Unit of Work + outbox      | `Storage::begin` → `UnitOfWork`; `alerts.delivered`                                         | One short transaction per check; no alert lost or repeated |
+| Repository                 | `UnitOfWork::item` / `save_item` (one per aggregate root)                                   | Aggregates load and save whole, no `find_all`              |
+| Read-side queries (CQRS)   | `storage-sqlite/src/queries.rs`                                                             | Fast screens; aggregates stay about rules                  |
+| Dependency injection       | `apps/desktop/src-tauri/src/lib.rs` (`compose`), Tauri managed `AppState`                   | One instance of each adapter without a Singleton           |
+| Observer                   | `EventSink` + `WatchEvent` → `TauriEvents` (UI, notifier); `subscribe` on the frontend port | Background checks refresh screens and wake delivery        |
+| Fakes for every port       | `watch::testing::FakeSource`, in-memory SQLite, fake gateway, `fake-store`                  | Whole app runs and is tested without network               |
 
 ## Planned evolution (do not build now, do not block)
 

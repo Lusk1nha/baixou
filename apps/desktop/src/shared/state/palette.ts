@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-export const palettes = ['ocean', 'indigo', 'aurora', 'volt'] as const;
+export const palettes = ['volt', 'ocean', 'indigo', 'aurora'] as const;
 export type Palette = (typeof palettes)[number];
 
 type PaletteState = {
@@ -11,17 +11,16 @@ type PaletteState = {
 
 // The storage key and shape are read by public/boot.js before React mounts.
 export const usePaletteStore = create<PaletteState>()(
-  persist((set) => ({ palette: 'ocean', setPalette: (palette) => set({ palette }) }), {
+  persist((set) => ({ palette: 'volt', setPalette: (palette) => set({ palette }) }), {
     name: 'baixou-palette',
   }),
 );
 
 const apply = (palette: Palette) => {
-  if (palette === 'ocean') delete document.documentElement.dataset.palette;
-  else document.documentElement.dataset.palette = palette;
+  document.documentElement.dataset.palette = palette;
 };
 
-/** Keeps `<html data-palette>` in sync with the chosen palette (Ocean is the default, no attribute). */
+/** Keeps `<html data-palette>` in sync with the chosen palette (Volt is the default). */
 export function syncPalette(): () => void {
   apply(usePaletteStore.getState().palette);
   return usePaletteStore.subscribe((state) => apply(state.palette));

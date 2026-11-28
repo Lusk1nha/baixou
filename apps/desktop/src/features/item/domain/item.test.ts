@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { CheckEntry } from '@/domain';
 
-import { chartPoints, lowestPoint, recentFailures } from './item';
+import { chartPoints, lowestPoint, periodStats, readRate, recentFailures } from './item';
 
 const at = (hoursAgo: number) =>
   new Date(Date.UTC(2026, 10, 27) - hoursAgo * 3_600_000).toISOString();
@@ -40,5 +40,41 @@ describe('chart data', () => {
   it('finds the lowest seen point', () => {
     expect(lowestPoint(chartPoints(history, 0, now))?.price).toBe(450.9);
     expect(lowestPoint([{ at: 1, price: null }])).toBeNull();
+  });
+});
+
+describe('periodStats', () => {
+  it('summarises the seen prices and ignores gaps', () => {
+    const stats = periodStats([
+      { at: 1, price: 100 },
+      { at: 2, price: null },
+      { at: 3, price: 80 },
+      { at: 4, price: 90 },
+    ]);
+    expect(stats).toEqual({ min: 80, max: 100, avg: 90, change: -0.1 });
+  });
+
+  it('is null when nothing was seen', () => {
+    expect(periodStats([{ at: 1, price: null }])).toBeNull();
+  });
+});
+
+describe('readRate', () => {
+  it('ignores missed checks', () => {
+    const check = (outcome: CheckEntry['outcome'], h: number): CheckEntry => ({
+      at: at(h),
+      outcome,
+    });
+    expect(
+      readRate([check('read', 3), check('read', 2), check('blocked', 1), check('missed', 0)]),
+    ).toEqual({
+      read: 2,
+      ran: 3,
+      rate: 2 / 3,
+    });
+  });
+
+  it('has no rate when nothing ran', () => {
+    expect(readRate([]).rate).toBeNull();
   });
 });

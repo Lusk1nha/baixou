@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { sectionId } from './section-id';
+
 type SettingRowProps = { title: string; hint?: string; children: ReactNode; htmlFor?: string };
 
 export function SettingRow({ title, hint, children, htmlFor }: SettingRowProps) {
@@ -26,7 +28,7 @@ export function SettingsSection({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border bg-card px-5 pt-5 pb-2 shadow-xs">
+    <section id={sectionId(title)} className="scroll-mt-6 tile px-5 pt-5 pb-2">
       <h2 className="font-medium">{title}</h2>
       {description ? <p className="mt-0.5 text-sm text-muted-foreground">{description}</p> : null}
       <div className="mt-2 divide-y">{children}</div>

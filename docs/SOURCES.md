@@ -20,15 +20,15 @@ A source never returns an error for an expected situation: it returns a `CheckOu
 
 Every check is stored with its outcome (DATA.md, `check`). How each one is detected and what the user sees:
 
-| Outcome          | Detected by                                                        | Shown as                              | Counts as failure |
-| ---------------- | ------------------------------------------------------------------ | ------------------------------------- | ----------------- |
-| `Read`           | JSON-LD, embedded state or API gave a valid price                   | Updated, "seen 2 h ago"               | no                |
-| `OutOfStock`     | The page or API says unavailable                                    | Out of stock, "we'll tell you when it's back" | no        |
-| `Blocked`        | 403/429, a challenge or CAPTCHA page signature                      | Blocked                               | yes               |
-| `PriceNotFound`  | Page loaded (200) but no price could be extracted                   | Price not found                       | yes               |
-| `Gone`           | 404/410, or redirected to a home or a different product (SKU/title mismatch) | Link no longer valid        | yes               |
-| `Network`        | Timeout or connection error **while the connectivity probe passes** | Store unreachable                     | yes               |
-| `Suspicious`     | The sanity policy rejected a read (jump of more than ~40%)          | Nothing yet; re-checked soon          | no                |
+| Outcome         | Detected by                                                                  | Shown as                                      | Counts as failure |
+| --------------- | ---------------------------------------------------------------------------- | --------------------------------------------- | ----------------- |
+| `Read`          | JSON-LD, embedded state or API gave a valid price                            | Updated, "seen 2 h ago"                       | no                |
+| `OutOfStock`    | The page or API says unavailable                                             | Out of stock, "we'll tell you when it's back" | no                |
+| `Blocked`       | 403/429, a challenge or CAPTCHA page signature                               | Blocked                                       | yes               |
+| `PriceNotFound` | Page loaded (200) but no price could be extracted                            | Price not found                               | yes               |
+| `Gone`          | 404/410, or redirected to a home or a different product (SKU/title mismatch) | Link no longer valid                          | yes               |
+| `Network`       | Timeout or connection error **while the connectivity probe passes**          | Store unreachable                             | yes               |
+| `Suspicious`    | The sanity policy rejected a read (jump of more than ~40%)                   | Nothing yet; re-checked soon                  | no                |
 
 If the connectivity probe fails, the run stops and nothing is recorded as a failure: the UI shows "No connection" instead.
 
@@ -75,12 +75,12 @@ is not included** (it depends on the CEP and usually needs a cart); the UI says 
 
 Start at the cheapest rung and move up **per host**, only when the host blocks:
 
-| Rung | Fetcher                        | Cost             | Notes                                                         |
-| ---- | ------------------------------ | ---------------- | ------------------------------------------------------------- |
-| 1    | Plain HTTP client (`wreq`)     | lowest           | Fine for stores without bot protection (Kabum, Samsung)       |
-| 2    | Browser-impersonating client   | low              | Matches the Chrome TLS/HTTP2 fingerprint (candidate: `wreq`)  |
-| 3    | Hidden webview window          | medium           | Tauri's own webview loads the page: a real engine, real JS    |
-| 4    | Sidecar with a headless browser| high, last resort| Only if rung 3 is not enough; adds a bundled binary           |
+| Rung | Fetcher                         | Cost              | Notes                                                        |
+| ---- | ------------------------------- | ----------------- | ------------------------------------------------------------ |
+| 1    | Plain HTTP client (`wreq`)      | lowest            | Fine for stores without bot protection (Kabum, Samsung)      |
+| 2    | Browser-impersonating client    | low               | Matches the Chrome TLS/HTTP2 fingerprint (candidate: `wreq`) |
+| 3    | Hidden webview window           | medium            | Tauri's own webview loads the page: a real engine, real JS   |
+| 4    | Sidecar with a headless browser | high, last resort | Only if rung 3 is not enough; adds a bundled binary          |
 
 The host → rung mapping is learned and stored (`host_profile`), so a store that needed rung 2 once starts there next time.
 Moving up needs a recorded reason (`Blocked` with the status or the challenge page signature), never a blind retry loop.
@@ -126,16 +126,16 @@ seed offer (pasted link, already read)
 From the seed page's JSON-LD and embedded state: GTIN (check digit validated, normalised to GTIN-14 for comparison), brand,
 MPN, and **attributes parsed from the title** by a small, tested normaliser:
 
-| Attribute      | Examples parsed                                  | Why it matters                              |
-| -------------- | ------------------------------------------------ | ------------------------------------------- |
-| Capacity       | `825GB`, `1TB`, `256 GB`, `2 TB`                 | Different storage is a different product    |
-| Edition/media  | `digital`, `mídia física`, `standard`, `pro`, `slim` | PS5 Digital ≠ PS5 with disc drive       |
-| Bundle         | `+ 2 jogos`, `kit`, `combo`, `com controle extra`| A bundle is not the bare product            |
-| Quantity       | `2 unidades`, `pack com 3`, `x2`                 | Price is per pack, not per unit             |
-| Condition      | `usado`, `recondicionado`, `vitrine`, `open box` | Not comparable with new                     |
-| Voltage        | `110V`, `127V`, `220V`, `bivolt`                 | Same model, different product for the buyer |
-| Size / colour  | `55"`, `polegadas`, `preto`, `branco`            | Variant of the same model                   |
-| Model codes    | `HW-Q600H`, `CFI-2014`, `SM-S921B`               | The strongest signal after a GTIN           |
+| Attribute     | Examples parsed                                      | Why it matters                              |
+| ------------- | ---------------------------------------------------- | ------------------------------------------- |
+| Capacity      | `825GB`, `1TB`, `256 GB`, `2 TB`                     | Different storage is a different product    |
+| Edition/media | `digital`, `mídia física`, `standard`, `pro`, `slim` | PS5 Digital ≠ PS5 with disc drive           |
+| Bundle        | `+ 2 jogos`, `kit`, `combo`, `com controle extra`    | A bundle is not the bare product            |
+| Quantity      | `2 unidades`, `pack com 3`, `x2`                     | Price is per pack, not per unit             |
+| Condition     | `usado`, `recondicionado`, `vitrine`, `open box`     | Not comparable with new                     |
+| Voltage       | `110V`, `127V`, `220V`, `bivolt`                     | Same model, different product for the buyer |
+| Size / colour | `55"`, `polegadas`, `preto`, `branco`                | Variant of the same model                   |
+| Model codes   | `HW-Q600H`, `CFI-2014`, `SM-S921B`                   | The strongest signal after a GTIN           |
 
 Text is normalised first: lowercase, accents stripped, units joined (`825 gb` → `825gb`), store noise removed ("frete
 grátis", "lançamento", "promoção", "original", "lacrado", "com nf").
@@ -207,18 +207,18 @@ item page, and once a week per active item. Never on every check: offers are che
 
 Candidates, best first. All need a spike before any is chosen.
 
-| Source                         | Pros                                    | Cons                                                          |
-| ------------------------------ | --------------------------------------- | ------------------------------------------------------------- |
-| Google Flights, read directly  | Real prices, free, user's own IP        | No official API; internal format can change and break us      |
-| Travelpayouts (Aviasales data) | Free API, good coverage for Brazil      | Cached prices from other users' searches, not live            |
-| SerpAPI (Google Flights)       | Stable, official                        | ~100 free searches/month: a few routes at most                |
-| Amadeus self-service           | Official                                | Quota, patchy low-cost coverage, check it still takes signups |
+| Source                         | Pros                               | Cons                                                          |
+| ------------------------------ | ---------------------------------- | ------------------------------------------------------------- |
+| Google Flights, read directly  | Real prices, free, user's own IP   | No official API; internal format can change and break us      |
+| Travelpayouts (Aviasales data) | Free API, good coverage for Brazil | Cached prices from other users' searches, not live            |
+| SerpAPI (Google Flights)       | Stable, official                   | ~100 free searches/month: a few routes at most                |
+| Amadeus self-service           | Official                           | Quota, patchy low-cost coverage, check it still takes signups |
 
 Skyscanner and Kiwi require partner access and are out.
 
 Design points:
 
-- **Flexible dates:** an item holds a *window*, and the check records the cheapest day found. This multiplies requests,
+- **Flexible dates:** an item holds a _window_, and the check records the cheapest day found. This multiplies requests,
   so flights use a longer interval (12 h default), a hard cap per check, and the same per-host limiter.
 - **Alert on trends, not only a fixed price:** prefer `DropPercent` against the last 14 days or `NewLow`.
 - **Fallback chain:** the item's source list is ordered (e.g. Google Flights, then Travelpayouts). When the first returns
@@ -228,13 +228,13 @@ Design points:
 
 ## Spikes (decide feasibility before building)
 
-| #   | Question                                                                                       | Done when                                                              |
-| --- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| S1  | Can JSON-LD give the price for the stores the users actually use (author's and brother's list)? | A table: store → rung needed → price found, from a real run on a real IP |
-| S2  | Does a Rust impersonating client pass the stores that block rung 1?                            | Same table, rung 2 column filled, or a documented failure              |
-| S3  | Can we read Google Flights for one real route, and how stable is the format?                   | A parsed fare for one route, with the fragility noted                  |
-| S4  | Mercado Livre API: which endpoints and what auth work, and what each user must set up?         | A working call and the setup steps written down                        |
-| S5  | Does the tray icon + autostart work on the author's desktop environment and on Windows?        | Checked by hand on both                                                |
+| #   | Question                                                                                                       | Done when                                                                                                            |
+| --- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| S1  | Can JSON-LD give the price for the stores the users actually use (author's and brother's list)?                | A table: store → rung needed → price found, from a real run on a real IP                                             |
+| S2  | Does a Rust impersonating client pass the stores that block rung 1?                                            | Same table, rung 2 column filled, or a documented failure                                                            |
+| S3  | Can we read Google Flights for one real route, and how stable is the format?                                   | A parsed fare for one route, with the fragility noted                                                                |
+| S4  | Mercado Livre API: which endpoints and what auth work, and what each user must set up?                         | A working call and the setup steps written down                                                                      |
+| S5  | Does the tray icon + autostart work on the author's desktop environment and on Windows?                        | Checked by hand on both                                                                                              |
 | S6  | Can we find the same product in the users' other stores by GTIN/MPN, and how often does matching get it right? | Per store: search works by GTIN / MPN / title; on ~10 real items, the policy's same/probable/different vs. the truth |
 
 Record each result in [spikes.md](spikes.md) and update `PLAN.md`. A local **fake store** (`scripts/fake-store`) serves

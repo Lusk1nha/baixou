@@ -13,7 +13,7 @@ export const strings = {
     light: 'Claro',
     dark: 'Escuro',
   },
-  palette: { label: 'Paleta', ocean: 'Oceano', indigo: 'Índigo', aurora: 'Aurora', volt: 'Volt' },
+  palette: { label: 'Paleta', volt: 'Volt', ocean: 'Oceano', indigo: 'Índigo', aurora: 'Aurora' },
   health: {
     healthy: { label: 'Atualizado', hint: 'Preço lido na última checagem.' },
     stale: {

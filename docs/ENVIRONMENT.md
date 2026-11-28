@@ -4,11 +4,11 @@ Goal: **clone, run one command, and it works**. Dev and production use the same 
 
 ## Targets
 
-| OS                     | Dev        | Release                     |
-| ---------------------- | ---------- | --------------------------- |
-| Linux (Manjaro/Ubuntu) | ✅ primary | AppImage (+ deb if wanted)  |
-| Windows 10/11          | ✅         | MSI/NSIS                    |
-| macOS                  | ⏳ later   | dmg                         |
+| OS                     | Dev        | Release                    |
+| ---------------------- | ---------- | -------------------------- |
+| Linux (Manjaro/Ubuntu) | ✅ primary | AppImage (+ deb if wanted) |
+| Windows 10/11          | ✅         | MSI/NSIS                   |
+| macOS                  | ⏳ later   | dmg                        |
 
 ## Pinned in the repository
 

@@ -32,22 +32,22 @@ A screen is not done until it was looked at in both themes with the fake gateway
 
 ## Stack
 
-| Need            | Choice                                                                                                              |
-| --------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Base            | React 19, Vite, TypeScript strict, **React Compiler** (no manual `useMemo`/`useCallback`/`memo` without a measurement) |
-| Styling         | Tailwind 4, CSS-first (`@theme inline`), tokens in one file ([THEME.md](THEME.md))                                  |
-| Components      | **shadcn CLI on Base UI** (`-b base`), generated into `src/components/ui`, used as generated                        |
-| Server state    | TanStack Query                                                                                                      |
-| IPC contract    | `invoke` + zod schemas in `infrastructure/tauri/` (D17), checked against DTOs from a real run                       |
-| UI state        | zustand (theme, filters, selection) and nothing that belongs to the backend                                         |
-| Routing         | TanStack Router                                                                                                     |
-| Charts          | Recharts through shadcn's `chart`; list sparklines are plain SVG                                                    |
-| Palette         | shadcn `command` (Ctrl K)                                                                                           |
-| Icons / toasts  | `lucide-react` / `sonner` (switch to Base UI's `Toast` if the CSP is ever tightened)                                |
-| Motion          | `motion`, with `MotionConfig reducedMotion="user"`                                                                  |
-| Font            | Inter Variable, tabular figures for prices                                                                          |
-| Dates / money   | `Intl` (`pt-BR`), no library                                                                                        |
-| Tests           | vitest + Testing Library                                                                                            |
+| Need           | Choice                                                                                                                 |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Base           | React 19, Vite, TypeScript strict, **React Compiler** (no manual `useMemo`/`useCallback`/`memo` without a measurement) |
+| Styling        | Tailwind 4, CSS-first (`@theme inline`), tokens in one file ([THEME.md](THEME.md))                                     |
+| Components     | **shadcn CLI on Base UI** (`-b base`), generated into `src/components/ui`, used as generated                           |
+| Server state   | TanStack Query                                                                                                         |
+| IPC contract   | `invoke` + zod schemas in `infrastructure/tauri/` (D17), checked against DTOs from a real run                          |
+| UI state       | zustand (theme, filters, selection) and nothing that belongs to the backend                                            |
+| Routing        | TanStack Router                                                                                                        |
+| Charts         | Recharts through shadcn's `chart`; list sparklines are plain SVG                                                       |
+| Palette        | shadcn `command` (Ctrl K)                                                                                              |
+| Icons / toasts | `lucide-react` / `sonner` (switch to Base UI's `Toast` if the CSP is ever tightened)                                   |
+| Motion         | `motion`, with `MotionConfig reducedMotion="user"`                                                                     |
+| Font           | Geist Variable, tabular figures for prices                                                                             |
+| Dates / money  | `Intl` (`pt-BR`), no library                                                                                           |
+| Tests          | vitest + Testing Library                                                                                               |
 
 Setup (Phase 1): `pnpm dlx shadcn@latest init -t vite -b base -p <preset> -y --no-monorepo`, then `shadcn add button input
 badge card dialog dropdown-menu tooltip tabs switch select skeleton sonner command chart toggle-group`. Check that `command` and
@@ -86,14 +86,14 @@ src/
 └── components/ui/            # shadcn output, used as generated
 ```
 
-| Layer                     | May import                                                     |
-| ------------------------- | -------------------------------------------------------------- |
-| `domain`, `features/*/domain` | `@/domain` only                                            |
-| `infrastructure`          | `@/domain`, zod, Tauri API                                     |
-| `shared`                  | `@/domain`, other `shared`, `components/ui`                    |
-| `features/*/application`  | the above + its own `domain`; the only feature code that calls the gateway |
-| `features/*/ui`           | the above + its own `application`; other contexts only through their `index.ts` |
-| `app`                     | everything (it composes)                                       |
+| Layer                         | May import                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------- |
+| `domain`, `features/*/domain` | `@/domain` only                                                                 |
+| `infrastructure`              | `@/domain`, zod, Tauri API                                                      |
+| `shared`                      | `@/domain`, other `shared`, `components/ui`                                     |
+| `features/*/application`      | the above + its own `domain`; the only feature code that calls the gateway      |
+| `features/*/ui`               | the above + its own `application`; other contexts only through their `index.ts` |
+| `app`                         | everything (it composes)                                                        |
 
 Colours only through tokens, texts only through `strings.ts`. Technical names in English (`WatchRow`, `useAddItem`);
 product words in pt-BR only on screen. A new screen is a new context (or a page in one); a new backend is a new adapter of
@@ -116,15 +116,15 @@ and Settings shows them only when the fake is in use. `create-gateway.ts` picks 
 
 ## Patterns
 
-| Pattern               | Where                                                                                  |
-| --------------------- | -------------------------------------------------------------------------------------- |
-| Boundary + suspense   | `QueryBoundary`: screens read with `useSuspenseQuery` and render the happy path        |
-| Presenter per state   | `shared/ui/health-view.ts`: label, colour token and icon per state, no `if` chains in cards |
-| Port + adapters       | `domain/gateway.ts` implemented by `infrastructure/tauri` and `infrastructure/fake`    |
-| Factory               | `infrastructure/create-gateway.ts` picks the adapter; `app/providers` injects it        |
-| Compound components   | `WatchRow.*`, `PriceChart.*`                                                           |
-| Optimistic mutation   | add, pause, archive: snapshot, apply, roll back, reconcile                             |
-| Event bridge          | one subscription at the root patches the Query cache from backend events               |
+| Pattern             | Where                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| Boundary + suspense | `QueryBoundary`: screens read with `useSuspenseQuery` and render the happy path             |
+| Presenter per state | `shared/ui/health-view.ts`: label, colour token and icon per state, no `if` chains in cards |
+| Port + adapters     | `domain/gateway.ts` implemented by `infrastructure/tauri` and `infrastructure/fake`         |
+| Factory             | `infrastructure/create-gateway.ts` picks the adapter; `app/providers` injects it            |
+| Compound components | `WatchRow.*`, `PriceChart.*`                                                                |
+| Optimistic mutation | add, pause, archive: snapshot, apply, roll back, reconcile                                  |
+| Event bridge        | one subscription at the root patches the Query cache from backend events                    |
 
 ## Live updates
 

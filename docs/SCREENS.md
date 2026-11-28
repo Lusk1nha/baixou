@@ -6,15 +6,15 @@ No login, so no route guards.
 
 ## Routes
 
-| Route            | Screen            | What it shows                                                                                                  | Phase | State |
-| ---------------- | ----------------- | -------------------------------------------------------------------------------------------------------------- | ----- | ----- |
-| `/`              | Watchlist         | Paste field, summary (watching, dropped this week, possible savings), filters, rows, attention banner          | 2     | ✅    |
-| (inline on `/`)  | Add item          | Preview card (image, name, store, price just read), suggested goal, confirm; or why the price could not be read | 2     | ✅    |
-| `/item/:id`      | Item              | Big price, chart with goal line and lowest point, goals panel, last 30 checks strip, recent failures, actions   | 2     | ✅    |
-| `/alerts`        | Alerts            | Feed: drops, goals reached, back in stock, items that need attention                                           | 2     | ✅    |
-| `/settings`      | Settings          | General (theme, tray, autostart, intervals), Notifications (desktop, Telegram + test), Stores, Export          | 2     | ✅    |
-| `Ctrl K`         | Command palette   | Add link, search items, jump to an item or screen, toggle theme                                                | 2     | ✅    |
-| `/flights`       | Flights           | Form (origin, destination, date window, passengers), cheapest day found, trend                                 | 7     | ❌    |
+| Route           | Screen          | What it shows                                                                                                   | Phase | State |
+| --------------- | --------------- | --------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| `/`             | Watchlist       | Paste field, summary (watching, dropped this week, possible savings), filters, rows, attention banner           | 2     | ✅    |
+| (inline on `/`) | Add item        | Preview card (image, name, store, price just read), suggested goal, confirm; or why the price could not be read | 2     | ✅    |
+| `/item/:id`     | Item            | Big price, chart with goal line and lowest point, goals panel, last 30 checks strip, recent failures, actions   | 2     | ✅    |
+| `/alerts`       | Alerts          | Feed: drops, goals reached, back in stock, items that need attention                                            | 2     | ✅    |
+| `/settings`     | Settings        | General (theme, tray, autostart, intervals), Notifications (desktop, Telegram + test), Stores, Export           | 2     | ✅    |
+| `Ctrl K`        | Command palette | Add link, search items, jump to an item or screen, toggle theme                                                 | 2     | ✅    |
+| `/flights`      | Flights         | Form (origin, destination, date window, passengers), cheapest day found, trend                                  | 7     | ❌    |
 
 Empty state of `/`: the paste field centred with an example link and one sentence on what happens next.
 

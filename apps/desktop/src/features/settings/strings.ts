@@ -4,7 +4,10 @@ export const settingsStrings = {
   appearance: {
     title: 'Aparência',
     body: 'No modo Sistema, o Baixou acompanha o tema do seu computador.',
+    theme: 'Tema',
+    palette: 'Cor de destaque',
   },
+  sectionsLabel: 'Seções',
   checks: {
     title: 'Checagens',
     interval: 'Frequência',

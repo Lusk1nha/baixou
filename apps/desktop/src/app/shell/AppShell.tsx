@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { ease } from '@/shared/ui/ease';
 
 import { CommandPalette } from './CommandPalette';
-import { Rail } from './Rail';
+import { Topbar } from './Topbar';
 
 export function AppShell() {
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -14,8 +14,8 @@ export function AppShell() {
   return (
     <div className="relative h-dvh overflow-hidden">
       <div className="ambient-fade absolute inset-0 ambient" aria-hidden />
-      <div className="relative flex h-full flex-col md:flex-row">
-        <Rail />
+      <div className="relative flex h-full flex-col">
+        <Topbar />
         <main
           className={
             workbench ? 'min-h-0 min-w-0 flex-1' : 'min-h-0 min-w-0 flex-1 overflow-y-auto'

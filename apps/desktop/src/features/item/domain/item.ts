@@ -34,3 +34,24 @@ export function recentFailures(checks: CheckEntry[], limit = 3) {
   }
   return failures.slice(0, limit);
 }
+
+/** Lowest, average, highest and first-to-last change of the seen prices in a chart period (reais). */
+export function periodStats(points: { at: number; price: number | null }[]) {
+  const seen = points.flatMap((p) => (p.price === null ? [] : [p.price]));
+  const first = seen[0];
+  const last = seen.at(-1);
+  if (first === undefined || last === undefined) return null;
+  return {
+    min: Math.min(...seen),
+    max: Math.max(...seen),
+    avg: seen.reduce((sum, v) => sum + v, 0) / seen.length,
+    change: first === 0 ? 0 : (last - first) / first,
+  };
+}
+
+/** How many of the checks that actually ran read the price. Missed checks (computer off) do not count against it. */
+export function readRate(checks: CheckEntry[]) {
+  const ran = checks.filter((c) => checkTone(c.outcome) !== 'missed');
+  const read = ran.filter((c) => checkTone(c.outcome) === 'read').length;
+  return { read, ran: ran.length, rate: ran.length === 0 ? null : read / ran.length };
+}
