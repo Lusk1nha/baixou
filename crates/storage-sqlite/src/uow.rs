@@ -8,7 +8,7 @@ use watch::{
     AlertKind, AlertNotice, AlertRule, Bought, Candidate, CheckRecord, DueOffer, FlightDayResult,
     FlightStatus, FlightVerdict, FlightWatch, HostProfile, ItemStatus, Match, NewAlert, NewFlight,
     Offer, OfferStatus, Opinion, OpinionVerdict, OutcomeKind, Policy, PriceAt, PriceWindow,
-    ProductIdentity, ProductLink, Result, Storage, UnitOfWork, WatchError, WatchItem,
+    ProductIdentity, ProductLink, Result, Storage, UnitOfWork, WatchError, WatchItem, pick_day,
 };
 
 use crate::database::{Database, storage};
@@ -276,13 +276,15 @@ impl UnitOfWork for Uow<'_> {
     }
 
     fn mark_alerts_seen(&mut self, now: i64) -> Result<()> {
-        self.conn
-            .execute(
-                "UPDATE alerts SET seen_at = ?1 WHERE seen_at IS NULL",
-                [now],
-            )
-            .map(drop)
-            .map_err(storage)
+        for table in ["alerts", "flight_alerts"] {
+            self.conn
+                .execute(
+                    &format!("UPDATE {table} SET seen_at = ?1 WHERE seen_at IS NULL"),
+                    [now],
+                )
+                .map_err(storage)?;
+        }
+        Ok(())
     }
 
     fn due_offers(&mut self, now: i64) -> Result<Vec<DueOffer>> {
@@ -312,13 +314,19 @@ impl UnitOfWork for Uow<'_> {
         let mut stmt = self
             .conn
             .prepare_cached(
-                "SELECT a.id, a.item_id, i.name, COALESCE(NULLIF(o.store, ''), o.host, ''), a.kind, a.price_minor,
-                        (SELECT price_minor FROM observations WHERE item_id = a.item_id AND observed_at < a.created_at
-                         ORDER BY observed_at DESC, rowid DESC LIMIT 1),
-                        a.created_at, COALESCE(o.url, '')
-                 FROM alerts a JOIN watch_items i ON i.id = a.item_id LEFT JOIN offers o ON o.id = a.offer_id
-                 WHERE a.created_at >= ?2 AND json_extract(a.delivered, '$.' || ?1) IS NULL
-                 ORDER BY a.created_at, a.rowid",
+                "SELECT * FROM (
+                   SELECT a.id, a.item_id, i.name, COALESCE(NULLIF(o.store, ''), o.host, ''), a.kind, a.price_minor,
+                          (SELECT price_minor FROM observations WHERE item_id = a.item_id AND observed_at < a.created_at
+                           ORDER BY observed_at DESC, rowid DESC LIMIT 1),
+                          a.created_at, COALESCE(o.url, ''), a.rowid
+                   FROM alerts a JOIN watch_items i ON i.id = a.item_id LEFT JOIN offers o ON o.id = a.offer_id
+                   WHERE a.created_at >= ?2 AND json_extract(a.delivered, '$.' || ?1) IS NULL
+                   UNION ALL
+                   SELECT a.id, a.flight_id, f.origin || ' → ' || f.destination, '', a.kind, a.price_minor,
+                          a.previous_minor, a.created_at, '', a.rowid
+                   FROM flight_alerts a JOIN flight_watches f ON f.id = a.flight_id
+                   WHERE a.created_at >= ?2 AND json_extract(a.delivered, '$.' || ?1) IS NULL
+                 ) ORDER BY 8, 10",
             )
             .map_err(storage)?;
         stmt.query_map(params![channel, since], |r| {
@@ -340,13 +348,18 @@ impl UnitOfWork for Uow<'_> {
     }
 
     fn mark_delivered(&mut self, alert_id: &str, channel: &str, at: i64) -> Result<()> {
-        self.conn
-            .execute(
-                "UPDATE alerts SET delivered = json_set(delivered, '$.' || ?2, ?3) WHERE id = ?1",
-                params![alert_id, channel, at],
-            )
-            .map(drop)
-            .map_err(storage)
+        // The id is in one of the two outboxes; updating both is simpler than asking which.
+        for table in ["alerts", "flight_alerts"] {
+            self.conn
+                .execute(
+                    &format!(
+                        "UPDATE {table} SET delivered = json_set(delivered, '$.' || ?2, ?3) WHERE id = ?1"
+                    ),
+                    params![alert_id, channel, at],
+                )
+                .map_err(storage)?;
+        }
+        Ok(())
     }
 
     fn save_candidates(
@@ -561,6 +574,46 @@ impl UnitOfWork for Uow<'_> {
             .map_err(storage)?;
         }
         Ok(())
+    }
+
+    fn flight_picks(&mut self, flight_id: &str) -> Result<Vec<i64>> {
+        let mut stmt = self
+            .conn
+            .prepare_cached(
+                "SELECT checked_at, price_minor FROM flight_fares WHERE flight_id = ?1 ORDER BY checked_at, depart_date",
+            )
+            .map_err(storage)?;
+        let rows = stmt
+            .query_map([flight_id], |r| {
+                Ok((r.get::<_, i64>(0)?, r.get::<_, Option<i64>>(1)?))
+            })
+            .map_err(storage)?
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .map_err(storage)?;
+        Ok(rows
+            .chunk_by(|a, b| a.0 == b.0)
+            .filter_map(|check| {
+                let prices: Vec<Option<i64>> = check.iter().map(|(_, p)| *p).collect();
+                pick_day(&prices).and_then(|i| prices[i])
+            })
+            .collect())
+    }
+
+    fn insert_flight_alert(
+        &mut self,
+        flight_id: &str,
+        price_minor: i64,
+        previous_minor: i64,
+        now: i64,
+    ) -> Result<()> {
+        self.conn
+            .execute(
+                "INSERT INTO flight_alerts (id, flight_id, kind, price_minor, previous_minor, created_at)
+                 VALUES (?1, ?2, 'new_low', ?3, ?4, ?5)",
+                params![new_id(), flight_id, price_minor, previous_minor, now],
+            )
+            .map(drop)
+            .map_err(storage)
     }
 
     fn due_flight(&mut self, now: i64) -> Result<Option<String>> {

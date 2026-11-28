@@ -88,6 +88,25 @@ mod tests {
     }
 
     #[test]
+    fn a_flight_alert_names_the_route_without_a_store() {
+        let notice = AlertNotice {
+            alert_id: "a".into(),
+            item_id: "f".into(),
+            item_name: "São Paulo (GRU) → Calama".into(),
+            store: String::new(),
+            url: String::new(),
+            kind: AlertKind::NewLow,
+            price_minor: Some(312_000),
+            previous_minor: Some(321_200),
+            created_at: 0,
+        };
+        assert_eq!(
+            telegram(&notice),
+            "Menor preço já visto: São Paulo (GRU) → Calama\nR$ 3.120,00 (antes R$ 3.212,00)"
+        );
+    }
+
+    #[test]
     fn a_goal_notification_says_price_store_and_before() {
         let notice = AlertNotice {
             alert_id: "a".into(),

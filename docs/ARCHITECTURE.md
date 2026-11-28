@@ -222,7 +222,8 @@ returns best price (and its store), offer count, change, sparkline points and he
   `FlightOutcome` (`Fares { fares, verdict } | NotFound | Blocked | Network`); `best_fare` applies the time filter and
   `pick_day` chooses the earliest date within 3% of the cheapest. Use cases: `AddFlight` (saved at once; the shell runs
   the first check in the background), `CheckFlight` (a block stops the window; all-network records nothing and retries
-  in an hour), `CheckDueFlight` (one per scheduler tick, every 12 h), `ArchiveFlight`. The adapter is `source-flights`
+  in an hour; a chosen price at least 1% under every earlier check's writes a `new_low` alert in the same
+  transaction, into `flight_alerts`), `CheckDueFlight` (one per scheduler tick, every 12 h), `ArchiveFlight`. The adapter is `source-flights`
   (`GoogleFlights`, rung 1, accessibility labels, S3), behind `Polite` with one slot for every flight search.
 
 ## Background execution

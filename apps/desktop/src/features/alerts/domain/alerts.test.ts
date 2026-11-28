@@ -14,6 +14,7 @@ const alert = (id: string, createdAt: string): Alert => ({
   previousPrice: 200,
   createdAt,
   seen: false,
+  subject: 'item',
 });
 
 describe('groupByDay', () => {

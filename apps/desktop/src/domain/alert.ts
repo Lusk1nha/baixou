@@ -14,4 +14,6 @@ export type Alert = {
   previousPrice: Money | null;
   createdAt: string;
   seen: boolean;
+  /** What `itemId` names: a product or a flight watch, so the feed links to the right screen. */
+  subject: 'item' | 'flight';
 };

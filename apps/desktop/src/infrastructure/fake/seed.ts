@@ -459,12 +459,26 @@ export function seedAlerts(items: WatchItemDetail[], now: number): Alert[] {
         previousPrice: kind === 'item_broken' ? null : item.weekAgoPrice,
         createdAt: iso(now - hoursAgo * HOUR),
         seen,
+        subject: 'item',
       },
     ];
   };
   return [
     ...alert('a1', 'ps5', 'below_target', 3, false),
     ...alert('a2', 'macbook', 'new_low', 20, false),
+    // A flight watch's new low (spike S3's GRU→Salvador): same feed, links to the flights screen.
+    {
+      id: 'a-flight',
+      itemId: 'salvador',
+      itemName: 'São Paulo (GRU) → Salvador (SSA)',
+      store: '',
+      kind: 'new_low',
+      price: 31_500,
+      previousPrice: 34_800,
+      createdAt: iso(now - 6 * HOUR),
+      seen: false,
+      subject: 'flight',
+    },
     ...alert('a3', 'galaxy', 'item_broken', 26, false),
     ...alert('a4', 'tv', 'drop_percent', 24 * 3 + 5, true),
     ...alert('a5', 'ps5', 'new_low', 24 * 6, true),

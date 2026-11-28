@@ -170,6 +170,8 @@ pub struct AlertView {
     pub created_at: String,
     /// Opened in the alerts screen.
     pub seen: bool,
+    /// `item` or `flight`: what `item_id` names, so the feed links to the right screen.
+    pub subject: &'static str,
 }
 
 /// A store in Settings → Lojas.
@@ -335,12 +337,17 @@ impl Database {
     pub fn alerts_feed(&self) -> Result<Vec<AlertView>> {
         self.read(|c| {
             let mut stmt = c.prepare_cached(
-                "SELECT a.id, a.item_id, i.name, COALESCE(NULLIF(o.store, ''), o.host, ''), a.kind, a.price_minor,
-                        (SELECT price_minor FROM observations WHERE item_id = a.item_id AND observed_at < a.created_at
-                         ORDER BY observed_at DESC, rowid DESC LIMIT 1),
-                        a.created_at, a.seen_at IS NOT NULL
-                 FROM alerts a JOIN watch_items i ON i.id = a.item_id LEFT JOIN offers o ON o.id = a.offer_id
-                 ORDER BY a.created_at DESC, a.rowid DESC LIMIT 200",
+                "SELECT * FROM (
+                   SELECT a.id, a.item_id, i.name, COALESCE(NULLIF(o.store, ''), o.host, ''), a.kind, a.price_minor,
+                          (SELECT price_minor FROM observations WHERE item_id = a.item_id AND observed_at < a.created_at
+                           ORDER BY observed_at DESC, rowid DESC LIMIT 1),
+                          a.created_at, a.seen_at IS NOT NULL, 0 AS flight, a.rowid
+                   FROM alerts a JOIN watch_items i ON i.id = a.item_id LEFT JOIN offers o ON o.id = a.offer_id
+                   UNION ALL
+                   SELECT a.id, a.flight_id, f.origin || ' → ' || f.destination, '', a.kind, a.price_minor,
+                          a.previous_minor, a.created_at, a.seen_at IS NOT NULL, 1, a.rowid
+                   FROM flight_alerts a JOIN flight_watches f ON f.id = a.flight_id
+                 ) ORDER BY 8 DESC, 11 DESC LIMIT 200",
             )?;
             stmt.query_map([], |r| {
                 Ok(AlertView {
@@ -353,6 +360,7 @@ impl Database {
                     previous_price: r.get(6)?,
                     created_at: iso_utc(r.get(7)?),
                     seen: r.get(8)?,
+                    subject: if r.get::<_, bool>(9)? { "flight" } else { "item" },
                 })
             })?
             .collect()

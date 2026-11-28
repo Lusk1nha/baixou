@@ -19,7 +19,7 @@ database, no sync between users: each person's install is independent.
 
 The schema is [`crates/storage-sqlite/migrations/`](../crates/storage-sqlite/migrations/) (`0001_init.sql`, then
 `0002_offer_store_name.sql`: the store's display name on each offer, from the store registry; `0003_candidates.sql`,
-`0004_candidate_opinion.sql` and `0005_flights.sql`, below):
+`0004_candidate_opinion.sql`, `0005_flights.sql` and `0006_flight_alerts.sql`, below):
 `watch_items`, `offers` (one per store link, the unit that gets checked), `alert_rules`, `observations`, `checks`, `alerts`
 (the outbox), `host_profiles` (rung + circuit breaker) and `settings`. Times are **unix milliseconds (UTC) in `INTEGER`
 columns**; the shell turns them into ISO-8601 for the UI. Observations and checks carry `offer_id` and a denormalised
@@ -36,7 +36,9 @@ asked again. The judge's endpoint, model and key live in `settings` (`judge.*`),
 `0005_flights.sql` (Phase 7) adds `flight_watches` (the route, window, trip length, leave-after time, adults, `active |
 archived`, `next_check_at`) and `flight_fares`, one row per date searched in a check (the rows of a check share
 `checked_at`): the outcome, the cheapest fare passing the filters (price, airline, stops, times) and Google's verdict. The
-flights screen reads the last check as the window and every check's chosen price as the history.
+flights screen reads the last check as the window and every check's chosen price as the history. `0006_flight_alerts.sql`
+adds `flight_alerts`, the flights' outbox (a sibling of `alerts`, whose `item_id` must reference `watch_items`): the
+notifier and the alerts feed read both, and delivery and "seen" update both.
 
 ## Rules
 

@@ -190,6 +190,16 @@ pub trait UnitOfWork {
         checked_at: i64,
         days: &[FlightDayResult],
     ) -> Result<()>;
+    /// The chosen price of each earlier check of a flight, oldest first (checks with no fare left out).
+    fn flight_picks(&mut self, flight_id: &str) -> Result<Vec<i64>>;
+    /// Appends a flight alert to the outbox (`flight_alerts`, delivered with the items' alerts).
+    fn insert_flight_alert(
+        &mut self,
+        flight_id: &str,
+        price_minor: i64,
+        previous_minor: i64,
+        now: i64,
+    ) -> Result<()>;
     /// The active flight most overdue, if any is due at `now`.
     fn due_flight(&mut self, now: i64) -> Result<Option<String>>;
     /// Sets the check interval of every live offer (Settings → interval).

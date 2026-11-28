@@ -273,6 +273,16 @@ pub fn pick_day(prices: &[Option<i64>]) -> Option<usize> {
         .position(|p| p.is_some_and(|p| p * 100 <= cheapest * (100 + PREFER_EARLY_PERCENT)))
 }
 
+/// A flight alert fires on a real new low: the chosen price at least 1% under every earlier check's choice (the
+/// step of D19), never on the first check, when there is nothing to compare with.
+#[must_use]
+pub fn is_new_low(earlier: &[i64], current: i64) -> bool {
+    earlier
+        .iter()
+        .min()
+        .is_some_and(|low| current * 100 <= low * 99)
+}
+
 fn is_time(text: &str) -> bool {
     let b = text.as_bytes();
     b.len() == 5
@@ -424,5 +434,19 @@ mod tests {
         );
         assert_eq!(pick_day(&[Some(600_000), Some(531_400)]), Some(1));
         assert_eq!(pick_day(&[None, None]), None);
+    }
+
+    #[test]
+    fn a_new_low_is_one_percent_under_every_earlier_check() {
+        assert!(
+            !is_new_low(&[], 300_000),
+            "the first check only sets the bar"
+        );
+        assert!(is_new_low(&[321_200, 330_000], 317_900));
+        assert!(
+            !is_new_low(&[321_200], 319_000),
+            "cents of noise are not news"
+        );
+        assert!(!is_new_low(&[321_200], 340_000));
     }
 }

@@ -150,6 +150,7 @@ export const alert = z.object({
   previousPrice: money.nullable(),
   createdAt: iso,
   seen: z.boolean(),
+  subject: z.enum(['item', 'flight']),
 }) satisfies z.ZodType<Alert>;
 
 export const storeHealth = z.object({

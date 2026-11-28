@@ -36,6 +36,9 @@ function message(alert: Alert): string {
   return s.kinds[alert.kind](alert.price === null ? '—' : formatMoney(alert.price));
 }
 
+const linkClass =
+  'block truncate text-sm font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/50';
+
 function AlertRow({ alert }: { alert: Alert }) {
   const view = kindView[alert.kind];
   return (
@@ -49,13 +52,15 @@ function AlertRow({ alert }: { alert: Alert }) {
         <view.icon className="size-4" aria-hidden />
       </div>
       <div className="min-w-0 flex-1">
-        <Link
-          to="/item/$id"
-          params={{ id: alert.itemId }}
-          className="block truncate text-sm font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
-        >
-          {alert.itemName}
-        </Link>
+        {alert.subject === 'flight' ? (
+          <Link to="/flights" className={linkClass}>
+            {alert.itemName}
+          </Link>
+        ) : (
+          <Link to="/item/$id" params={{ id: alert.itemId }} className={linkClass}>
+            {alert.itemName}
+          </Link>
+        )}
         <p className="mt-0.5 text-sm text-muted-foreground">{message(alert)}</p>
         {alert.previousPrice !== null && alert.kind !== 'item_broken' ? (
           <p className="mt-0.5 text-xs text-muted-foreground/80 tabular-nums">

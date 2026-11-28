@@ -147,7 +147,8 @@ The design had a flight as a kind of `WatchItem` with an offer per source. A fli
 or goals, and a check is one search per departure date, so it is its own small aggregate (`FlightWatch`) with its own
 port (`FlightSource`), tables and screen, sharing the scheduler, `Polite` and the event bridge. Spike S3 showed Google
 Flights' results page is server-rendered and readable with a plain request, so it is the only source (`source-flights`);
-alerts for flights come in the next step, through the same outbox. **Revisit when:** Google blocks plain requests for a
+its alerts are a `new_low` (at least 1% under every earlier check, D19's step) written to a sibling outbox,
+`flight_alerts`, which the notifier and the feed read with `alerts`. **Revisit when:** Google blocks plain requests for a
 real route (then Travelpayouts as the fallback), or flights need goals and alerts shaped like a product's (then share
 the rules).
 

@@ -7,6 +7,7 @@ use crate::{
     FlightDayResult, FlightOutcome, FlightStatus, FlightWatch, NewFlight, Result, WatchError,
     WatchEvent,
     domain::flight::{FLIGHT_EVERY_MS, FLIGHT_RETRY_MS},
+    is_new_low, pick_day,
 };
 
 use super::super::Watch;
@@ -71,8 +72,23 @@ impl Watch {
             } else {
                 FLIGHT_EVERY_MS
             };
+        let prices: Vec<Option<i64>> = days
+            .iter()
+            .map(|d| d.fare.as_ref().map(|f| f.price_minor))
+            .collect();
+        let chosen = pick_day(&prices).and_then(|i| prices[i]);
+        let mut alerted = false;
         let mut uow = self.storage.begin()?;
         if !offline {
+            // The alert is written in the check's transaction (outbox): never lost, never doubled.
+            let earlier = uow.flight_picks(id)?;
+            if let Some(price) = chosen
+                && is_new_low(&earlier, price)
+            {
+                let previous = earlier.iter().copied().min().unwrap_or(price);
+                uow.insert_flight_alert(id, price, previous, now)?;
+                alerted = true;
+            }
             uow.insert_flight_results(id, now, &days)?;
         }
         uow.save_flight(&flight)?;
@@ -87,6 +103,12 @@ impl Watch {
         self.events.publish(WatchEvent::ItemChecked {
             item_id: id.to_owned(),
         });
+        if alerted {
+            self.events.publish(WatchEvent::AlertsRaised {
+                item_id: id.to_owned(),
+                count: 1,
+            });
+        }
         Ok(())
     }
 

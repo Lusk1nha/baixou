@@ -663,7 +663,7 @@ async fn the_ai_judge_sees_only_probable_candidates_and_each_link_once() {
 
 #[tokio::test]
 async fn a_flight_window_is_searched_date_by_date_and_the_early_pick_shown() {
-    use watch::{Fare, FlightOutcome, FlightVerdict, NewFlight};
+    use watch::{FLIGHT_EVERY_MS as FLIGHT_EVERY, Fare, FlightOutcome, FlightVerdict, NewFlight};
     let fare = |price, departs: &str| Fare {
         price_minor: price,
         airline: "LATAM".into(),
@@ -733,6 +733,42 @@ async fn a_flight_window_is_searched_date_by_date_and_the_early_pick_shown() {
     assert!(
         !ok(w.watch.check_due_flight().await),
         "retried in an hour, not every minute"
+    );
+
+    // A real new low on the next check: one alert, in the same outbox as the items', delivered once.
+    w.clock.advance(FLIGHT_EVERY);
+    w.flights.script(
+        "2027-02-04",
+        FlightOutcome::Fares {
+            fares: vec![fare(312_000, "19:30")],
+            verdict: None,
+        },
+    );
+    ok(w.watch.check_flight(&id).await);
+    let feed = ok(w.db.alerts_feed());
+    assert_eq!(feed.len(), 1);
+    assert_eq!(
+        (
+            feed[0].subject,
+            feed[0].item_name.as_str(),
+            feed[0].price,
+            feed[0].previous_price
+        ),
+        ("flight", "GRU → Calama", Some(312_000), Some(321_200))
+    );
+    let desktop = FakeNotifier::default();
+    assert_eq!(ok(w.watch.deliver_alerts(&[&desktop], false).await), 1);
+    assert_eq!(
+        ok(w.watch.deliver_alerts(&[&desktop], false).await),
+        0,
+        "never twice"
+    );
+    w.clock.advance(FLIGHT_EVERY);
+    ok(w.watch.check_flight(&id).await);
+    assert_eq!(
+        ok(w.db.alerts_feed()).len(),
+        1,
+        "the same price again is not news"
     );
 
     ok(w.watch.archive_flight(&id));
