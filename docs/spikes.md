@@ -7,7 +7,7 @@ the finding written here is what lasts. Each entry: date, what was tried, result
 | --- | ------------------------------------------------- | ------- |
 | S1  | JSON-LD price on the users' real stores           | 2026-11-27: 2 of 4 stores at rung 1 (Kabum, Samsung); Amazon needs rung 2 + its own extractor; ML blocks |
 | S2  | Rust impersonating client against blocking stores | 2026-11-27: `wreq` (Chrome emulation) passes Amazon; ML still asks for login |
-| S3  | Reading Google Flights for one real route         | 2026-11-28: yes at rung 1; 18/18 fares of GRU→SSA parsed from the accessibility labels, equal to what a browser shows |
+| S3  | Reading Google Flights for one real route         | 2026-11-28: yes at rung 1; every fare of GRU→SSA, GRU→Calama and GRU→Rome parsed from the accessibility labels (GRU→SSA equal to the browser) |
 | S4  | Mercado Livre API: endpoints, auth, user setup    | partial: every endpoint tried needs an OAuth token; app setup not done yet |
 | S5  | Tray + autostart on the author's desktop and Windows | partial: on Manjaro GNOME/Wayland the tray registers with AppIndicator and desktop notifications arrive (D-Bus captured, 2026-11-27); autostart and Windows not tried yet |
 | S6  | Same product in other stores: search + matching   | 2026-11-27: Amazon finds by EAN (6/6), Kabum only by model code or title; the policy made 0 false "same" on 59 candidates |
@@ -102,5 +102,20 @@ browser to compare). Route GRU → SSA, 27 Jan 2027, 1 adult, economy; the users
 stores: one request per date in the window, a window capped at 7 days, 12 h between checks. Parse the accessibility
 labels, keep `data-gs` flight numbers as identity, store Google's "baixos/típicos/altos" verdict with the read. The
 Travelpayouts fallback is not built until Google blocks plain requests for a real route (trigger, to go into DECISIONS
-when the flights source is built). Next: the users' real routes, then a saved page as a fixture for the parser tests.
+when the flights source is built). Next: a saved page as a fixture for the parser tests.
+
+**The users' routes** (same day, 3 more requests, 12 s apart):
+
+| Route (round trip)                    | Query that worked                         | Flights read | Cheapest                       | Google's verdict                         |
+| ------------------------------------- | ----------------------------------------- | ------------ | ------------------------------ | ---------------------------------------- |
+| GRU → Calama, 4–10 Feb 2027           | `to Calama from GRU` (`to CJC` failed)    | 6, all LATAM, 1 stop | R$ 3.206; leaving after 19h: R$ 3.212 (19:30) | `Os preços estão normais`         |
+| GRU → Rome, 12–26 May 2027 (dates as a sample; the user has not picked any) | `to FCO from GRU` | 7, incl. `LATAM e Vueling` | R$ 4.905 (Air Europa, 1 stop) | `baixos no momento (R$ 745 mais barato…)` |
+
+- **A small airport's code may not be understood:** `to CJC` answered 200 with Google Flights' home page (title `Encontre voos
+  baratos…`, no fares); `to Calama` worked. The item keeps a place name for the query, and a page without the
+  `de <origem> a <destino>` title is `PriceNotFound`, never "no flights".
+- **Time of day is ours to filter:** labels carry departure and arrival times (arrival may be the next day), so "leaving
+  after 19h" is a filter over the parsed flights, not a query parameter.
+- **Google's verdict has three words** (`baixos`, `normais`, `altos`), split by markup from `Os preços estão`; only
+  `baixos` comes with an amount.
 
