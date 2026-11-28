@@ -69,8 +69,13 @@ itself and its invented reasons are unchanged), **B7** (a product page sent to a
 `different`; the buried Amazon NV3 1TB and three Buds3 pages went to `probable`. The S6 table (59 labelled results) is
 unchanged. Rust: 95 → 98 passed, clippy and fmt clean.
 
-Still open: **B5** (passengers in the Google query, needs a spike on its URL), **B6** (Kindle price: needs a saved page
-from rung 2 to build the extractor from), **B8** (route wording), **B9**, **B10**, and the AI judge's own errors.
+Then **B5** and **B6**. B5: Google's query takes no passengers (`for 2 adults`, `with 2 adults` and `px=2` each gave the
+1-adult page or the home page), so the page is read for 1 adult and `for_passengers` multiplies fares and the "cheaper
+than usual" amount by the adults (a party's seat buckets are not seen). B6: a Kindle page has no add-to-cart form; its
+price is in the `apex-pricetopay-accessibility-label` ("R$ 34,91 com 18 por cento de desconto"), now a fallback; read
+as R$ 34,91 on the real page (one Amazon request, rung 2), fixture `amazon-kindle.html`.
+
+Still open: **B8** (route wording), **B9**, **B10**, and the AI judge's own errors.
 
 ## Part 1 — real engine, real stores
 

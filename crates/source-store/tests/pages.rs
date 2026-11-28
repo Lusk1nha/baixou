@@ -453,3 +453,20 @@ fn a_product_page_that_sends_you_to_the_offers_page_is_gone() {
         CheckOutcome::PriceNotFound(_)
     ));
 }
+
+#[test]
+fn a_kindle_edition_is_read_from_its_price_label() {
+    // 2026-11-28: the page showed R$ 34,91 and the form-based read said "price not found".
+    let CheckOutcome::Read { price, listing, .. } = read(
+        "amazon-kindle.html",
+        "https://www.amazon.com.br/dp/B07V8LHWZ5",
+    ) else {
+        panic!("not read")
+    };
+    assert_eq!(price, brl(3_491));
+    assert!(
+        listing
+            .title
+            .is_some_and(|t| t.starts_with("Hábitos Atômicos"))
+    );
+}
