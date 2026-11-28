@@ -45,7 +45,10 @@ Blocked or out of stock are normal and must be visible; an alert must survive a 
 
 ## D9 — One SQLite file per install, nothing deleted by the user
 
-History is the product's memory (lowest price, savings). Archive instead of delete. **Revisit when:** the database passes a
+History is the product's memory (lowest price, savings). Archive instead of delete. The one exception is Settings → Sistema →
+"Apagar tudo", which the person confirms in an alert dialog: it empties the database and the webview's preferences, turns
+autostart off and restarts into a clean first run, but first leaves `before-reset.sqlite` next to the database (the data
+without the Telegram token and the AI key; "Restaurar de um arquivo" brings it back). **Revisit when:** the database passes a
 size that hurts startup (measure first).
 
 ## D10 — Feature-first frontend from `leadpulse`, stack from `ouvidinho`

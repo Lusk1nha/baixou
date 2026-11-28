@@ -157,6 +157,31 @@ export const settingsStrings = {
     importFailed:
       'Esse arquivo não parece uma cópia do Baixou, ou é de uma versão mais nova. Nada foi alterado.',
   },
+  reset: {
+    title: 'Apagar tudo e começar de novo',
+    hint: 'Apaga produtos, histórico, alertas e configurações, inclusive o Telegram e a chave da IA, e abre o Baixou como na primeira vez.',
+    button: 'Apagar tudo…',
+    dialogTitle: 'Apagar tudo e começar do zero?',
+    dialogBody: 'O Baixou volta a ficar como recém-instalado e reinicia em seguida.',
+    goesTitle: 'Vai embora',
+    products: (n: number | undefined) =>
+      n === undefined
+        ? 'Seus produtos acompanhados'
+        : n === 1
+          ? '1 produto acompanhado'
+          : `${n} produtos acompanhados`,
+    flights: (n: number) => (n === 1 ? '1 voo acompanhado' : `${n} voos acompanhados`),
+    history: 'Todo o histórico de preços e os alertas',
+    secrets: 'Telegram e chave da IA',
+    preferences: 'Tema, cor e o seu nome',
+    staysTitle: 'Fica guardado',
+    safety: 'Uma cópia dos dados, sem o Telegram e a chave da IA, em before-reset.sqlite',
+    undo: 'Dá para voltar atrás em "Restaurar de um arquivo"',
+    cancel: 'Cancelar',
+    confirm: 'Apagar tudo',
+    working: 'Apagando…',
+    failed: 'Não consegui apagar tudo. Feche e abra o Baixou e tente de novo.',
+  },
   stores: {
     title: 'Lojas',
     body: 'Como cada loja respondeu nos últimos 7 dias. Quando uma loja bloqueia, o Baixou sobe de nível sozinho: começa lendo a página como qualquer visitante e, se precisar, passa a usar um navegador de verdade.',

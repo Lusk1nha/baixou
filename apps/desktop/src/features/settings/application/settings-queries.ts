@@ -122,6 +122,35 @@ export function useExportHistoryCsv() {
   return useMutation({ mutationFn: () => gateway.exportHistoryCsv() });
 }
 
+/** What a reset would erase, for the confirmation dialog. Shares the lists' cache; `undefined` while it loads. */
+export function useResetScope() {
+  const gateway = useGateway();
+  const items = useQuery({ queryKey: keys.items, queryFn: () => gateway.listItems() });
+  const flights = useQuery({ queryKey: keys.flights, queryFn: () => gateway.listFlights() });
+  return { products: items.data?.length, flights: flights.data?.length };
+}
+
+/**
+ * "Apagar tudo": the app empties its data, then what the webview keeps (theme, colour, name, tour, dismissed update)
+ * goes too, and the app restarts into a clean first run. The promise settles only if something failed.
+ */
+export function useResetApp() {
+  const gateway = useGateway();
+  return useMutation({
+    mutationFn: async () => {
+      await gateway.resetApp();
+      try {
+        localStorage.clear();
+        sessionStorage.clear();
+      } catch {
+        // storage unavailable: nothing to forget
+      }
+      await gateway.restartApp();
+    },
+    meta: { inlineError: true },
+  });
+}
+
 /** Opens the system file picker; the result is the chosen path, or null if the person cancelled. */
 export function usePickBackupFile() {
   const gateway = useGateway();

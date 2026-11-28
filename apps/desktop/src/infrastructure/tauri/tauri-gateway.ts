@@ -87,6 +87,8 @@ export function createTauriGateway(): Gateway {
       });
       return typeof picked === 'string' ? picked : null;
     },
+    resetApp: async () => void (await call(wire.unit, 'reset_app_data')),
+    restartApp: async () => void (await call(wire.unit, 'restart_app')),
     importBackup: async (path) => void (await call(wire.unit, 'import_backup', { path })),
     clearImageCache: async () => void (await call(wire.unit, 'clear_image_cache')),
     // Raw bytes over IPC, turned into a blob address; the caller caches it (a custom URL scheme never reached the

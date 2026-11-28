@@ -408,6 +408,27 @@ mod csv_tests {
     }
 }
 
+/// "Apagar tudo": stops the background work, empties the database (the data as it was stays next to it, without the
+/// secrets: `Database::reset_all`), turns the OS autostart off and forgets the window size. The screen then clears
+/// what the webview keeps (theme, name, tour) and calls `restart_app`.
+#[tauri::command]
+pub async fn reset_app_data(app: AppHandle, state: State<'_, AppState>) -> CmdResult<()> {
+    use tauri::Manager;
+    crate::tray::stop_background(&app).await;
+    state.db.reset_all()?;
+    let _ = app.autolaunch().disable();
+    if let Ok(dir) = app.path().app_config_dir() {
+        let _ = std::fs::remove_file(dir.join(".window-state.json"));
+    }
+    Ok(())
+}
+
+/// Starts the app again (after a reset the next start is a clean install).
+#[tauri::command]
+pub fn restart_app(app: AppHandle) {
+    app.restart()
+}
+
 /// Replaces everything with a backup file the person points at. The data as it was is kept next to the database.
 #[tauri::command]
 pub fn import_backup(state: State<'_, AppState>, path: String) -> CmdResult<()> {

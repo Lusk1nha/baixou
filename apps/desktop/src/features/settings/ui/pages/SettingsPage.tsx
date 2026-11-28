@@ -39,6 +39,7 @@ import { cn } from '@/lib/utils';
 import { DemoSettings } from '../components/DemoSettings';
 import { DesktopTestButton } from '../components/DesktopTestButton';
 import { BackupSetting } from '../components/BackupSetting';
+import { ResetSetting } from '../components/ResetSetting';
 import { ImagesSetting } from '../components/ImagesSetting';
 import { JudgeSettings } from '../components/JudgeSettings';
 import { SettingRow, SettingsSection } from '../components/SettingRow';
@@ -306,6 +307,7 @@ export function SettingsPage() {
                 </SettingRow>
                 <ImagesSetting enabled={settings.data.productImages} />
                 <BackupSetting />
+                <ResetSetting />
                 <SettingRow title={s.diagnostics.title} hint={s.diagnostics.link}>
                   <Link
                     to="/settings/diagnostics"
