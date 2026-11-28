@@ -138,6 +138,12 @@ export const settingsStrings = {
     export: 'Exportar',
     exporting: 'Exportando…',
     exported: (path: string) => `Cópia salva em ${path}`,
+    csvTitle: 'Histórico de preços em planilha',
+    csvHint:
+      'Um arquivo .csv com todos os preços já lidos (produto, loja, data e preço), para abrir no Excel ou no LibreOffice.',
+    csvExport: 'Exportar planilha',
+    csvExporting: 'Exportando…',
+    csvExported: (path: string) => `Planilha salva em ${path}`,
     importLabel: 'Restaurar de um arquivo',
     importHint:
       'Escolha o arquivo da cópia (ou cole o caminho). Isso troca tudo o que está no Baixou pelo conteúdo dele; antes, o Baixou guarda uma cópia dos dados de agora ao lado do banco.',

@@ -327,6 +327,87 @@ pub fn export_backup(app: AppHandle, state: State<'_, AppState>) -> CmdResult<St
     Ok(file.to_string_lossy().into_owned())
 }
 
+/// Money in a spreadsheet: `3379,90` (pt-BR decimal comma, two digits; every currency the app reads has two).
+fn money(minor: i64) -> String {
+    format!("{},{:02}", minor / 100, minor.abs() % 100)
+}
+
+/// One CSV field: quoted when it holds the separator, a quote or a line break.
+fn field(text: &str) -> String {
+    if text.contains([';', '"', '\n', '\r']) {
+        format!("\"{}\"", text.replace('"', "\"\""))
+    } else {
+        text.to_owned()
+    }
+}
+
+/// The price history as a CSV Excel and LibreOffice open in pt-BR: BOM, `;` separator, decimal comma, local time.
+fn history_csv(rows: &[storage_sqlite::HistoryRow]) -> String {
+    let mut out = String::from("\u{feff}Produto;Loja;Data;Preço;Preço de tabela;Moeda\r\n");
+    for r in rows {
+        let when = jiff::Timestamp::from_millisecond(r.observed_at)
+            .map(|t| {
+                t.to_zoned_datetime(jiff::tz::TimeZone::system())
+                    .strftime("%Y-%m-%d %H:%M")
+                    .to_string()
+            })
+            .unwrap_or_default();
+        let list = r.list_minor.map(money).unwrap_or_default();
+        out.push_str(&format!(
+            "{};{};{};{};{};{}\r\n",
+            field(&r.name),
+            field(&r.host),
+            when,
+            money(r.price_minor),
+            list,
+            field(&r.currency)
+        ));
+    }
+    out
+}
+
+/// Writes every price reading to a CSV in the Downloads folder and shows it there. Returns the file's path.
+#[tauri::command]
+pub fn export_history_csv(app: AppHandle, state: State<'_, AppState>) -> CmdResult<String> {
+    use tauri::Manager;
+    use tauri_plugin_opener::OpenerExt;
+    let dir = app
+        .path()
+        .download_dir()
+        .or_else(|_| app.path().home_dir())
+        .map_err(|e| AppError::new("internal", e.to_string()))?;
+    let file = dir.join(format!(
+        "baixou-precos-{}.csv",
+        jiff::ZonedDateTime::now().strftime("%Y%m%d-%H%M%S")
+    ));
+    std::fs::write(&file, history_csv(&state.db.history_rows()?))
+        .map_err(|e| AppError::new("internal", e.to_string()))?;
+    let _ = app.opener().reveal_item_in_dir(&file);
+    Ok(file.to_string_lossy().into_owned())
+}
+
+#[cfg(test)]
+mod csv_tests {
+    use super::*;
+
+    #[test]
+    fn csv_has_bom_decimal_comma_and_quotes_what_needs_it() {
+        let row = storage_sqlite::HistoryRow {
+            name: "TV 55\" ; \"OLED\"".into(),
+            host: "kabum.com.br".into(),
+            observed_at: 0,
+            price_minor: 337_990,
+            list_minor: None,
+            currency: "BRL".into(),
+        };
+        let csv = history_csv(&[row]);
+        assert!(csv.starts_with("\u{feff}Produto;"));
+        assert!(csv.contains("\"TV 55\"\" ; \"\"OLED\"\"\";kabum.com.br;"));
+        assert!(csv.contains(";3379,90;;BRL\r\n"));
+        assert_eq!(money(5), "0,05");
+    }
+}
+
 /// Replaces everything with a backup file the person points at. The data as it was is kept next to the database.
 #[tauri::command]
 pub fn import_backup(state: State<'_, AppState>, path: String) -> CmdResult<()> {

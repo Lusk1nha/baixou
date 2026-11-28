@@ -10,6 +10,23 @@ use watch::{AlertRule, Health, OutcomeKind, Policy, Result, is_fresh, item_healt
 
 use crate::Database;
 
+/// One price reading, for the spreadsheet export.
+#[derive(Debug, Clone)]
+pub struct HistoryRow {
+    /// Item name.
+    pub name: String,
+    /// Host of the store it was read at.
+    pub host: String,
+    /// When (unix ms, UTC).
+    pub observed_at: i64,
+    /// Price in minor units.
+    pub price_minor: i64,
+    /// The crossed-out "list" price, when the page showed one.
+    pub list_minor: Option<i64>,
+    /// ISO currency code.
+    pub currency: String,
+}
+
 /// A watchlist row.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -246,6 +263,49 @@ struct OfferRow {
 }
 
 impl Database {
+    /// When the next product check is due (the earliest of the active items' offers), `None` when nothing is watched.
+    ///
+    /// # Errors
+    /// `Storage`.
+    pub fn next_check_at(&self) -> Result<Option<i64>> {
+        self.read(|c| {
+            c.query_row(
+                "SELECT MIN(o.next_check_at) FROM offers o JOIN watch_items i ON i.id = o.item_id
+                 WHERE i.status = 'active' AND o.status != 'dropped' AND o.manual = 0",
+                [],
+                |r| r.get(0),
+            )
+        })
+    }
+
+    /// Every price reading of every product, by name then time (the spreadsheet export).
+    ///
+    /// # Errors
+    /// `Storage`.
+    pub fn history_rows(&self) -> Result<Vec<HistoryRow>> {
+        self.read(|c| {
+            c.prepare(
+                "SELECT i.name, o.host, ob.observed_at, ob.price_minor, ob.list_minor, ob.currency
+                 FROM observations ob
+                 JOIN watch_items i ON i.id = ob.item_id
+                 JOIN offers o ON o.id = ob.offer_id
+                 WHERE i.kind = 'product'
+                 ORDER BY i.name, ob.observed_at",
+            )?
+            .query_map([], |r| {
+                Ok(HistoryRow {
+                    name: r.get(0)?,
+                    host: r.get(1)?,
+                    observed_at: r.get(2)?,
+                    price_minor: r.get(3)?,
+                    list_minor: r.get(4)?,
+                    currency: r.get(5)?,
+                })
+            })?
+            .collect()
+        })
+    }
+
     /// The watchlist: active and paused items, newest first.
     ///
     /// # Errors

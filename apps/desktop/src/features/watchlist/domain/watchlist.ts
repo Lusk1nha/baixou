@@ -120,3 +120,20 @@ export function summaryOf(items: WatchItemSummary[]) {
 
 /** Goal suggestions offered when adding an item: a percentage below today's price. */
 export const goalOptions = [5, 10, 15] as const;
+
+/**
+ * A product link out of what the person copied: one http(s) address, no spaces, with a path (a bare store home page
+ * is not a product). `host` is shown without the leading "www.".
+ */
+export function copiedProductLink(text: string): { url: string; host: string } | null {
+  const raw = text.trim();
+  if (!raw || raw.length > 2048 || /\s/.test(raw)) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    if (url.pathname === '/' && !url.search) return null;
+    return { url: raw, host: url.hostname.replace(/^www\./, '') };
+  } catch {
+    return null;
+  }
+}

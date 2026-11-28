@@ -78,6 +78,7 @@ export function createTauriGateway(): Gateway {
     sendTestNotification: async (channel) =>
       void (await call(wire.unit, 'send_test_notification', { channel })),
     exportBackup: () => call(z.string(), 'export_backup'),
+    exportHistoryCsv: () => call(z.string(), 'export_history_csv'),
     pickBackupFile: async (label) => {
       const picked = await open({
         multiple: false,

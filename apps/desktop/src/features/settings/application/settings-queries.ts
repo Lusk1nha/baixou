@@ -116,6 +116,12 @@ export function useExportBackup() {
   return useMutation({ mutationFn: () => gateway.exportBackup() });
 }
 
+/** Writes the price history as a spreadsheet file; returns where it went. */
+export function useExportHistoryCsv() {
+  const gateway = useGateway();
+  return useMutation({ mutationFn: () => gateway.exportHistoryCsv() });
+}
+
 /** Opens the system file picker; the result is the chosen path, or null if the person cancelled. */
 export function usePickBackupFile() {
   const gateway = useGateway();

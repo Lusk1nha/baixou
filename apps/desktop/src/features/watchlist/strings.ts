@@ -9,6 +9,11 @@ export const watchlistStrings = {
   addButton: 'Acompanhar',
   pasteButton: 'Colar',
   pasteEmpty: 'Cole um link primeiro.',
+  copied: {
+    label: (host: string) => `Link copiado de ${host}`,
+    add: 'Acompanhar',
+    dismiss: 'Agora não',
+  },
   emptyTitle: 'Comece colando um link',
   emptyBody:
     'Copie o endereço de um produto na loja, cole aqui e o Baixou avisa quando o preço cair.',
