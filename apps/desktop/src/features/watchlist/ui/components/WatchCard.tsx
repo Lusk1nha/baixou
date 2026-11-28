@@ -14,21 +14,21 @@ function GoalBadge({ item }: { item: WatchItemSummary }) {
   if (item.health !== 'healthy') return <HealthBadge health={item.health} />;
   if (isOnGoal(item)) {
     return (
-      <span className="inline-flex h-5 items-center rounded-full bg-price-down-bg px-2 text-[11px] font-medium text-price-down">
+      <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-price-down-bg px-2 text-[11px] font-medium whitespace-nowrap text-price-down">
         {strings.common.onGoal}
       </span>
     );
   }
   if (isLowestEver(item)) {
     return (
-      <span className="inline-flex h-5 items-center rounded-full bg-accent px-2 text-[11px] font-medium text-accent-foreground">
+      <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-accent px-2 text-[11px] font-medium whitespace-nowrap text-accent-foreground">
         {strings.common.lowestEver}
       </span>
     );
   }
   if (item.target === null) return null;
   return (
-    <span className="text-xs text-muted-foreground tabular-nums">
+    <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
       {strings.common.goal(formatMoney(item.target))}
     </span>
   );
@@ -62,7 +62,7 @@ export function WatchCard({ item }: { item: WatchItemSummary }) {
         {item.name}
       </Link>
       <Sparkline points={item.sparkline} trend={fresh ? trendOf(item) : 'flat'} fluid />
-      <div className="mt-auto flex items-end justify-between gap-2">
+      <div className="mt-auto flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
         <div>
           {item.price === null ? (
             <p className="text-sm text-muted-foreground">{strings.common.noPrice}</p>
