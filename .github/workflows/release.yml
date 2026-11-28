@@ -47,3 +47,30 @@ jobs:
           cp appimage/*.AppImage deb/*.deb rpm/*.rpm .
           sha256sum *.AppImage *.deb *.rpm > SHA256SUMS
           gh release create "${GITHUB_REF_NAME}" *.AppImage *.deb *.rpm SHA256SUMS --draft --generate-notes --title "Baixou ${GITHUB_REF_NAME}"
+
+  # Windows installer (NSIS, per user, no admin). Attached to the draft the Linux job creates; not signed, so
+  # SmartScreen will warn. Checksum goes in its own file because SHA256SUMS is written by the Linux job.
+  windows:
+    needs: linux
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.95.0'
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build --bundles nsis
+      - name: Attach to the draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd target/release/bundle/nsis
+          sha256sum *-setup.exe > SHA256SUMS-windows
+          gh release upload "${GITHUB_REF_NAME}" *-setup.exe SHA256SUMS-windows

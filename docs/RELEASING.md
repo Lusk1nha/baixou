@@ -25,7 +25,10 @@ in `README.md` and `README.pt-BR.md`.
 | `.rpm`        | Fedora and relatives. Same idea as the `.deb`.                                                      |
 | `SHA256SUMS`  | `sha256sum -c --ignore-missing SHA256SUMS`.                                                          |
 
-Not covered, on purpose: Windows and macOS (D27), code signing (the system may warn), auto-update (D25, the app only
+The Windows installer (`*-setup.exe`, NSIS, per user, with `SHA256SUMS-windows`) is built by a second job after the Linux
+one and is untested on a real machine (D27).
+
+Not covered, on purpose: macOS, code signing (the system may warn), auto-update (D25, the app only
 announces a new version).
 
 ## The AUR package (`baixou-bin`)

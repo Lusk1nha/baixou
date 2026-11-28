@@ -199,15 +199,19 @@ alerts stay on the store's own price, so history is not rewritten. Stored in `of
 the aggregate. **Revisit when:** the person asks for goals on the total (then it becomes part of the item's price rule and the
 history needs a decision), or a store starts publishing a shipping quote for a postcode.
 
-## D27 — Linux packages: AppImage, .deb, .rpm and an AUR `-bin` built from the .deb; no Windows yet
+## D27 — Linux packages: AppImage, .deb, .rpm and an AUR `-bin` built from the .deb; Windows NSIS added, untested
 
 A release attaches the AppImage, a `.deb` and an `.rpm` (all from `ubuntu-24.04`) and `SHA256SUMS`. The AppImage bundles
 its glib, so on a rolling distro (Arch) the system's tray library can need symbols the bundled one lacks; the `.deb` and
 `.rpm` link the system's libraries instead, which is why `baixou-bin` on the AUR repackages the `.deb` and not the
 AppImage. They also give a stable binary path for autostart. The tray library is loaded at run time, so the packages
 declare it explicitly. A source `baixou` package is not offered: a long Rust and Node build for every user, twice the
-upkeep. Windows has no installer: nobody here uses it and BoringSSL on MSVC is untested. **Revisit when:** someone on
-Windows wants it (NSIS in `release.yml`, from a Windows runner), a user asks for a source build, or Flathub is wanted.
+upkeep. Windows (2026-11-28): the code was already guarded (`notify-rust` and the AppImage entry are Linux-only, file modes are
+`cfg(unix)`), so `ci.yml` now runs clippy and the tests on `windows-2025` and `release.yml` builds a per-user NSIS
+installer (pt-BR) onto the draft release. Nothing has run on a real Windows yet: BoringSSL on MSVC, the tray and
+notifications there are unverified, and notification clicks do not open the page (plain plugin notification). Unsigned,
+so SmartScreen warns. **Revisit when:** the Windows CI job fails, someone installs it and finds a bug, a user asks for a
+source build, or Flathub is wanted.
 
 ## D28 — The review card learns from the person's own verdicts, per store
 
