@@ -44,6 +44,13 @@ palette. Price down/up and status colours are the same in every palette because 
 
 Shape tokens next to the brand: `--radius`, `--elevation-card` (class `shadow-card`), `--ease-out`.
 
+## Surfaces and motion
+
+Bento layout: glass `tile`s over an ambient background (`--ambient`), a dark `tile-ink` for the number that matters, `hatch`
+(diagonal stripes in the text colour) for special values (goal reached). Tokens: `--tile-*`, `--ink*`, `--ambient`.
+Motion lives in `shared/ui`: `Stagger`/`Rise` (entrance), `CountUp` (numbers), the sparkline draws itself, the nav and filter
+pills slide with `layoutId`. One easing curve (`ease.ts`); `MotionConfig reducedMotion="user"` turns movement off.
+
 ## Choosing the identity
 
 Ocean was chosen over Indigo, Aurora, Amber and Graphite after seeing all five on the real list, light and dark. Layout B

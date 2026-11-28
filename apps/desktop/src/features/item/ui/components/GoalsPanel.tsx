@@ -71,7 +71,7 @@ export function GoalsPanel({ itemId, rules, price }: GoalsPanelProps) {
   };
 
   return (
-    <section className="rounded-3xl border bg-card p-5 shadow-card">
+    <section className="tile p-5">
       <h2 className="font-medium">{s.goals.title}</h2>
       <p className="mt-0.5 text-sm text-muted-foreground">{s.goals.description}</p>
       <ul className="mt-4 divide-y">

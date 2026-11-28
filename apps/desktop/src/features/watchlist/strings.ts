@@ -14,6 +14,7 @@ export const watchlistStrings = {
     dropped: 'Caíram esta semana',
     onGoal: 'Na sua meta',
   },
+  units: { watching: 'produtos', dropped: 'itens', onGoal: 'metas' },
   filters: {
     all: 'Todos',
     dropping: 'Em queda',

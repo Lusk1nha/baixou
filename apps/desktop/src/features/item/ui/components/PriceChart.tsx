@@ -1,3 +1,4 @@
+import { motion } from 'motion/react';
 import { useState } from 'react';
 import {
   Area,
@@ -16,6 +17,7 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart';
 import { cn } from '@/lib/utils';
+import { ease } from '@/shared/ui/ease';
 import { formatDayMonth, formatMoney, formatMoneyShort } from '@/shared/format/format';
 import type { Money, PricePoint } from '@/domain';
 
@@ -35,7 +37,7 @@ export function PriceChart({ history, target }: { history: PricePoint[]; target:
   const pad = (max - min) * 0.15 || max * 0.05;
 
   return (
-    <section className="rounded-3xl border bg-card p-5 shadow-card">
+    <section className="tile p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-medium">{s.chartTitle}</h2>
         <div
@@ -60,75 +62,82 @@ export function PriceChart({ history, target }: { history: PricePoint[]; target:
           ))}
         </div>
       </div>
-      <ChartContainer config={config} className="aspect-auto h-64 w-full">
-        <AreaChart data={data} margin={{ left: 4, right: 12, top: 8, bottom: 0 }}>
-          <defs>
-            <linearGradient id="price-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--color-price)" stopOpacity={0.22} />
-              <stop offset="100%" stopColor="var(--color-price)" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid vertical={false} strokeDasharray="3 3" />
-          <XAxis
-            dataKey="at"
-            type="number"
-            scale="time"
-            domain={['dataMin', 'dataMax']}
-            tickFormatter={(v: number) => formatDayMonth(new Date(v).toISOString())}
-            tickLine={false}
-            axisLine={false}
-            minTickGap={40}
-            tickMargin={8}
-          />
-          <YAxis
-            domain={[Math.floor(min - pad), Math.ceil(max + pad)]}
-            tickFormatter={(v: number) => formatMoneyShort(v * 100)}
-            tickLine={false}
-            axisLine={false}
-            width={64}
-          />
-          <ChartTooltip
-            cursor={{ strokeDasharray: '3 3' }}
-            content={
-              <ChartTooltipContent
-                indicator="line"
-                labelFormatter={(_v, payload) => {
-                  const at = payload[0]?.payload?.at as number | undefined;
-                  return at ? formatDayMonth(new Date(at).toISOString()) : '';
-                }}
-                formatter={(value) => (
-                  <span className="font-medium tabular-nums">
-                    {formatMoney(Math.round(Number(value) * 100))}
-                  </span>
-                )}
-              />
-            }
-          />
-          {goal !== null ? (
-            <ReferenceLine y={goal} stroke="var(--goal)" strokeDasharray="6 4" />
-          ) : null}
-          <Area
-            dataKey="price"
-            type="stepAfter"
-            stroke="var(--color-price)"
-            strokeWidth={2}
-            fill="url(#price-fill)"
-            connectNulls={false}
-            isAnimationActive={false}
-            activeDot={{ r: 4 }}
-          />
-          {lowest ? (
-            <ReferenceDot
-              x={lowest.at}
-              y={lowest.price}
-              r={4.5}
-              fill="var(--price-down)"
-              stroke="var(--card)"
-              strokeWidth={2}
+      <motion.div
+        key={period}
+        initial={{ clipPath: 'inset(0 100% 0 0)' }}
+        animate={{ clipPath: 'inset(0 0% 0 0)' }}
+        transition={{ duration: 1.1, ease }}
+      >
+        <ChartContainer config={config} className="aspect-auto h-64 w-full">
+          <AreaChart data={data} margin={{ left: 4, right: 12, top: 8, bottom: 0 }}>
+            <defs>
+              <linearGradient id="price-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--color-price)" stopOpacity={0.22} />
+                <stop offset="100%" stopColor="var(--color-price)" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} strokeDasharray="3 3" />
+            <XAxis
+              dataKey="at"
+              type="number"
+              scale="time"
+              domain={['dataMin', 'dataMax']}
+              tickFormatter={(v: number) => formatDayMonth(new Date(v).toISOString())}
+              tickLine={false}
+              axisLine={false}
+              minTickGap={40}
+              tickMargin={8}
             />
-          ) : null}
-        </AreaChart>
-      </ChartContainer>
+            <YAxis
+              domain={[Math.floor(min - pad), Math.ceil(max + pad)]}
+              tickFormatter={(v: number) => formatMoneyShort(v * 100)}
+              tickLine={false}
+              axisLine={false}
+              width={64}
+            />
+            <ChartTooltip
+              cursor={{ strokeDasharray: '3 3' }}
+              content={
+                <ChartTooltipContent
+                  indicator="line"
+                  labelFormatter={(_v, payload) => {
+                    const at = payload[0]?.payload?.at as number | undefined;
+                    return at ? formatDayMonth(new Date(at).toISOString()) : '';
+                  }}
+                  formatter={(value) => (
+                    <span className="font-medium tabular-nums">
+                      {formatMoney(Math.round(Number(value) * 100))}
+                    </span>
+                  )}
+                />
+              }
+            />
+            {goal !== null ? (
+              <ReferenceLine y={goal} stroke="var(--goal)" strokeDasharray="6 4" />
+            ) : null}
+            <Area
+              dataKey="price"
+              type="stepAfter"
+              stroke="var(--color-price)"
+              strokeWidth={2}
+              fill="url(#price-fill)"
+              connectNulls={false}
+              isAnimationActive={false}
+              activeDot={{ r: 4 }}
+            />
+            {lowest ? (
+              <ReferenceDot
+                x={lowest.at}
+                y={lowest.price}
+                r={4.5}
+                fill="var(--price-down)"
+                stroke="var(--card)"
+                strokeWidth={2}
+              />
+            ) : null}
+          </AreaChart>
+        </ChartContainer>
+      </motion.div>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
         {goal !== null ? (
           <span className="inline-flex items-center gap-1.5">

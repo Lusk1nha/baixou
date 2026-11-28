@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { motion } from 'motion/react';
 import { ArrowLeft, ExternalLink, PackageSearch, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -6,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { HealthBadge } from '@/shared/ui/HealthBadge';
+import { CountUp } from '@/shared/ui/CountUp';
+import { Rise, Stagger } from '@/shared/ui/motion';
 import { PriceDelta } from '@/shared/ui/PriceDelta';
 import { ProductImage } from '@/shared/ui/ProductImage';
 import { healthView, toneClasses } from '@/shared/ui/health-view';
@@ -49,10 +52,29 @@ function Fact({
   className?: string;
 }) {
   return (
-    <div className={cn('min-w-0 rounded-3xl border bg-card px-5 py-4 shadow-card', className)}>
+    <div className={cn('min-w-0 tile px-5 py-4', className)}>
       <p className="text-xs text-muted-foreground">{label}</p>
-      <div className="mt-1 text-lg font-semibold tracking-tight tabular-nums">{children}</div>
+      <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{children}</div>
       {hint ? <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div> : null}
+    </div>
+  );
+}
+
+/** How close today's price is to the goal. Hatched once the goal is reached. */
+function GoalProgress({ target, price }: { target: number; price: number }) {
+  const reached = price <= target;
+  const ratio = reached ? 1 : Math.max(0.04, target / price);
+  return (
+    <div className="mt-3 mb-2 h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
+      <motion.div
+        className={cn(
+          'h-full rounded-full',
+          reached ? 'bg-price-down/25 hatch text-price-down' : 'bg-goal',
+        )}
+        initial={{ width: 0 }}
+        animate={{ width: `${ratio * 100}%` }}
+        transition={{ duration: 1, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
+      />
     </div>
   );
 }
@@ -96,7 +118,7 @@ export function ItemPage({ id }: { id: string }) {
     return (
       <>
         <BackLink />
-        <div className="rounded-3xl border bg-card">
+        <div className="tile">
           {notFound ? (
             <EmptyState icon={PackageSearch} title={s.notFoundTitle} description={s.notFoundBody} />
           ) : (
@@ -116,78 +138,93 @@ export function ItemPage({ id }: { id: string }) {
   return (
     <>
       <BackLink />
-      <header className="mb-6 overflow-hidden rounded-3xl border bg-card p-5 shadow-card sm:p-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex min-w-0 items-start gap-4">
-            <ProductImage category={item.category} className="size-14 rounded-2xl sm:size-16" />
-            <div className="min-w-0">
-              <h1 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
-                {item.name}
-              </h1>
-              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <span>{item.store}</span>
-                <HealthBadge health={item.health} />
+      <Stagger className="space-y-4 sm:space-y-6">
+        <Rise>
+          <header className="tile p-5 sm:p-6">
+            <div className="grid gap-5 md:grid-cols-[1fr_auto] md:items-stretch">
+              <div className="flex min-w-0 flex-col justify-between gap-5">
+                <div className="flex min-w-0 items-start gap-4">
+                  <ProductImage
+                    category={item.category}
+                    className="size-14 rounded-full sm:size-16"
+                  />
+                  <div className="min-w-0">
+                    <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+                      {item.name}
+                    </h1>
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                      <span>{item.store}</span>
+                      <HealthBadge health={item.health} />
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button onClick={() => actions.checkNow(item)} disabled={checking}>
+                    <RefreshCw className={cn(checking && 'animate-spin')} />
+                    {strings.common.checkNow}
+                  </Button>
+                  <Button variant="outline" onClick={() => openPage(item.url)}>
+                    <ExternalLink />
+                    {strings.common.openPage}
+                  </Button>
+                  <MarkBoughtDialog itemId={item.id} price={item.price} />
+                  <ItemActionsMenu item={item} />
+                </div>
+              </div>
+              <div className="tile-ink flex min-w-64 flex-col justify-between gap-6 p-5 sm:p-6">
+                <p className="text-sm text-white/70">{s.priceNow}</p>
+                <div>
+                  <p
+                    className={cn(
+                      'text-5xl leading-none font-semibold tracking-tight tabular-nums sm:text-6xl',
+                      !fresh && 'text-white/60',
+                    )}
+                  >
+                    {item.price === null ? (
+                      '—'
+                    ) : (
+                      <CountUp value={item.price} format={(n) => formatMoney(Math.round(n))} />
+                    )}
+                  </p>
+                  <div className="mt-2 [&_span]:text-white/80">
+                    {fresh ? (
+                      <PriceDelta
+                        current={item.price}
+                        before={item.previousPrice}
+                        flatLabel={`${strings.common.noChange} ${s.sinceLastCheck}`}
+                        showPercent
+                        className="text-sm !text-white"
+                      />
+                    ) : item.lastSeenAt ? (
+                      <span className="text-xs">
+                        {strings.common.lastSeenAgo(formatRelative(item.lastSeenAt))}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-          <div className="sm:text-right">
-            <p className="text-xs text-muted-foreground">{s.priceNow}</p>
-            <p
+          </header>
+        </Rise>
+
+        {!fresh ? (
+          <Rise>
+            <div
               className={cn(
-                'text-4xl font-semibold tracking-tight tabular-nums',
-                !fresh && 'text-muted-foreground',
+                'flex items-start gap-3 rounded-3xl px-4 py-3 text-sm',
+                toneClasses[view.tone],
               )}
             >
-              {item.price === null ? '—' : formatMoney(item.price)}
-            </p>
-            <div className="mt-0.5">
-              {fresh ? (
-                <PriceDelta
-                  current={item.price}
-                  before={item.previousPrice}
-                  flatLabel={`${strings.common.noChange} ${s.sinceLastCheck}`}
-                  showPercent
-                  className="text-sm"
-                />
-              ) : item.lastSeenAt ? (
-                <span className="text-xs text-muted-foreground">
-                  {strings.common.lastSeenAgo(formatRelative(item.lastSeenAt))}
-                </span>
-              ) : null}
+              <view.icon className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <div>
+                <p className="font-medium">{view.label}</p>
+                <p className="opacity-90">{view.hint}</p>
+              </div>
             </div>
-          </div>
-        </div>
-        <div className="mt-5 flex flex-wrap items-center gap-2 border-t pt-4">
-          <Button onClick={() => actions.checkNow(item)} disabled={checking}>
-            <RefreshCw className={cn(checking && 'animate-spin')} />
-            {strings.common.checkNow}
-          </Button>
-          <Button variant="outline" onClick={() => openPage(item.url)}>
-            <ExternalLink />
-            {strings.common.openPage}
-          </Button>
-          <MarkBoughtDialog itemId={item.id} price={item.price} />
-          <ItemActionsMenu item={item} />
-        </div>
-      </header>
+          </Rise>
+        ) : null}
 
-      {!fresh ? (
-        <div
-          className={cn(
-            'mb-6 flex items-start gap-3 rounded-3xl px-4 py-3 text-sm',
-            toneClasses[view.tone],
-          )}
-        >
-          <view.icon className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <div>
-            <p className="font-medium">{view.label}</p>
-            <p className="opacity-90">{view.hint}</p>
-          </div>
-        </div>
-      ) : null}
-
-      <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <Rise className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
           <Fact
             className="col-span-2 sm:col-span-1"
             label={s.goal}
@@ -204,6 +241,9 @@ export function ItemPage({ id }: { id: string }) {
             ) : (
               <span className="text-goal">{formatMoney(item.target)}</span>
             )}
+            {item.target !== null && item.price !== null ? (
+              <GoalProgress target={item.target} price={item.price} />
+            ) : null}
           </Fact>
           <Fact label={s.lowest}>
             <span className="text-price-down">
@@ -219,11 +259,13 @@ export function ItemPage({ id }: { id: string }) {
               className="flex-wrap text-base font-semibold sm:text-lg [&_svg]:size-4.5"
             />
           </Fact>
-        </div>
+        </Rise>
 
-        <PriceChart history={item.history} target={item.target} />
+        <Rise>
+          <PriceChart history={item.history} target={item.target} />
+        </Rise>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <Rise className="grid gap-4 sm:gap-6 lg:grid-cols-2">
           <GoalsPanel
             key={JSON.stringify(item.rules)}
             itemId={item.id}
@@ -231,8 +273,8 @@ export function ItemPage({ id }: { id: string }) {
             price={item.price}
           />
           <HealthPanel item={item} onCheckNow={() => actions.checkNow(item)} />
-        </div>
-      </div>
+        </Rise>
+      </Stagger>
     </>
   );
 }

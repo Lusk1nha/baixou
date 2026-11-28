@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 
 import { ItemActionsMenu } from '@/features/item';
 import { cn } from '@/lib/utils';
+import { ArrowCircle } from '@/shared/ui/ArrowButton';
 import { HealthBadge } from '@/shared/ui/HealthBadge';
 import { PriceDelta } from '@/shared/ui/PriceDelta';
 import { ProductImage } from '@/shared/ui/ProductImage';
@@ -41,13 +42,13 @@ export function WatchCard({ item }: { item: WatchItemSummary }) {
   return (
     <article
       className={cn(
-        'group relative flex h-full flex-col gap-3 rounded-3xl border bg-card p-4 shadow-card transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0',
-        onGoal && 'border-price-down/40 hover:border-price-down/60',
+        'group relative flex h-full flex-col gap-3 tile p-4 transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_0_0_1px_var(--primary),0_28px_56px_-28px_var(--primary)] motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+        onGoal && 'border-price-down/40',
       )}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <ProductImage category={item.category} className="size-8 rounded-xl" />
+          <ProductImage category={item.category} className="size-8 rounded-full" />
           <span className="truncate text-xs text-muted-foreground">{item.store}</span>
         </div>
         <div className="relative z-10 -mr-1">
@@ -57,12 +58,15 @@ export function WatchCard({ item }: { item: WatchItemSummary }) {
       <Link
         to="/item/$id"
         params={{ id: item.id }}
-        className="line-clamp-2 min-h-10 leading-5 font-medium text-balance outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+        className="line-clamp-2 min-h-10 leading-5 font-medium text-balance outline-none after:absolute after:inset-0 after:rounded-[1.75rem] focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
       >
         {item.name}
       </Link>
+      <div className="min-h-5">
+        <GoalBadge item={item} />
+      </div>
       <Sparkline points={item.sparkline} trend={fresh ? trendOf(item) : 'flat'} fluid />
-      <div className="mt-auto flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
+      <div className="mt-auto flex items-end justify-between gap-2">
         <div>
           {item.price === null ? (
             <p className="text-sm text-muted-foreground">{strings.common.noPrice}</p>
@@ -88,7 +92,7 @@ export function WatchCard({ item }: { item: WatchItemSummary }) {
             </p>
           ) : null}
         </div>
-        <GoalBadge item={item} />
+        <ArrowCircle />
       </div>
     </article>
   );

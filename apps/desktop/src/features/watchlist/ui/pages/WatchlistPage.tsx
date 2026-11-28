@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 
 import { Skeleton } from '@/components/ui/skeleton';
+import { Rise, Stagger } from '@/shared/ui/motion';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { EmptyState } from '@/shared/ui/states/EmptyState';
 import { ErrorState } from '@/shared/ui/states/ErrorState';
@@ -19,15 +20,15 @@ import { watchlistStrings as s } from '../../strings';
 function WatchlistSkeleton() {
   return (
     <div className="space-y-6" aria-busy>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-[74px] rounded-2xl" />
+          <Skeleton key={i} className="h-36 rounded-[1.75rem]" />
         ))}
       </div>
-      <Skeleton className="h-14 rounded-2xl" />
+      <Skeleton className="h-14 rounded-full" />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {[0, 1, 2, 3, 4, 5].map((i) => (
-          <Skeleton key={i} className="h-52 rounded-3xl" />
+          <Skeleton key={i} className="h-56 rounded-[1.75rem]" />
         ))}
       </div>
     </div>
@@ -51,7 +52,7 @@ export function WatchlistPage() {
     return (
       <>
         <PageHeader title={s.title} description={s.description} />
-        <div className="rounded-3xl border bg-card">
+        <div className="tile">
           <ErrorState onRetry={() => void items.refetch()} />
         </div>
       </>
@@ -62,7 +63,7 @@ export function WatchlistPage() {
     return (
       <>
         <PageHeader title={s.title} description={s.description} />
-        <div className="rounded-3xl border bg-card shadow-card">
+        <div className="tile">
           <EmptyState icon={TrendingDown} title={s.emptyTitle} description={s.emptyBody}>
             <AddItemBar autoFocus />
             <p className="mt-3 text-xs text-muted-foreground">{s.emptyExample}</p>
@@ -80,9 +81,15 @@ export function WatchlistPage() {
       <PageHeader title={s.title} description={s.description} />
       <div className="space-y-6">
         <SummaryStats items={items.data} />
-        <AddItemBar />
-        <AttentionBanners items={items.data} />
-        <section className="space-y-3">
+        <Stagger className="space-y-6">
+          <Rise>
+            <AddItemBar />
+          </Rise>
+          <Rise>
+            <AttentionBanners items={items.data} />
+          </Rise>
+        </Stagger>
+        <section className="space-y-4">
           <WatchFilters value={filter} counts={counts} onChange={setFilter} />
           {visible.length === 0 ? (
             <p className="rounded-3xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
@@ -91,14 +98,18 @@ export function WatchlistPage() {
           ) : (
             <motion.ul layout className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <AnimatePresence initial={false}>
-                {visible.map((item) => (
+                {visible.map((item, i) => (
                   <motion.li
                     key={item.id}
                     layout
-                    initial={{ opacity: 0, y: -6 }}
+                    initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.98 }}
-                    transition={{ duration: 0.18 }}
+                    exit={{ opacity: 0, scale: 0.97 }}
+                    transition={{
+                      duration: 0.4,
+                      delay: Math.min(i, 8) * 0.05,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
                   >
                     <WatchCard item={item} />
                   </motion.li>
