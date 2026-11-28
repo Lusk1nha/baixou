@@ -27,6 +27,7 @@ kernel = { workspace = true }
 watch = { workspace = true }
 storage-sqlite = { workspace = true }
 source-store = { workspace = true }
+notify-telegram = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tracing = { workspace = true }

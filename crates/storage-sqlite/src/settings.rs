@@ -22,6 +22,15 @@ pub struct Settings {
     pub quiet_hours: bool,
 }
 
+/// Telegram as Settings shows it (`telegram` in `types.ts`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct TelegramSetup {
+    /// The bot's @username, once a token was accepted.
+    pub bot: Option<String>,
+    /// Who receives the alerts (name, or the id when there is no name), once someone wrote to the bot.
+    pub chat: Option<String>,
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -73,27 +82,76 @@ impl Database {
         self.put("app", &json)
     }
 
-    /// Whether a Telegram bot token was saved.
+    /// What Settings shows about Telegram: the bot once a token works, the chat once someone wrote to it. Never
+    /// the token.
     ///
     /// # Errors
     /// `Storage`.
-    pub fn telegram_configured(&self) -> Result<bool> {
-        self.read(|c| {
-            c.query_row(
-                "SELECT COUNT(*) > 0 FROM settings WHERE key = 'telegram.token'",
-                [],
-                |r| r.get(0),
-            )
+    pub fn telegram(&self) -> Result<TelegramSetup> {
+        Ok(TelegramSetup {
+            bot: self.get("telegram.bot")?,
+            chat: self
+                .get("telegram.chat_id")?
+                .map(|id| self.get("telegram.chat").map(|n| n.unwrap_or(id)))
+                .transpose()?,
         })
     }
 
-    /// Saves the Telegram token and chat id. Never logged, never shown back.
+    /// The saved token, for the shell to build a bot with. Never logged, never shown back.
     ///
     /// # Errors
     /// `Storage`.
-    pub fn save_telegram(&self, token: &str, chat_id: &str) -> Result<()> {
+    pub fn telegram_token(&self) -> Result<Option<String>> {
+        self.get("telegram.token")
+    }
+
+    /// Token and chat id when setup is complete.
+    ///
+    /// # Errors
+    /// `Storage`.
+    pub fn telegram_target(&self) -> Result<Option<(String, String)>> {
+        Ok(self
+            .get("telegram.token")?
+            .zip(self.get("telegram.chat_id")?))
+    }
+
+    /// A token that `getMe` accepted, and its bot's name. A new token starts the setup over (chat forgotten).
+    ///
+    /// # Errors
+    /// `Storage`.
+    pub fn save_telegram_bot(&self, token: &str, bot: &str) -> Result<()> {
+        self.clear_telegram()?;
         self.put("telegram.token", token)?;
-        self.put("telegram.chat_id", chat_id)
+        self.put("telegram.bot", bot)
+    }
+
+    /// The chat alerts go to.
+    ///
+    /// # Errors
+    /// `Storage`.
+    pub fn save_telegram_chat(&self, id: &str, name: &str) -> Result<()> {
+        self.put("telegram.chat_id", id)?;
+        self.put("telegram.chat", name)
+    }
+
+    /// Disconnects Telegram (a setting, not history).
+    ///
+    /// # Errors
+    /// `Storage`.
+    pub fn clear_telegram(&self) -> Result<()> {
+        self.read(|c| {
+            c.execute("DELETE FROM settings WHERE key LIKE 'telegram.%'", [])
+                .map(drop)
+        })
+    }
+
+    fn get(&self, key: &str) -> Result<Option<String>> {
+        self.read(|c| {
+            c.query_row("SELECT value FROM settings WHERE key = ?1", [key], |r| {
+                r.get(0)
+            })
+            .optional()
+        })
     }
 
     fn put(&self, key: &str, value: &str) -> Result<()> {

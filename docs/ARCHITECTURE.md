@@ -144,6 +144,7 @@ would talk to `watch` through that facade or through events, never through its `
   One struct each, implementing `fn evaluate(&self, history: &PriceWindow, current: &Observation) -> bool`:
   `BelowTarget(Money)`, `DropPercent { pct, window_days }`, `NewLow`, `BackInStock`; every rule has an optional
   `min_change` to ignore noise. A rule fires on the **transition** into its condition (`armed` flag), not on every check.
+  `NewLow` is the exception (D19): it fires again each time the price goes at least 1% below the last new low it alerted on.
   A new rule is one new struct.
 - **Price sanity policy:** a read that moves more than ~40% from that **offer's** last good price is `Suspicious`: no alert,
   quick re-check; two matching reads confirm it.
@@ -218,7 +219,7 @@ scheduler (every minute, or woken)
                                                                         ├─▶ UI: `watch://changed` → refresh
                                                                         └─▶ wake the notifier
 notifier (when woken, or every minute)
-  └─▶ DeliverAlerts per enabled channel (desktop now, Telegram in Phase 5)
+  └─▶ DeliverAlerts per enabled channel (desktop if on; Telegram once its setup found a chat)
         ├─▶ quiet hours (22:00–08:00 local, if on): hold
         ├─▶ alerts older than a day: not pushed (they stay in the feed)
         ├─▶ one notification per item per check, the most important goal first
@@ -238,6 +239,11 @@ notifier (when woken, or every minute)
   (tauri-plugin-autostart), never assumed.
 - On GNOME/Wayland the tray needs the AppIndicator extension; indicators there ignore clicks, so everything is in the menu.
   The tooltip counts items that need attention.
+
+- **Telegram** (`notify-telegram`): a tiny Bot API client over `wreq` (`getMe`, `getUpdates`, `sendMessage`, plain
+  text with the store link) and the `TelegramNotifier`. Setup is two steps: the pasted token must answer `getMe`; after the
+  person writes to the bot, `getUpdates` finds the chat, so nobody types a chat id (D20). The token is in every request
+  path, so transport errors are never formatted; failures leave the crate as `notify.telegram_*` codes only.
 
 ## Error model
 
@@ -271,7 +277,7 @@ Each pattern is here because it solves a problem this app has; the right column 
 
 | Pattern                    | Where                                                                      | Problem it solves                                          |
 | -------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Hexagonal (ports/adapters) | ports in `watch/domain/ports.rs`; adapters `storage-sqlite`, `source-store` | Domain free of SQL, HTTP, Tauri; every port has a fake     |
+| Hexagonal (ports/adapters) | ports in `watch/domain/ports.rs`; adapters `storage-sqlite`, `source-store`, `notify-telegram`, the shell's `DesktopNotifier` | Domain free of SQL, HTTP, Tauri; every port has a fake     |
 | Facade                     | `Watch` (`watch/application/mod.rs`)                                        | One entry point for the shell; use cases stay one per file |
 | Aggregate + entity         | `WatchItem` owns its `Offer`s and `AlertRule`s                              | Status changes from one place; invalid moves are errors    |
 | State machine              | `ItemStatus`, `OfferStatus`, `HostProfile` (breaker closed/open)            | Each transition is a tested method, not scattered `if`s    |

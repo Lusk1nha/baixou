@@ -113,9 +113,21 @@ impl UnitOfWork for Uow<'_> {
             })
             .and_then(Iterator::collect)
             .map_err(storage)?;
+        let last_new_low = self
+            .conn
+            .query_row(
+                "SELECT price_minor FROM alerts WHERE item_id = ?1 AND kind = 'new_low'
+                 ORDER BY created_at DESC LIMIT 1",
+                [item_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(storage)?
+            .flatten();
         Ok(PriceWindow {
             lowest_ever,
             daily_best,
+            last_new_low,
         })
     }
 
@@ -302,7 +314,7 @@ impl UnitOfWork for Uow<'_> {
                 "SELECT a.id, a.item_id, i.name, COALESCE(NULLIF(o.store, ''), o.host, ''), a.kind, a.price_minor,
                         (SELECT price_minor FROM observations WHERE item_id = a.item_id AND observed_at < a.created_at
                          ORDER BY observed_at DESC, rowid DESC LIMIT 1),
-                        a.created_at
+                        a.created_at, COALESCE(o.url, '')
                  FROM alerts a JOIN watch_items i ON i.id = a.item_id LEFT JOIN offers o ON o.id = a.offer_id
                  WHERE a.created_at >= ?2 AND json_extract(a.delivered, '$.' || ?1) IS NULL
                  ORDER BY a.created_at, a.rowid",
@@ -319,6 +331,7 @@ impl UnitOfWork for Uow<'_> {
                 price_minor: r.get(5)?,
                 previous_minor: r.get(6)?,
                 created_at: r.get(7)?,
+                url: r.get(8)?,
             })
         })
         .and_then(Iterator::collect)

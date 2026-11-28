@@ -15,7 +15,7 @@ users see, and it can be built and judged without waiting on the stores' behavio
 | S     | Spikes S1–S5 (SOURCES.md), run beside 1–2    | ⚠️    | S1/S2 done (spikes.md): Kabum, Samsung at rung 1; Amazon at rung 2 with a per-store extractor; ML blocked. Gaps: S4 (ML app token), S3 (flights, Phase 7), S6 (discovery), S5 (tray/autostart) |
 | 3     | Real engine: domain, SQLite, store source    | ⚠️    | `kernel`, `watch` (items with offers, goals, sanity, health, ladder, breaker, `Polite`), `storage-sqlite` (migration, unit of work, screen queries), `source-store` (`wreq` rungs 1–2, block signatures, JSON-LD + Amazon), `pnpm fake-store`, `tauriGateway` (invoke + zod), `open_page`. layered on both sides (D18: store and rung strategies, use cases one per module, pure frontend domain with the `Gateway` port and adapters, enforced by ESLint); 36 Rust + 29 front tests; live run read Kabum, Samsung and Amazon; engine test added Kabum and walked the fake store end to end. Gaps: not clicked through in the desktop window yet; `SourceRegistry` waits for a second source; product images not cached (icons); `Network` does not count as a failure until the probe (Phase 4); test notification answers "next version" |
 | 4     | Scheduler, notifications, tray, autostart    | ⚠️    | Scheduler (catch-up, offline probe, stores interleaved), notifier over the outbox (desktop channel, quiet hours, one notification per check, day-old alerts not pushed), Observer to the UI, tray with menu and attention tooltip, close to tray, graceful quit, single instance, autostart read from the OS, desktop test button. Verified: the app on its own checked a due offer, raised an alert and the OS received the notifications (D-Bus). Gaps: real suspend/resume not tried (catch-up covered by tests), close-to-tray, quit and autostart not clicked through, Windows not tried, notification click does not open the page yet |
-| 5     | Telegram and packaging for family            | ❌    |                                                |
+| 5     | Telegram and packaging for family            | ⚠️    | `notify-telegram` (Bot API over `wreq`, `TelegramNotifier`), two-step guided setup (token checked by `getMe`, chat found by `getUpdates` and greeted, D20), test and disconnect, channel in the notifier with the store link; `NewLow` re-fires each 1% step (D19); AppImage via `pnpm build`. Verified: setup states in the browser (light, dark, narrow, wrong token, no message yet), a real Bot API call answers `Unauthorized` for a fake token, the AppImage boots on a fresh data folder, registers the tray, checked a due offer on its own and the OS received the alert (D-Bus). Gaps: the full setup with a real bot in the desktop app, the brother installing it on CachyOS/KDE, Windows (D20) |
 | 6     | Same product, other stores (discovery)       | ❌    | Designed: SOURCES.md, D15, D16; VTEX EAN search verified (S6) |
 | 7     | Flights                                      | ❌    |                                                |
 
@@ -71,7 +71,8 @@ is fine; the output is the written finding in [spikes.md](spikes.md). S1/S2 deci
 ## Phase 5: Telegram and packaging
 
 - `notify-telegram` with a guided setup and a "send test message" button.
-- Installer per OS (CI artifact or local build); the brother installs it from the file and receives an alert.
+- Installer: AppImage built locally (the brother is on CachyOS/KDE; Windows waits for a Windows user); he installs it
+  from the file and receives an alert.
 
 ## Phase 6: Same product, other stores
 

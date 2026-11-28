@@ -123,10 +123,13 @@ async fn a_blocked_host_climbs_one_rung_and_remembers_it() {
 #[tokio::test]
 async fn a_drop_below_the_goal_writes_one_alert() {
     let w = world();
-    w.source
-        .script(URL, 1, [read(428_900), read(399_000), read(398_000)]);
+    w.source.script(
+        URL,
+        1,
+        [read(428_900), read(399_000), read(398_000), read(390_000)],
+    );
     let id = ok(w.watch.add_item(new_item(Some(400_000)), None).await);
-    for _ in 0..2 {
+    for _ in 0..3 {
         w.clock.advance(6 * HOUR_MS);
         ok(w.watch.check_item(&id).await);
     }
@@ -135,10 +138,12 @@ async fn a_drop_below_the_goal_writes_one_alert() {
         .iter()
         .map(|a| (a.kind.as_str(), a.price, a.previous_price))
         .collect();
-    // 399_000 meets the goal and is a new low; 398_000 is lower still but both goals already fired. Newest first.
+    // 399_000 meets the goal and is a new low; 398_000 is lower still but under 1% below the last new low (noise);
+    // 390_000 is a new low again. The goal does not repeat. Newest first.
     assert_eq!(
         kinds,
         vec![
+            ("new_low", Some(390_000), Some(398_000)),
             ("new_low", Some(399_000), Some(428_900)),
             ("below_target", Some(399_000), Some(428_900))
         ]
@@ -149,7 +154,7 @@ async fn a_drop_below_the_goal_writes_one_alert() {
     let row = &ok(w.db.watchlist(w.clock_now()))[0];
     assert_eq!(
         (row.price, row.previous_price, row.lowest_price),
-        (Some(398_000), Some(399_000), Some(398_000))
+        (Some(390_000), Some(398_000), Some(390_000))
     );
 }
 
@@ -400,4 +405,26 @@ impl World {
         use kernel::Clock;
         self.clock.now_ms()
     }
+}
+
+#[test]
+fn telegram_setup_goes_token_then_chat_and_a_new_token_starts_over() {
+    let w = world();
+    let setup = |db: &Database| ok(db.telegram());
+    assert_eq!(setup(&w.db), storage_sqlite::TelegramSetup::default());
+    ok(w.db.save_telegram_bot("1:tok", "baixou_bot"));
+    assert_eq!(ok(w.db.telegram_target()), None, "no chat yet: no channel");
+    ok(w.db.save_telegram_chat("42", "Ana"));
+    assert_eq!(
+        (setup(&w.db).bot.as_deref(), setup(&w.db).chat.as_deref()),
+        (Some("baixou_bot"), Some("Ana"))
+    );
+    assert_eq!(
+        ok(w.db.telegram_target()),
+        Some(("1:tok".into(), "42".into()))
+    );
+    ok(w.db.save_telegram_bot("2:tok", "other_bot"));
+    assert_eq!(setup(&w.db).chat, None, "a new bot needs its own chat");
+    ok(w.db.clear_telegram());
+    assert_eq!(ok(w.db.telegram_token()), None);
 }

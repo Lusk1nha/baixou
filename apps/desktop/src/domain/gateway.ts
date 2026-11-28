@@ -3,7 +3,7 @@ import type { WatchItemDetail, WatchItemSummary } from './item';
 import type { AddItemInput, LinkPreview } from './link';
 import type { Money } from './money';
 import type { AlertRule } from './rules';
-import type { Diagnostics, Settings } from './settings';
+import type { Diagnostics, Settings, TelegramSetup } from './settings';
 import type { StoreHealth } from './store';
 
 /** Whole-app states the demo data can force, so every screen can be designed and checked (docs/FRONTEND.md). */
@@ -39,7 +39,11 @@ export type Gateway = {
   pauseStore(host: string): Promise<void>;
   getSettings(): Promise<Settings>;
   updateSettings(patch: Partial<Settings>): Promise<Settings>;
-  saveTelegram(token: string, chatId: string): Promise<void>;
+  /** Setup step 1: checks the bot token with Telegram and keeps it. */
+  connectTelegram(token: string): Promise<TelegramSetup>;
+  /** Setup step 2: finds the chat that wrote to the bot and greets it. */
+  findTelegramChat(): Promise<TelegramSetup>;
+  disconnectTelegram(): Promise<TelegramSetup>;
   /** Sends a sample alert through one channel. */
   sendTestNotification(channel: NotificationChannel): Promise<void>;
   getDiagnostics(): Promise<Diagnostics>;

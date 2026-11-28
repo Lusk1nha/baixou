@@ -201,7 +201,8 @@ impl WatchItem {
         let mut fired = Vec::new();
         for rule in self.rules.iter_mut().filter(|r| r.enabled) {
             if rule.policy.holds(facts) {
-                if rule.armed
+                // A new low re-fires by itself, each step lower (see `Policy::NewLow`).
+                if (rule.armed || rule.policy == Policy::NewLow)
                     && let Some((offer_id, price)) = &best
                 {
                     fired.push(NewAlert {

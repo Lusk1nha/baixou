@@ -49,11 +49,13 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
   let settings: Settings = {
     checkIntervalHours: 6,
     desktopNotifications: true,
-    telegramConfigured: false,
+    telegram: { bot: null, chat: null },
     startWithSystem: true,
     closeToTray: true,
     quietHours: true,
   };
+
+  let telegramLooks = 0;
 
   const latency = scenario === 'slow' ? 2500 : 250;
   const wait = <T>(value: T): Promise<T> =>
@@ -230,9 +232,28 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
       return wait(settings);
     },
 
-    saveTelegram: async () => {
-      settings = { ...settings, telegramConfigured: true };
-      return wait(undefined);
+    // A token shaped like BotFather's works; the first "Já mandei" finds no message yet, so both setup states show.
+    connectTelegram: async (token) => {
+      if (!/^\d+:[\w-]{20,}$/.test(token.trim())) {
+        await wait(undefined);
+        throw new Error('notify.telegram_unauthorized');
+      }
+      settings = { ...settings, telegram: { bot: 'baixou_demo_bot', chat: null } };
+      telegramLooks = 0;
+      return wait(settings.telegram);
+    },
+    findTelegramChat: async () => {
+      telegramLooks += 1;
+      if (telegramLooks === 1) {
+        await wait(undefined);
+        throw new Error('notify.telegram_no_message');
+      }
+      settings = { ...settings, telegram: { ...settings.telegram, chat: 'Lucas' } };
+      return wait(settings.telegram);
+    },
+    disconnectTelegram: async () => {
+      settings = { ...settings, telegram: { bot: null, chat: null } };
+      return wait(settings.telegram);
     },
 
     sendTestNotification: () => wait(undefined),

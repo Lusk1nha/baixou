@@ -125,6 +125,7 @@ and Settings shows them only when the fake is in use. `create-gateway.ts` picks 
 | Compound components   | `WatchRow.*`, `PriceChart.*`                                                           |
 | Optimistic mutation   | add, pause, archive: snapshot, apply, roll back, reconcile                             |
 | Event bridge          | one subscription at the root patches the Query cache from backend events               |
+| Error toast           | a failed mutation toasts its pt-BR `errorText` once (`App.tsx`); `meta: { inlineError: true }` shows it in the form instead (Telegram setup) |
 
 ## Live updates
 

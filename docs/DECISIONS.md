@@ -107,3 +107,18 @@ with Tauri and fake adapters picked by a factory, per-context `domain / applicat
 pattern map is in ARCHITECTURE.md and FRONTEND.md. Observer (domain events to the UI and the notifier) lands with the
 scheduler in Phase 4, when something happens without a user action; Singleton is not used: the composition root builds
 one instance and injects it. **Revisit when:** a layer only forwards calls with no rule of its own for a whole phase.
+
+## D19 — "Menor preço já visto" alerts again on each real new low
+
+Firing only on the transition meant a price sliding 4.289 → 4.199 → 3.999 alerted once, at the least interesting step.
+`NewLow` now fires whenever the best price is a new low **and** at least 1% below the last `new_low` alert's price (read
+from `alerts`, no schema change), so cents of noise do not repeat it. Other goals still fire on the transition.
+**Revisit when:** a slow slide (many sub-1% steps) hides a real drop from the user, or new-low alerts feel noisy.
+
+## D20 — Telegram: a bot per person, chat found by `getUpdates`, AppImage for the family
+
+Each person creates their own bot with @BotFather (no shared bot, no server). After pasting the token they write to the
+bot and the app reads the chat from `getUpdates`, so nobody has to find a chat id; a "Pronto!" message proves it worked.
+Messages are plain text (no Markdown escaping) with the store link, which Telegram makes tappable. Sharing is the
+AppImage for now: the users are on Arch-based Linux. **Revisit when:** a bot with a webhook is used (then `getUpdates`
+fails and a manual chat id is needed), or someone on Windows wants the app (then the NSIS build in CI).

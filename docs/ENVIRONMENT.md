@@ -6,7 +6,7 @@ Goal: **clone, run one command, and it works**. Dev and production use the same 
 
 | OS                     | Dev        | Release                     |
 | ---------------------- | ---------- | --------------------------- |
-| Linux (Manjaro/Ubuntu) | ✅ primary | AppImage (+ deb if wanted)  |
+| Linux (Manjaro/CachyOS)| ✅ primary | AppImage (`pnpm build`)     |
 | Windows 10/11          | ✅         | MSI/NSIS                    |
 | macOS                  | ⏳ later   | dmg                         |
 
@@ -50,9 +50,22 @@ for dev and tests (git-ignored `.baixou-data/`).
 
 The plan is to hand over **built files directly**, not to publish anywhere:
 
-1. Build the installer on each OS (CI builds both and keeps them as private workflow artifacts; or build locally).
+1. Build locally: `pnpm build` writes `target/release/bundle/appimage/Baixou_<version>_amd64.AppImage` (Linux only for
+   now: the users are on Arch-based desktops; a Windows build waits for someone on Windows).
 2. Send the file to the person (messaging app, shared drive).
-3. They install it, open the app, optionally paste a Telegram bot token and chat id in Settings.
+3. They run it (below), and optionally connect Telegram in Settings.
+
+What the recipient does on an Arch-based desktop (CachyOS, Manjaro), in pt-BR to paste into the message:
+
+```text
+1. Se ainda não tiver: sudo pacman -S --needed fuse2
+2. Salve o arquivo Baixou_…AppImage numa pasta fixa (ex.: ~/Aplicativos) e dê permissão: chmod +x Baixou_*.AppImage
+3. Abra com dois cliques (ou ./Baixou_*.AppImage). Ele fica no ícone da bandeja, perto do relógio.
+4. Em Configurações, deixe "Abrir com o computador" ligado. Para receber no celular, siga "Telegram" ali mesmo.
+Versão nova: substitua o arquivo pelo novo, com o Baixou fechado (Sair no ícone da bandeja). Seus dados ficam.
+```
+
+Autostart points at the AppImage's path, so it must stay where it was when "Abrir com o computador" was turned on.
 
 Consequences that shape the design:
 
@@ -60,8 +73,9 @@ Consequences that shape the design:
 - **No auto-update** and no update check. A new version means sending a new file. Migrations are forward-only, and the
   database is backed up before a schema change, so installing over an old version is safe.
 - **Unsigned builds**: Windows SmartScreen and some Linux setups will warn. Tell the recipient what to expect.
-- **Telegram setup must be gentle**: Settings explains the 3 steps (create a bot with @BotFather, send it a message, paste
-  the token) and has a "send test message" button. Desktop notifications work with zero setup, so Telegram is optional.
+- **Telegram setup must be gentle**: two steps in Settings (create a bot with @BotFather and paste its token; write "oi"
+  to the bot and press "Já mandei", which finds the chat and greets it), then "Enviar teste" and "Desconectar". Desktop
+  notifications work with zero setup, so Telegram is optional.
 - **Mercado Livre API app** (if S4 requires one): decide whether each person creates their own or the author's is shared;
   see SOURCES.md.
 - If the repository ever becomes public or the app is distributed beyond family, revisit: code signing, licence file,

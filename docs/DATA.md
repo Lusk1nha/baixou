@@ -59,6 +59,7 @@ CREATE TABLE candidates (                     -- discovery results (Phase 6): wh
 - **Migrations:** embedded, forward-only, run at boot (`PRAGMA user_version`); an applied migration is never edited. Before
   migrating an existing database, a copy is written next to it (`baixou.before-vN.sqlite`, `VACUUM INTO`), owner-only like the database.
 - **Backup/export:** "Export" writes history to CSV/JSON. The database file itself can be copied while the app is closed.
-- **Secrets:** the Telegram token lives in `settings`; the file is created with owner-only permissions (0600 on Linux,
+- **Secrets:** the Telegram token lives in `settings` (keys `telegram.token`, `telegram.bot`, `telegram.chat_id`,
+  `telegram.chat`; disconnecting removes them, they are settings, not history); the file is created with owner-only permissions (0600 on Linux,
   an equivalent ACL on Windows). Moving to the OS keyring is a possible later hardening (see SECURITY.md).
 - The database is not committed and not shared. `.baixou-data/` is git-ignored for dev runs.

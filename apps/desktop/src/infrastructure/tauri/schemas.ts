@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { Alert, AlertRule, Diagnostics, Settings, StoreHealth } from '@/domain';
+import type { Alert, AlertRule, Diagnostics, Settings, StoreHealth, TelegramSetup } from '@/domain';
 
 // The wire format: what the Rust shell's commands return (apps/desktop/src-tauri/src/commands), validated at the
 // boundary. Where it equals the domain type, `satisfies` keeps the two in step; where it differs, `mappers.ts`
@@ -121,10 +121,15 @@ export const storeHealth = z.object({
   state: z.enum(['ok', 'blocked', 'paused']),
 }) satisfies z.ZodType<StoreHealth>;
 
+export const telegramSetup = z.object({
+  bot: z.string().nullable(),
+  chat: z.string().nullable(),
+}) satisfies z.ZodType<TelegramSetup>;
+
 export const settings = z.object({
   checkIntervalHours: z.union([z.literal(3), z.literal(6), z.literal(12), z.literal(24)]),
   desktopNotifications: z.boolean(),
-  telegramConfigured: z.boolean(),
+  telegram: telegramSetup,
   startWithSystem: z.boolean(),
   closeToTray: z.boolean(),
   quietHours: z.boolean(),

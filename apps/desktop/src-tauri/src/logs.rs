@@ -14,6 +14,8 @@ pub struct LogGuard {
 
 pub fn init(data_dir: &Path) -> LogGuard {
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
+    // Created first: on a fresh install the appender's pruning would otherwise complain the folder is missing.
+    let _ = std::fs::create_dir_all(data_dir.join("logs"));
     let file = rolling::Builder::new()
         .rotation(rolling::Rotation::DAILY)
         .filename_prefix("baixou")

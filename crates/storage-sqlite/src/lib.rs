@@ -9,4 +9,4 @@ pub use database::Database;
 pub use queries::{
     AlertView, CheckEntry, Diagnostics, ItemDetail, ItemSummary, PricePoint, StoreView,
 };
-pub use settings::Settings;
+pub use settings::{Settings, TelegramSetup};

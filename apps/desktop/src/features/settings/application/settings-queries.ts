@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useGateway } from '@/shared/application/use-gateway';
 import { keys } from '@/shared/application/query-keys';
-import type { NotificationChannel, Settings } from '@/domain';
+import type { Gateway, NotificationChannel, Settings, TelegramSetup } from '@/domain';
 
 export function useSettings() {
   const gateway = useGateway();
@@ -28,15 +28,25 @@ export function useUpdateSettings() {
   });
 }
 
-export function useSaveTelegram() {
+/** Telegram setup steps. Their errors are shown inside the setup card, not as a toast. */
+function useTelegramStep<V>(run: (gateway: Gateway, value: V) => Promise<TelegramSetup>) {
   const gateway = useGateway();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ token, chatId }: { token: string; chatId: string }) =>
-      gateway.saveTelegram(token, chatId),
-    onSuccess: () => client.invalidateQueries({ queryKey: keys.settings }),
+    mutationFn: (value: V) => run(gateway, value),
+    meta: { inlineError: true },
+    onSuccess: (telegram) => {
+      client.setQueryData<Settings>(keys.settings, (s) => (s ? { ...s, telegram } : s));
+    },
   });
 }
+
+export const useConnectTelegram = () =>
+  useTelegramStep((gateway, token: string) => gateway.connectTelegram(token));
+export const useFindTelegramChat = () =>
+  useTelegramStep<void>((gateway) => gateway.findTelegramChat());
+export const useDisconnectTelegram = () =>
+  useTelegramStep<void>((gateway) => gateway.disconnectTelegram());
 
 export function useSendTestNotification() {
   const gateway = useGateway();

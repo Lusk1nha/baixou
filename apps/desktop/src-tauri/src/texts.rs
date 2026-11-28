@@ -62,6 +62,20 @@ pub fn notification(notice: &AlertNotice) -> (String, String) {
     (title, body)
 }
 
+/// Sent to the chat right after setup finds it, so the person sees it worked.
+pub const TELEGRAM_WELCOME: &str =
+    "Pronto! Os avisos do Baixou vão chegar aqui quando um preço baixar.";
+
+/// The Telegram message for an alert: the same title and body as the desktop, plus the page to tap.
+pub fn telegram(notice: &AlertNotice) -> String {
+    let (title, body) = notification(notice);
+    if notice.url.is_empty() {
+        format!("{title}\n{body}")
+    } else {
+        format!("{title}\n{body}\n{}", notice.url)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -80,6 +94,7 @@ mod tests {
             item_id: "i".into(),
             item_name: "PS5".into(),
             store: "Kabum".into(),
+            url: "https://www.kabum.com.br/produto/1".into(),
             kind: AlertKind::BelowTarget,
             price_minor: Some(399_000),
             previous_minor: Some(428_900),
@@ -91,6 +106,10 @@ mod tests {
                 "Bateu a meta: PS5".into(),
                 "R$ 3.990,00 na Kabum (antes R$ 4.289,00)".into()
             )
+        );
+        assert_eq!(
+            telegram(&notice),
+            "Bateu a meta: PS5\nR$ 3.990,00 na Kabum (antes R$ 4.289,00)\nhttps://www.kabum.com.br/produto/1"
         );
     }
 }
