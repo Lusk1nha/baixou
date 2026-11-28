@@ -11,6 +11,9 @@ use super::Status;
 /// The event the frontend listens to (`infrastructure/tauri`): "something changed, refresh".
 pub const CHANGED: &str = "watch://changed";
 
+/// The event that tells the webview to go to a page (`/item/<id>`), after a click on a notification.
+pub const NAVIGATE: &str = "app://navigate";
+
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Changed<'a> {

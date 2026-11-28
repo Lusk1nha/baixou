@@ -261,6 +261,7 @@ dependencies = [
  "jiff 1.0.3",
  "judge-llm",
  "kernel",
+ "notify-rust",
  "notify-telegram",
  "serde",
  "serde_json",

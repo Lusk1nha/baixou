@@ -81,6 +81,10 @@ export function createTauriGateway(): Gateway {
       const unlisten = listen('watch://changed', onChange);
       return () => void unlisten.then((stop) => stop());
     },
+    onNavigate: (go) => {
+      const unlisten = listen<string>('app://navigate', (event) => go(event.payload));
+      return () => void unlisten.then((stop) => stop());
+    },
     demo: null,
   };
 }

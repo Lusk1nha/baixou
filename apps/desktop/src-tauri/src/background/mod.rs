@@ -21,7 +21,7 @@ use tauri::AppHandle;
 use tokio::sync::Notify;
 use watch::{Notifier, Watch, is_quiet_hour};
 
-pub use events::TauriEvents;
+pub use events::{NAVIGATE, TauriEvents};
 pub use notifier::DesktopNotifier;
 
 const TICK: Duration = Duration::from_secs(60);

@@ -90,6 +90,8 @@ export type Gateway = {
   openPage(url: string): Promise<void>;
   /** Calls `onChange` whenever the backend changed something on its own (a scheduled check, an alert). */
   subscribe(onChange: () => void): () => void;
+  /** Calls `go` with an app path (`/item/<id>`) when the backend asks to open a page, after a click on a notification. */
+  onNavigate(go: (path: string) => void): () => void;
   /** Demo data controls; `null` on the real backend. */
   demo: DemoControls | null;
 };

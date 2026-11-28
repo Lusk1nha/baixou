@@ -118,6 +118,16 @@ pub fn weekly_summary(items: &[ItemSummary]) -> Option<(String, String)> {
     Some(("Resumo da semana".to_owned(), lines.join("\n")))
 }
 
+/// The page in the app an alert's notification opens: the item, or the flight (flight alerts carry no store link).
+pub fn page_path(notice: &AlertNotice) -> String {
+    let page = if notice.url.is_empty() {
+        "flight"
+    } else {
+        "item"
+    };
+    format!("/{page}/{}", notice.item_id)
+}
+
 /// Sent to the chat right after setup finds it, so the person sees it worked.
 pub const TELEGRAM_WELCOME: &str =
     "Pronto! Os avisos do Baixou vão chegar aqui quando um preço baixar.";
@@ -180,6 +190,24 @@ mod tests {
             "3 acompanhados, 2 caíram, 1 na meta.\n• PS5: R$ 3.990,00 (−R$ 300,00 na semana)\n• Fone: R$ 900,00 (−R$ 50,00 na semana)"
         );
         assert!(weekly_summary(&[]).is_none());
+    }
+
+    #[test]
+    fn a_notification_opens_the_item_or_the_flight() {
+        let mut notice = AlertNotice {
+            alert_id: "a".into(),
+            item_id: "x1".into(),
+            item_name: String::new(),
+            store: String::new(),
+            url: "https://www.kabum.com.br/p".into(),
+            kind: AlertKind::NewLow,
+            price_minor: None,
+            previous_minor: None,
+            created_at: 0,
+        };
+        assert_eq!(page_path(&notice), "/item/x1");
+        notice.url.clear();
+        assert_eq!(page_path(&notice), "/flight/x1");
     }
 
     #[test]

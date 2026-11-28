@@ -566,6 +566,9 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
       return () => void listeners.delete(onChange);
     },
 
+    // No notifications to click in the fake backend.
+    onNavigate: () => () => undefined,
+
     demo: demoControls(scenario),
   };
 }
