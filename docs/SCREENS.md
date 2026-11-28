@@ -2,7 +2,9 @@
 
 The visual reference is the set of interactive mockups made during design (watchlist and item health states). They were
 throwaway sketches; this file is what counts. When a screen is built, the PR shows a capture of it in light and dark.
-No login, so no route guards.
+No login, so no route guards. The app opens on a welcome screen (`features/welcome`: logo, then after 1 s the "Entrar" button;
+not authentication, see D6) and, only on the first run, a 3-step tour (what it is, how it works, how it behaves). It sits outside the
+router (`main.tsx`); the "seen" flag is in `localStorage` (`baixou-intro`).
 
 ## Routes
 
