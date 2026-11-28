@@ -1,22 +1,39 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+
 type EmptyStateProps = {
   icon: LucideIcon;
+  /** Mascot picture shown instead of the icon, where there is room for it. */
+  art?: string;
   title: string;
   description: string;
   children?: ReactNode;
 };
 
-export function EmptyState({ icon: Icon, title, description, children }: EmptyStateProps) {
+export function EmptyState({ icon: Icon, art, title, description, children }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center px-6 py-14 text-center">
-      <div className="mb-5 flex size-12 items-center justify-center rounded-full border bg-muted/50 text-muted-foreground">
-        <Icon className="size-5" aria-hidden />
-      </div>
-      <h2 className="text-lg font-medium tracking-tight">{title}</h2>
-      <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">{description}</p>
-      {children ? <div className="mt-6 w-full max-w-md">{children}</div> : null}
-    </div>
+    <Empty className="py-14">
+      <EmptyHeader>
+        {art ? (
+          <img src={art} alt="" className="mb-3 h-36 w-auto select-none" draggable={false} />
+        ) : (
+          <EmptyMedia variant="icon" className="size-12 rounded-full border">
+            <Icon className="size-5" aria-hidden />
+          </EmptyMedia>
+        )}
+        <EmptyTitle className="text-lg font-medium tracking-tight">{title}</EmptyTitle>
+        <EmptyDescription>{description}</EmptyDescription>
+      </EmptyHeader>
+      {children ? <EmptyContent className="max-w-md">{children}</EmptyContent> : null}
+    </Empty>
   );
 }

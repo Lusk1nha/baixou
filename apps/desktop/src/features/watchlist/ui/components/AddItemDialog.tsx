@@ -27,7 +27,7 @@ export function AddItemDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button />}>
+      <DialogTrigger render={<Button className="max-md:h-11 max-md:px-4" />}>
         <Plus />
         {s.add}
       </DialogTrigger>

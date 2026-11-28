@@ -8,6 +8,7 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/geist';
+@import '@fontsource-variable/nunito';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -33,6 +34,7 @@
   --warn-700: oklch(0.555 0.163 48.998);
 
   --brand-font: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --heading-font: 'Nunito Variable', var(--brand-font);
   --swatch-volt: oklch(0.87 0.15 122);
   --swatch-ocean: oklch(0.55 0.21 262);
   --swatch-indigo: oklch(0.511 0.262 277);
@@ -202,7 +204,7 @@
 /* ─── 3. BRIDGE ────────────────────────────────────────────────────────── */
 @theme inline {
   --font-sans: var(--brand-font);
-  --font-heading: var(--brand-font);
+  --font-heading: var(--heading-font);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -293,6 +295,29 @@
   animation: ambient-in 1.2s var(--ease-out) both;
 }
 
+/* Theme switch: the new theme is revealed by a circle (see state/theme.ts); both snapshots stay still. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 0;
+}
+::view-transition-new(root) {
+  z-index: 1;
+}
+/* Fallback without View Transitions: colours cross-fade. */
+.theme-fade,
+.theme-fade * {
+  transition:
+    background-color 0.3s,
+    color 0.3s,
+    border-color 0.3s,
+    fill 0.3s,
+    stroke 0.3s !important;
+}
+
 /* Scrollbars: slim, quiet, shown on hover of the thumb. */
 @supports not selector(::-webkit-scrollbar) {
   * {
@@ -334,6 +359,11 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: 'cv11', 'ss01';
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
   }
   button:not(:disabled),
   [role='button']:not(:disabled) {

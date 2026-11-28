@@ -33,7 +33,7 @@ Components, screens and charts only see layer 3 (classes) or `var(--token)`. Tok
   added if it starts to drift.)
 - Light and dark both defined for every token; dark follows the OS and can be forced in Settings.
 - Colour never carries meaning alone: a health state or a price change always has an icon or a word as well.
-- Prices use tabular figures. Font: Geist Variable.
+- Prices use tabular figures. Fonts: Geist Variable for text and figures, Nunito Variable for h1–h3 (`--heading-font`).
 
 ## Palettes
 

@@ -38,7 +38,7 @@ const isActive = (to: To, path: string) =>
       : path.startsWith(to);
 
 const iconButton =
-  'inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50';
+  'inline-flex size-9 max-md:size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50';
 
 function useBadges(): Record<To, { value: number; bad: boolean }> {
   const unseen = useUnseenAlertCount();
@@ -71,12 +71,15 @@ function useToggleTheme() {
   return () => setTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
 }
 
+/** Sun and moon swap by turning and scaling, in step with the circular reveal of the new theme. */
 function ThemeIcon() {
+  const base =
+    'absolute inset-0 size-[18px] transition-all duration-500 ease-out motion-reduce:transition-none';
   return (
-    <>
-      <Sun className="size-[18px] dark:hidden" aria-hidden />
-      <Moon className="hidden size-[18px] dark:block" aria-hidden />
-    </>
+    <span className="relative size-[18px]">
+      <Sun className={`${base} scale-100 rotate-0 dark:scale-0 dark:-rotate-90`} aria-hidden />
+      <Moon className={`${base} scale-0 rotate-90 dark:scale-100 dark:rotate-0`} aria-hidden />
+    </span>
   );
 }
 

@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router';
 
-import { ItemActionsMenu } from '@/features/item';
+import { ItemActionsMenu, useItemActions } from '@/features/item';
+import { RefreshCw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { ArrowCircle } from '@/shared/ui/ArrowButton';
 import { HealthBadge } from '@/shared/ui/HealthBadge';
 import { PriceDelta } from '@/shared/ui/PriceDelta';
 import { ProductImage } from '@/shared/ui/ProductImage';
@@ -34,11 +35,13 @@ export function GoalBadge({ item }: { item: WatchItemSummary }) {
 export function WatchCard({ item }: { item: WatchItemSummary }) {
   const fresh = item.health === 'healthy';
   const onGoal = isOnGoal(item);
+  const actions = useItemActions();
+  const checking = actions.checking === item.id;
 
   return (
     <article
       className={cn(
-        'group relative flex h-full flex-col gap-3 tile p-4 transition-colors duration-200 hover:border-foreground/25 motion-reduce:transition-none',
+        'group relative flex h-full flex-col gap-2.5 tile p-3.5 transition-colors duration-200 hover:border-foreground/25 motion-reduce:transition-none',
         onGoal && 'border-price-down/40',
       )}
     >
@@ -56,14 +59,14 @@ export function WatchCard({ item }: { item: WatchItemSummary }) {
       <Link
         to="/item/$id"
         params={{ id: item.id }}
-        className="line-clamp-2 min-h-10 leading-5 font-medium text-balance outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+        className="line-clamp-2 leading-5 font-medium text-balance outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
       >
         {item.name}
       </Link>
       <div className="min-h-5">
         <GoalBadge item={item} />
       </div>
-      <Sparkline points={item.sparkline} trend={fresh ? trendOf(item) : 'flat'} fluid />
+      <Sparkline points={item.sparkline} trend={fresh ? trendOf(item) : 'flat'} fluid height={44} />
       <div className="mt-auto flex items-end justify-between gap-2">
         <div>
           {item.price === null ? (
@@ -90,7 +93,16 @@ export function WatchCard({ item }: { item: WatchItemSummary }) {
             </p>
           ) : null}
         </div>
-        <ArrowCircle />
+        <Button
+          variant="outline"
+          size="icon-lg"
+          className="relative z-10 size-11 rounded-full"
+          aria-label={strings.common.checkNow}
+          disabled={checking}
+          onClick={() => actions.checkNow(item)}
+        >
+          <RefreshCw className={cn('size-4', checking && 'animate-spin')} />
+        </Button>
       </div>
     </article>
   );
