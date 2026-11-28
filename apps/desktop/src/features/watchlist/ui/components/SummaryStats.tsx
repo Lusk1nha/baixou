@@ -75,7 +75,7 @@ export function SummaryStats({
   const attention = countByFilter(items).attention;
   const common = { onSelect };
   return (
-    <Stagger className="-mx-4 flex shrink-0 snap-x scroll-px-4 [scrollbar-width:none] gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden">
+    <Stagger className="-mx-4 flex shrink-0 snap-x scroll-px-4 [scrollbar-width:none] gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden">
       <Stat
         {...common}
         icon={Eye}
