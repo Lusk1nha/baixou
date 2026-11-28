@@ -12,6 +12,7 @@ use super::Status;
 pub const CHANGED: &str = "watch://changed";
 
 /// The event that tells the webview to go to a page (`/item/<id>`), after a click on a notification.
+#[cfg(target_os = "linux")]
 pub const NAVIGATE: &str = "app://navigate";
 
 #[derive(Clone, Serialize)]

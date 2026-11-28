@@ -4,20 +4,41 @@
     {
       "name": "baixou-web",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["dev:web"],
+      "runtimeArgs": [
+        "dev:web"
+      ],
       "port": 1420
     },
     {
       "name": "fake-store",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["fake-store"],
+      "runtimeArgs": [
+        "fake-store"
+      ],
       "port": 4545
     },
     {
       "name": "baixou-desktop",
       "runtimeExecutable": "env",
-      "runtimeArgs": ["BAIXOU_DATA_DIR=.baixou-data", "pnpm", "dev"],
+      "runtimeArgs": [
+        "BAIXOU_DATA_DIR=.baixou-data",
+        "pnpm",
+        "dev"
+      ],
       "port": 1420
+    },
+    {
+      "name": "baixou-ui",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "../baixou-ui/apps/desktop",
+        "exec",
+        "vite",
+        "--port",
+        "1430"
+      ],
+      "port": 1430
     }
   ]
 }
