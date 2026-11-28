@@ -19,7 +19,7 @@ import { ErrorState } from '@/shared/ui/states/ErrorState';
 import { FlightChart } from '../components/FlightChart';
 import { FlightDates } from '../components/FlightDates';
 import { DealBadge } from '../components/Deal';
-import { dealFor, dealReasons, noFareText } from '../components/deal';
+import { dealFor, dealReasons, noFareText } from '../components/deal-read';
 import { summary } from '../components/flight-summary';
 import { useFlight } from '../../application/flight-queries';
 import { flightsStrings as s } from '../../strings';

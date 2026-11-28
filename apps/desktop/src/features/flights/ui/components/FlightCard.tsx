@@ -17,7 +17,7 @@ import { Sparkline } from '@/shared/ui/Sparkline';
 import { flightsStrings as s } from '../../strings';
 import { DayStrip } from './DayStrip';
 import { DealBadge } from './Deal';
-import { dealFor, dealReasons, noFareText } from './deal';
+import { dealFor, dealReasons, noFareText } from './deal-read';
 import { summary } from './flight-summary';
 
 /** The same comparison as the delta beside the price (this check against the one before), so colours agree. */
