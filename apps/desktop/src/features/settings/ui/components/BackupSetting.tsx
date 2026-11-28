@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 
 import {
   useExportBackup,
+  useExportHistoryCsv,
   useImportBackup,
   usePickBackupFile,
 } from '../../application/settings-queries';
@@ -18,6 +19,7 @@ const t = s.backup;
 /** Export everything to a file, or restore from one. Restoring replaces everything, so it asks twice. */
 export function BackupSetting() {
   const exporter = useExportBackup();
+  const csv = useExportHistoryCsv();
   const importer = useImportBackup();
   const picker = usePickBackupFile();
   const [path, setPath] = useState('');
@@ -62,6 +64,19 @@ export function BackupSetting() {
         >
           {exporter.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
           {exporter.isPending ? t.exporting : t.export}
+        </Button>
+      </SettingRow>
+      <SettingRow title={t.csvTitle} hint={t.csvHint}>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={csv.isPending}
+          onClick={() =>
+            csv.mutate(undefined, { onSuccess: (file) => toast.success(t.csvExported(file)) })
+          }
+        >
+          {csv.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
+          {csv.isPending ? t.csvExporting : t.csvExport}
         </Button>
       </SettingRow>
       <form onSubmit={onImport} className="py-4">

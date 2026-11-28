@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { WatchItemSummary } from '@/domain';
 
 import {
+  copiedProductLink,
   countByFilter,
   matchesFilter,
   matchesQuery,
@@ -115,5 +116,25 @@ describe('search', () => {
     expect(matchesQuery(café, 'amazon')).toBe(true);
     expect(matchesQuery(café, 'kabum')).toBe(false);
     expect(matchesQuery(café, '   ')).toBe(true);
+  });
+});
+
+describe('copiedProductLink', () => {
+  it('takes one product address and names the store without www', () => {
+    expect(copiedProductLink(' https://www.kabum.com.br/produto/123/ps5 ')).toEqual({
+      url: 'https://www.kabum.com.br/produto/123/ps5',
+      host: 'kabum.com.br',
+    });
+  });
+  it('ignores text, home pages and other schemes', () => {
+    for (const text of [
+      '',
+      'oi tudo bem',
+      'https://a.com/x y',
+      'https://www.kabum.com.br/',
+      'ftp://a.com/x',
+      'file:///etc/passwd',
+    ])
+      expect(copiedProductLink(text)).toBeNull();
   });
 });

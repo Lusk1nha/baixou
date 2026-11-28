@@ -28,6 +28,47 @@ pub fn tray_last_run_line(at: Option<&str>) -> String {
     )
 }
 
+/// The tray menu's third line: the clock time of the next check, `None` when nothing is watched.
+pub fn tray_next_line(at: Option<&str>) -> String {
+    at.map_or_else(
+        || "Nada para checar".to_owned(),
+        |at| format!("Próxima checagem: {at}"),
+    )
+}
+
+pub const TRAY_DROPS_TITLE: &str = "Maiores quedas da semana";
+
+/// Up to three lines for the tray menu: the items that fell most in the week (same rule as the weekly summary:
+/// healthy reads only), `↓ 8% · name · R$ 3.379,90`.
+pub fn tray_drop_lines(items: &[ItemSummary]) -> Vec<String> {
+    // Biggest by percent, since that is what each line says (the summary ranks by money).
+    let mut falls: Vec<(i64, &ItemSummary)> = items
+        .iter()
+        .filter(|i| i.status == "active" && i.health == "healthy")
+        .filter_map(|i| {
+            let fall = i.week_ago_price? - i.price?;
+            (fall > 0).then(|| (fall * 100 / i.week_ago_price.unwrap_or(1), i))
+        })
+        .collect();
+    falls.sort_by_key(|(percent, _)| std::cmp::Reverse(*percent));
+    falls
+        .iter()
+        .take(3)
+        .filter_map(|(percent, item)| {
+            let name: String = item.name.chars().take(28).collect();
+            let ellipsis = if item.name.chars().count() > 28 {
+                "…"
+            } else {
+                ""
+            };
+            Some(format!(
+                "↓ {percent}% · {name}{ellipsis} · {}",
+                money(item.price?)
+            ))
+        })
+        .collect()
+}
+
 pub fn tray_tooltip(attention: usize) -> String {
     match attention {
         0 => TRAY_TOOLTIP.to_owned(),
@@ -181,6 +222,32 @@ mod tests {
             offer_count: 1,
             has_image: false,
         }
+    }
+
+    #[test]
+    fn the_tray_lists_the_three_biggest_falls_and_the_next_check() {
+        let items = [
+            row("Fone", 90_000, 95_000, None),
+            row("PS5", 399_000, 429_000, None),
+            row("TV", 600_000, 590_000, None),
+            row(
+                "Um nome de produto bem comprido que passa do limite",
+                80_000,
+                100_000,
+                None,
+            ),
+        ];
+        assert_eq!(
+            tray_drop_lines(&items),
+            [
+                "↓ 20% · Um nome de produto bem compr… · R$ 800,00",
+                "↓ 6% · PS5 · R$ 3.990,00",
+                "↓ 5% · Fone · R$ 900,00",
+            ]
+        );
+        assert!(tray_drop_lines(&[row("TV", 600_000, 590_000, None)]).is_empty());
+        assert_eq!(tray_next_line(Some("15:10")), "Próxima checagem: 15:10");
+        assert_eq!(tray_next_line(None), "Nada para checar");
     }
 
     #[test]

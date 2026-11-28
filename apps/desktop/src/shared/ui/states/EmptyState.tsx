@@ -24,7 +24,7 @@ export function EmptyState({ icon: Icon, art, title, description, children }: Em
     <Empty className="py-14">
       <EmptyHeader>
         {art ? (
-          <img src={art} alt="" className="mb-3 h-36 w-auto select-none" draggable={false} />
+          <img src={art} alt="" className="mb-3 h-40 w-auto select-none" draggable={false} />
         ) : (
           <EmptyMedia variant="icon" className="size-12 rounded-full border">
             <Icon className="size-5" aria-hidden />

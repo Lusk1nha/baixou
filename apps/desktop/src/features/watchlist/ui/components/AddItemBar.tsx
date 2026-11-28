@@ -18,6 +18,7 @@ import { useOpenPage } from '@/shared/application/use-open-page';
 import { useUiStore } from '@/shared/state/ui';
 
 import { goalOptions } from '../../domain/watchlist';
+import { useCopiedLink } from '../../application/use-copied-link';
 import { useAddItem, usePreviewLink } from '../../application/watchlist-queries';
 import { watchlistStrings as s } from '../../strings';
 
@@ -316,6 +317,7 @@ export function AddItemBar({
   };
 
   const open = preview.isPending || preview.data !== undefined;
+  const copied = useCopiedLink(url.trim() === '' && !open);
 
   return (
     <div className={cn(!bare && 'tile transition-colors focus-within:border-ring')}>
@@ -363,6 +365,29 @@ export function AddItemBar({
         )}
       </form>
       {error ? <p className="px-4 pb-3 text-xs text-destructive">{s.pasteEmpty}</p> : null}
+      {copied.link && url.trim() === '' && !open ? (
+        <div
+          role="status"
+          className="mx-2 mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground"
+        >
+          <ClipboardPaste className="size-4 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">{s.copied.label(copied.link.host)}</span>
+          <Button
+            size="sm"
+            onClick={() => {
+              const link = copied.link;
+              if (!link) return;
+              setUrl(link.url);
+              preview.mutate(link.url);
+            }}
+          >
+            {s.copied.add}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={copied.dismiss}>
+            {s.copied.dismiss}
+          </Button>
+        </div>
+      ) : null}
       <AnimatePresence initial={false}>
         {open ? (
           <motion.div

@@ -7,7 +7,7 @@ import { useMediaQuery } from '@/shared/application/use-media-query';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ItemInspector } from '@/features/item';
 import { ease } from '@/shared/ui/ease';
-import capivaraWaiting from '@/shared/ui/states/capivara-waiting.svg';
+import capivaraWaiting from '@/shared/ui/states/capivara-waiting.png';
 import { EmptyState } from '@/shared/ui/states/EmptyState';
 import { ErrorState } from '@/shared/ui/states/ErrorState';
 

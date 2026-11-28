@@ -2,7 +2,10 @@
 //! AppIndicator extension; Linux indicators ignore clicks, so everything is in the menu: what needs attention, when
 //! it last checked, "check now", open, quit. The icon gets a red dot while something needs attention.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{
+    Mutex,
+    atomic::{AtomicBool, Ordering},
+};
 
 use tauri::{
     App, AppHandle, Manager, Wry,
@@ -15,11 +18,21 @@ use crate::{background::Status, state::AppState, texts};
 
 pub const MAIN_WINDOW: &str = "main";
 
-/// The menu lines that change, and whether the icon currently shows the dot.
+/// What the menu shows now (rebuilt only when it changes) and whether the icon currently shows the dot.
 pub struct TrayMenu {
-    attention: MenuItem<Wry>,
-    last_run: MenuItem<Wry>,
+    shown: Mutex<String>,
     flagged: AtomicBool,
+}
+
+/// What the tray shows besides the icon: after each scheduler run.
+pub struct TrayInfo {
+    pub attention: usize,
+    /// Clock time (`14:32`) of the run that just ended, `None` before the first.
+    pub last_run: Option<String>,
+    /// Clock time of the next check due, `None` when nothing is watched.
+    pub next_check: Option<String>,
+    /// Up to three lines: the biggest falls of the week.
+    pub drops: Vec<String>,
 }
 
 pub fn show_main_window(app: &AppHandle) {
@@ -38,39 +51,50 @@ fn attention_icon() -> Image<'static> {
     tauri::include_image!("icons/tray-attention.png")
 }
 
-pub fn build(app: &App) -> tauri::Result<TrayIcon> {
-    let attention = MenuItem::with_id(
-        app,
-        "attention",
-        texts::tray_attention_line(0),
-        false,
-        None::<&str>,
-    )?;
-    let last_run = MenuItem::with_id(
-        app,
+fn menu(app: &impl Manager<Wry>, info: &TrayInfo) -> tauri::Result<Menu<Wry>> {
+    let line = |id: &str, text: String| MenuItem::with_id(app, id, text, false, None::<&str>);
+    let attention = line("attention", texts::tray_attention_line(info.attention))?;
+    let last_run = line(
         "last_run",
-        texts::tray_last_run_line(None),
-        false,
-        None::<&str>,
+        texts::tray_last_run_line(info.last_run.as_deref()),
     )?;
+    let next = line("next", texts::tray_next_line(info.next_check.as_deref()))?;
     let check = MenuItem::with_id(app, "check", texts::TRAY_CHECK_NOW, true, None::<&str>)?;
     let open = MenuItem::with_id(app, "open", texts::TRAY_OPEN, true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", texts::TRAY_QUIT, true, None::<&str>)?;
-    let menu = Menu::with_items(
-        app,
-        &[
-            &attention,
-            &last_run,
-            &PredefinedMenuItem::separator(app)?,
-            &check,
-            &open,
-            &PredefinedMenuItem::separator(app)?,
-            &quit,
-        ],
-    )?;
+    let menu = Menu::with_items(app, &[&attention, &last_run, &next])?;
+    if !info.drops.is_empty() {
+        menu.append(&PredefinedMenuItem::separator(app)?)?;
+        menu.append(&line("drops", texts::TRAY_DROPS_TITLE.to_owned())?)?;
+        for (i, text) in info.drops.iter().enumerate() {
+            menu.append(&line(&format!("drop{i}"), text.clone())?)?;
+        }
+    }
+    menu.append(&PredefinedMenuItem::separator(app)?)?;
+    menu.append(&check)?;
+    menu.append(&open)?;
+    menu.append(&PredefinedMenuItem::separator(app)?)?;
+    menu.append(&quit)?;
+    Ok(menu)
+}
+
+fn signature(info: &TrayInfo) -> String {
+    format!(
+        "{}|{:?}|{:?}|{:?}",
+        info.attention, info.last_run, info.next_check, info.drops
+    )
+}
+
+pub fn build(app: &App) -> tauri::Result<TrayIcon> {
+    let info = TrayInfo {
+        attention: 0,
+        last_run: None,
+        next_check: None,
+        drops: Vec::new(),
+    };
+    let menu = menu(app, &info)?;
     app.manage(TrayMenu {
-        attention,
-        last_run,
+        shown: Mutex::new(signature(&info)),
         flagged: AtomicBool::new(false),
     });
     TrayIconBuilder::with_id("main")
@@ -126,24 +150,26 @@ pub fn quit_gracefully(app: &AppHandle) {
     });
 }
 
-/// After each scheduler run: the tooltip, the two menu lines (the run's clock time is now) and the icon.
-pub fn set_status(app: &AppHandle, attention: usize) {
-    let Some(menu) = app.try_state::<TrayMenu>() else {
+/// After each scheduler run: the tooltip, the menu (rebuilt only when a line changed) and the icon.
+pub fn set_status(app: &AppHandle, info: &TrayInfo) {
+    let Some(state) = app.try_state::<TrayMenu>() else {
         return;
     };
-    let _ = menu
-        .attention
-        .set_text(texts::tray_attention_line(attention));
-    let _ = menu.last_run.set_text(texts::tray_last_run_line(Some(
-        &jiff::ZonedDateTime::now().strftime("%H:%M").to_string(),
-    )));
     let Some(tray) = app.tray_by_id("main") else {
         return;
     };
-    let _ = tray.set_tooltip(Some(texts::tray_tooltip(attention)));
+    let sig = signature(info);
+    let changed = state
+        .shown
+        .lock()
+        .is_ok_and(|mut shown| std::mem::replace(&mut *shown, sig.clone()) != sig);
+    if changed && let Ok(menu) = menu(app, info) {
+        let _ = tray.set_menu(Some(menu));
+    }
+    let _ = tray.set_tooltip(Some(texts::tray_tooltip(info.attention)));
     // The icon changes only when the state does: an indicator redraws on every `set_icon`.
-    let flagged = attention > 0;
-    if menu.flagged.swap(flagged, Ordering::Relaxed) != flagged {
+    let flagged = info.attention > 0;
+    if state.flagged.swap(flagged, Ordering::Relaxed) != flagged {
         let _ = tray.set_icon(Some(if flagged {
             attention_icon()
         } else {

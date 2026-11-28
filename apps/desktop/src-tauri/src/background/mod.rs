@@ -132,7 +132,22 @@ pub fn spawn(
                             || matches!(i.health, "stale" | "blocked" | "price_not_found" | "gone")
                     })
                     .count();
-                crate::tray::set_status(&scheduler_app, attention);
+                let clock = |ms: i64| {
+                    jiff::Timestamp::from_millisecond(ms).ok().map(|t| {
+                        t.to_zoned_datetime(jiff::tz::TimeZone::system())
+                            .strftime("%H:%M")
+                            .to_string()
+                    })
+                };
+                crate::tray::set_status(
+                    &scheduler_app,
+                    &crate::tray::TrayInfo {
+                        attention,
+                        last_run: clock(now_ms()),
+                        next_check: scheduler_db.next_check_at().ok().flatten().and_then(clock),
+                        drops: crate::texts::tray_drop_lines(&items),
+                    },
+                );
             }
             // A tick after a suspend simply finds everything that became due meanwhile (catch-up).
             let _ = tokio::time::timeout(TICK, status.wake_scheduler.notified()).await;

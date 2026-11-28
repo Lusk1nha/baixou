@@ -162,6 +162,7 @@ pub fn run() -> tauri::Result<()> {
             settings::get_diagnostics,
             settings::clear_image_cache,
             settings::export_backup,
+            settings::export_history_csv,
             settings::import_backup,
             settings::product_image,
             pages::open_page,
