@@ -1,7 +1,8 @@
 name: Release
 
-# Push a tag like v0.1.0 (the same version as apps/desktop/src-tauri/tauri.conf.json). The AppImage is built and attached
-# to a DRAFT release: read the notes, then publish it by hand.
+# `node scripts/version.mjs set X.Y.Z`, merge, then push the tag `vX.Y.Z`. This builds the AppImage, .deb and .rpm and
+# attaches them (with SHA256SUMS) to a DRAFT release: read the notes, then publish it by hand. Publishing it is what
+# updates the AUR package (aur.yml).
 on:
   push:
     tags: ['v*']
@@ -14,16 +15,15 @@ env:
   APPIMAGE_EXTRACT_AND_RUN: 1
 
 jobs:
-  appimage:
+  linux:
     # The AppImage bundles the build machine's glib, and a rolling distro (Arch, CachyOS, Manjaro) has a newer one:
     # its system libraries then miss symbols the old bundled glib lacks (22.04's 2.72 crashed the tray on Manjaro).
+    # The .deb and .rpm link the system's libraries instead.
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - name: The tag must match the app version
-        run: |
-          version=$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)
-          test "v$version" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != app version v$version"; exit 1; }
+      - uses: actions/checkout@v7
+      - name: The tag must match every version in the repository
+        run: node scripts/version.mjs check "${GITHUB_REF_NAME}"
       - name: System libraries for Tauri
         run: |
           sudo apt-get update
@@ -32,8 +32,8 @@ jobs:
         with:
           toolchain: '1.95.0'
       - uses: Swatinem/rust-cache@v2
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -43,6 +43,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd target/release/bundle/appimage
-          sha256sum Baixou_*.AppImage > SHA256SUMS
-          gh release create "${GITHUB_REF_NAME}" Baixou_*.AppImage SHA256SUMS --draft --generate-notes --title "Baixou ${GITHUB_REF_NAME}"
+          cd target/release/bundle
+          cp appimage/*.AppImage deb/*.deb rpm/*.rpm .
+          sha256sum *.AppImage *.deb *.rpm > SHA256SUMS
+          gh release create "${GITHUB_REF_NAME}" *.AppImage *.deb *.rpm SHA256SUMS --draft --generate-notes --title "Baixou ${GITHUB_REF_NAME}"

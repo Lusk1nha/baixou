@@ -1,0 +1,49 @@
+name: AUR
+
+# Publishing a release updates the `baixou-bin` package on the AUR: pkgver and the checksums are filled in here (from the
+# release's own .deb) and pushed over SSH. It needs the repository secret AUR_SSH_PRIVATE_KEY, the key registered on the
+# maintainer's AUR account; without it this passes and says so. Setup: docs/RELEASING.md.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish to the AUR, e.g. v0.1.2'
+        required: true
+
+jobs:
+  baixou-bin:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    env:
+      AUR_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Update the package and push it to the AUR
+        run: |
+          set -euo pipefail
+          if [ -z "$AUR_KEY" ]; then echo "No AUR_SSH_PRIVATE_KEY secret: nothing to do."; exit 0; fi
+          pacman -Syu --noconfirm --needed git openssh pacman-contrib
+          useradd -m builder
+          cp -r packaging/aur /home/builder/pkg
+          install -d -m700 /home/builder/.ssh
+          printf '%s\n' "$AUR_KEY" > /home/builder/.ssh/id_ed25519
+          chmod 600 /home/builder/.ssh/id_ed25519
+          ssh-keyscan aur.archlinux.org > /home/builder/.ssh/known_hosts
+          chown -R builder /home/builder
+          su builder -c '
+            set -euo pipefail
+            cd ~/pkg
+            sed -i "s/^pkgver=.*/pkgver=${TAG#v}/; s/^pkgrel=.*/pkgrel=1/" PKGBUILD
+            updpkgsums
+            makepkg --printsrcinfo > .SRCINFO
+            git clone ssh://aur@aur.archlinux.org/baixou-bin.git ~/aur
+            cp PKGBUILD .SRCINFO ~/aur/
+            cd ~/aur
+            git add PKGBUILD .SRCINFO
+            git diff --cached --quiet && { echo "AUR is already up to date."; exit 0; }
+            git -c user.name="github-actions" -c user.email="actions@users.noreply.github.com" commit -m "Update to ${TAG#v}"
+            git push
+          '

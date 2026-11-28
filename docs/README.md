@@ -12,6 +12,7 @@ These documents are the **source of truth** for the design. If a doc is wrong or
 | [THEME.md](THEME.md)               | Colours in one file: layers, tokens, light and dark                            |
 | [SECURITY.md](SECURITY.md)         | The few cheap basics we keep (security is intentionally light)                 |
 | [ENVIRONMENT.md](ENVIRONMENT.md)   | Dev setup, fakes, targets, sharing builds with family                          |
+| [RELEASING.md](RELEASING.md)       | Cutting a release, what it ships, the AUR package                              |
 | [DECISIONS.md](DECISIONS.md)       | Decisions (D1…), why, and the trigger to revisit                               |
 | [PLAN.md](PLAN.md)                 | Phases, scope, **current state table**                                         |
 | [spikes.md](spikes.md)             | Spike results                                                                  |
