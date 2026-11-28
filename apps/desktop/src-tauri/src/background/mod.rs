@@ -5,6 +5,7 @@
 
 mod events;
 mod notifier;
+mod summary;
 
 use std::{
     sync::{
@@ -81,6 +82,7 @@ pub fn spawn(
         while !notifier_status.is_stopping() {
             telegram.refresh(&db);
             deliver(&notifier_watch, &db, &desktop, telegram.channel()).await;
+            summary::send_if_due(&db, &desktop).await;
             let _ = tokio::time::timeout(TICK, notifier_status.wake_notifier.notified()).await;
         }
     });

@@ -170,6 +170,22 @@ impl Database {
         })
     }
 
+    /// Unix ms of the last weekly summary, `None` before the first.
+    ///
+    /// # Errors
+    /// `Storage`.
+    pub fn summary_sent_at(&self) -> Result<Option<i64>> {
+        Ok(self.get("summary.sent_at")?.and_then(|v| v.parse().ok()))
+    }
+
+    /// Remembers when the weekly summary last went out.
+    ///
+    /// # Errors
+    /// `Storage`.
+    pub fn save_summary_sent_at(&self, at: i64) -> Result<()> {
+        self.put("summary.sent_at", &at.to_string())
+    }
+
     /// What Settings shows about the AI judge.
     ///
     /// # Errors

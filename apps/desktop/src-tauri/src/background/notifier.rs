@@ -17,6 +17,19 @@ impl DesktopNotifier {
     }
 }
 
+impl DesktopNotifier {
+    /// One OS notification with this title and body.
+    pub fn show(&self, title: String, body: String) -> Result<(), String> {
+        self.app
+            .notification()
+            .builder()
+            .title(title)
+            .body(body)
+            .show()
+            .map_err(|e| e.to_string())
+    }
+}
+
 impl Notifier for DesktopNotifier {
     fn channel(&self) -> &'static str {
         "desktop"
@@ -24,14 +37,7 @@ impl Notifier for DesktopNotifier {
 
     fn send<'a>(&'a self, notice: &'a AlertNotice) -> BoxFuture<'a, Result<(), String>> {
         let (title, body) = texts::notification(notice);
-        let result = self
-            .app
-            .notification()
-            .builder()
-            .title(title)
-            .body(body)
-            .show()
-            .map_err(|e| e.to_string());
+        let result = self.show(title, body);
         Box::pin(async move { result })
     }
 }

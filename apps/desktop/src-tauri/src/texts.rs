@@ -1,6 +1,7 @@
 //! pt-BR texts the backend shows by itself (desktop notifications, tray menu). Everything the webview shows lives in
 //! the frontend's `strings.ts`; these are the only exceptions, because they appear with the window closed.
 
+use storage_sqlite::ItemSummary;
 use watch::{AlertKind, AlertNotice};
 
 pub const TRAY_OPEN: &str = "Abrir o Baixou";
@@ -82,6 +83,41 @@ pub fn notification(notice: &AlertNotice) -> (String, String) {
     (title, body)
 }
 
+/// The weekly summary: how many items fell this week, the three biggest falls and how many sit on their goal.
+/// `None` for an empty list (nothing to summarise).
+pub fn weekly_summary(items: &[ItemSummary]) -> Option<(String, String)> {
+    let watching: Vec<_> = items.iter().filter(|i| i.status == "active").collect();
+    if watching.is_empty() {
+        return None;
+    }
+    let mut falls: Vec<(i64, &ItemSummary)> = watching
+        .iter()
+        .filter(|i| i.health == "healthy")
+        .filter_map(|i| Some((i.week_ago_price? - i.price?, *i)))
+        .filter(|(fall, _)| *fall > 0)
+        .collect();
+    falls.sort_by_key(|(fall, _)| std::cmp::Reverse(*fall));
+    let on_goal = watching
+        .iter()
+        .filter(|i| i.health == "healthy" && i.price.zip(i.target).is_some_and(|(p, t)| p <= t))
+        .count();
+    let mut lines = vec![format!(
+        "{} acompanhados, {} caíram, {} na meta.",
+        watching.len(),
+        falls.len(),
+        on_goal
+    )];
+    for (fall, item) in falls.iter().take(3) {
+        lines.push(format!(
+            "• {}: {} (−{} na semana)",
+            item.name,
+            item.price.map(money).unwrap_or_default(),
+            money(*fall)
+        ));
+    }
+    Some(("Resumo da semana".to_owned(), lines.join("\n")))
+}
+
 /// Sent to the chat right after setup finds it, so the person sees it worked.
 pub const TELEGRAM_WELCOME: &str =
     "Pronto! Os avisos do Baixou vão chegar aqui quando um preço baixar.";
@@ -107,6 +143,43 @@ mod tests {
         assert_eq!(tray_attention_line(3), "3 itens precisam de atenção");
         assert_eq!(tray_last_run_line(None), "Ainda não checou");
         assert_eq!(tray_last_run_line(Some("14:32")), "Última checagem: 14:32");
+    }
+
+    fn row(name: &str, price: i64, week_ago: i64, target: Option<i64>) -> ItemSummary {
+        ItemSummary {
+            id: name.into(),
+            name: name.into(),
+            host: String::new(),
+            store: String::new(),
+            url: String::new(),
+            status: "active",
+            health: "healthy",
+            price: Some(price),
+            previous_price: None,
+            week_ago_price: Some(week_ago),
+            lowest_price: None,
+            target,
+            sparkline: vec![],
+            last_seen_at: None,
+            last_checked_at: None,
+            offer_count: 1,
+        }
+    }
+
+    #[test]
+    fn the_weekly_summary_counts_and_names_the_biggest_falls() {
+        let items = [
+            row("PS5", 399_000, 429_000, Some(400_000)),
+            row("TV", 600_000, 590_000, None),
+            row("Fone", 90_000, 95_000, None),
+        ];
+        let (title, body) = weekly_summary(&items).unwrap();
+        assert_eq!(title, "Resumo da semana");
+        assert_eq!(
+            body,
+            "3 acompanhados, 2 caíram, 1 na meta.\n• PS5: R$ 3.990,00 (−R$ 300,00 na semana)\n• Fone: R$ 900,00 (−R$ 50,00 na semana)"
+        );
+        assert!(weekly_summary(&[]).is_none());
     }
 
     #[test]
