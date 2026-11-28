@@ -71,6 +71,11 @@ describe('formatBytes', () => {
 
 describe('formatRelative boundaries', () => {
   const now = new Date('2026-11-27T12:00:00Z').getTime();
+  it('never rounds up into the next unit ("há 24 horas", "há 60 minutos")', () => {
+    expect(formatRelative(new Date(now - 23.8 * 3_600_000).toISOString(), now)).toBe('há 23 horas');
+    expect(formatRelative(new Date(now - 59.6 * 60_000).toISOString(), now)).toBe('há 59 minutos');
+  });
+
   it('says minutes, and talks about the future too', () => {
     expect(formatRelative(new Date(now - 5 * 60_000).toISOString(), now)).toBe('há 5 minutos');
     expect(formatRelative(new Date(now + 2 * 3_600_000).toISOString(), now)).toBe('em 2 horas');
