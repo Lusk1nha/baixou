@@ -97,6 +97,7 @@ export function createTauriGateway(): Gateway {
     getDiagnostics: () => call(wire.diagnostics, 'get_diagnostics'),
     checkUpdate: () => call(wire.appUpdate.nullable(), 'check_update'),
     openUpdatePage: async () => void (await call(wire.unit, 'open_update_page')),
+    openAuthorPage: async () => void (await call(wire.unit, 'open_author_page')),
     openPage: async (url) => void (await call(wire.unit, 'open_page', { url })),
     subscribe: (onChange) => {
       // The shell emits this after every committed change it made on its own (background/events.rs).

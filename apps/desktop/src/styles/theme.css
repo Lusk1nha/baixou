@@ -37,6 +37,7 @@
   --brand-font: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --heading-font: 'Nunito Variable', var(--brand-font);
   --swatch-volt: oklch(0.87 0.15 122);
+  --swatch-ayu: oklch(0.81 0.13 82);
   --swatch-ocean: oklch(0.55 0.21 262);
   --swatch-indigo: oklch(0.511 0.262 277);
   --swatch-aurora: oklch(0.558 0.288 302);
@@ -203,6 +204,37 @@
 }
 :root.dark[data-palette='volt'] {
   --goal: oklch(0.87 0.15 122);
+}
+
+/* Ayu: the amber accent of Ayu Dark on its blue-black neutrals; dark text on the accent, like Volt. */
+:root[data-palette='ayu'],
+[data-swatch='ayu'] {
+  --hue: 262;
+  --brand-50: oklch(0.97 0.02 85);
+  --brand-100: oklch(0.94 0.045 85);
+  --brand-300: oklch(0.88 0.1 83);
+  --brand-400: oklch(0.84 0.12 82);
+  --brand-500: oklch(0.81 0.13 82);
+  --brand-600: oklch(0.74 0.13 78);
+  --brand-700: oklch(0.52 0.1 70);
+  --brand-900: oklch(0.38 0.07 65);
+  --brand-950: oklch(0.28 0.05 65);
+  --primary: oklch(0.81 0.13 82);
+  --primary-foreground: oklch(0.2 0.03 70);
+  --sidebar-primary: oklch(0.81 0.13 82);
+  --ring: oklch(0.74 0.12 80);
+  --goal: oklch(0.52 0.1 70);
+}
+:root.dark[data-palette='ayu'] {
+  --background: oklch(0.17 0.017 262);
+  --card: oklch(0.205 0.017 262);
+  --popover: oklch(0.23 0.017 262);
+  --secondary: oklch(0.265 0.017 262);
+  --muted: oklch(0.265 0.017 262);
+  --muted-foreground: oklch(0.7 0.02 262);
+  --sidebar: oklch(0.19 0.017 262);
+  --sidebar-accent: oklch(0.265 0.017 262);
+  --goal: oklch(0.81 0.13 82);
 }
 
 /* Ocean is the base `:root`, so its swatch repeats the one value it shows (the other palettes share their blocks above). */

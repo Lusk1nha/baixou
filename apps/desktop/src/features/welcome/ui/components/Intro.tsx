@@ -16,6 +16,7 @@ import { ease } from '@/shared/ui/ease';
 import capivaraLogo from '@/shared/ui/capivara-logo.png';
 
 import { welcomeStrings } from '../../strings';
+import { AuthorCredit } from './AuthorCredit';
 import { LookStep, NameStep, SystemStep } from './SetupSteps';
 
 const text = welcomeStrings.intro;
@@ -112,6 +113,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
           <ArrowRight aria-hidden />
         </Button>
       </footer>
+      <AuthorCredit className="pt-5 text-center" />
     </motion.main>
   );
 }
@@ -131,7 +133,7 @@ function Hero() {
           rotate: { type: 'spring', stiffness: 160, damping: 12 },
           y: { duration: 3, repeat: Infinity, ease: 'easeInOut' },
         }}
-        className="size-32 rounded-3xl shadow-2xl ring-1 ring-border select-none"
+        className="size-32 shadow-2xl select-none"
       />
       <motion.div
         initial={{ opacity: 0, y: -30, rotate: 8 }}

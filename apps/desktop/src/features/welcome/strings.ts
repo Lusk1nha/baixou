@@ -1,4 +1,6 @@
 export const welcomeStrings = {
+  madeBy: 'Feito por Lucas Pedro da Hora',
+  madeByLabel: 'Abrir o portfólio de Lucas Pedro da Hora no navegador',
   login: {
     greeting: 'De olho nos preços,',
     greetingAccent: 'sem você precisar olhar.',

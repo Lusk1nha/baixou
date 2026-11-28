@@ -5,3 +5,9 @@ export function useOpenPage() {
   const gateway = useGateway();
   return (url: string) => void gateway.openPage(url);
 }
+
+/** Opens the author's portfolio in the default browser. */
+export function useOpenAuthorPage() {
+  const gateway = useGateway();
+  return () => void gateway.openAuthorPage();
+}

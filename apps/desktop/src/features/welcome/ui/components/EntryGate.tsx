@@ -10,6 +10,7 @@ import capivaraLogo from '@/shared/ui/capivara-logo.png';
 import { useIntroStore } from '../../application/intro-store';
 import { greeting } from '../../domain/greeting';
 import { welcomeStrings } from '../../strings';
+import { AuthorCredit } from './AuthorCredit';
 import { Backdrop } from './Backdrop';
 import { Intro } from './Intro';
 
@@ -71,7 +72,7 @@ function Login({ onEnter }: { onEnter: () => void }) {
           draggable={false}
           animate={{ y: [0, -10, 0] }}
           transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-          className="size-28 rounded-3xl shadow-2xl ring-1 ring-border select-none"
+          className="size-28 shadow-2xl select-none"
         />
       </motion.div>
 
@@ -125,6 +126,8 @@ function Login({ onEnter }: { onEnter: () => void }) {
           </div>
         )}
       </div>
+
+      <AuthorCredit className="absolute inset-x-0 bottom-6" />
     </motion.main>
   );
 }

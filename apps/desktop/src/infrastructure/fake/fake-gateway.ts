@@ -584,6 +584,11 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
       return Promise.resolve();
     },
 
+    openAuthorPage: () => {
+      window.open('https://lucaspedro.dev', '_blank', 'noopener,noreferrer');
+      return Promise.resolve();
+    },
+
     openPage: (url) => {
       window.open(url, '_blank', 'noopener,noreferrer');
       return Promise.resolve();

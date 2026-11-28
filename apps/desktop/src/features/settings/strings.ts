@@ -1,4 +1,8 @@
 export const settingsStrings = {
+  madeBy: 'Feito por',
+  author: 'Lucas Pedro da Hora',
+  authorLink: 'lucaspedro.dev',
+  authorLinkLabel: 'Abrir o portfólio de Lucas Pedro da Hora no navegador',
   title: 'Configurações',
   description: 'Aparência, notificações e como o Baixou roda no seu computador.',
   appearance: {

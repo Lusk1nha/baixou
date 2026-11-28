@@ -29,6 +29,7 @@ import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import type { CheckInterval } from '@/domain';
+import { useOpenAuthorPage } from '@/shared/application/use-open-page';
 import { strings } from '@/shared/i18n/strings';
 import { ErrorState } from '@/shared/ui/states/ErrorState';
 import { palettes, usePaletteStore, type Palette } from '@/shared/state/palette';
@@ -82,6 +83,7 @@ function ThemePicker() {
 
 const swatch: Record<Palette, string> = {
   volt: 'bg-[var(--swatch-volt)]',
+  ayu: 'bg-[var(--swatch-ayu)]',
   ocean: 'bg-[var(--swatch-ocean)]',
   indigo: 'bg-[var(--swatch-indigo)]',
   aurora: 'bg-[var(--swatch-aurora)]',
@@ -185,6 +187,7 @@ function SectionNav() {
 export function SettingsPage() {
   const settings = useSettings();
   const update = useUpdateSettings();
+  const openAuthor = useOpenAuthorPage();
 
   return (
     <>
@@ -319,6 +322,18 @@ export function SettingsPage() {
           <StoresSettings />
 
           <DemoSettings />
+
+          <p className="pb-2 text-center text-sm text-muted-foreground">
+            {s.madeBy} {s.author} ·{' '}
+            <button
+              type="button"
+              aria-label={s.authorLinkLabel}
+              onClick={openAuthor}
+              className="rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {s.authorLink}
+            </button>
+          </p>
         </div>
       </div>
     </>

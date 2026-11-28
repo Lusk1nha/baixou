@@ -37,7 +37,7 @@ Components, screens and charts only see layer 3 (classes) or `var(--token)`. Tok
 
 ## Palettes
 
-Volt (a soft lime on matte neutrals) is the default; Ocean is cobalt blue. `indigo`, `aurora` and `volt` (lime) are alternatives selected by `<html data-palette="…">`; each block in
+Ocean (cobalt blue, the brand colour of the logo and icons) is the default. `ayu` (the amber of Ayu Dark on blue-black neutrals; it also overrides the dark surfaces), `volt` (a soft lime on matte neutrals), `indigo` and `aurora` are alternatives selected by `<html data-palette="…">`; each block in
 `theme.css` only overrides `--hue` (the tint of every neutral) and the `--brand-*` scale, so no component changes. The choice
 lives in `shared/state/palette.ts` (persisted, applied before React by `public/boot.js`) and is changed from the `Ctrl K`
 palette. Price down/up and status colours are the same in every palette because they carry meaning.

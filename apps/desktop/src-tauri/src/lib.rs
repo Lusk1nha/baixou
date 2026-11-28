@@ -165,6 +165,7 @@ pub fn run() -> tauri::Result<()> {
             settings::import_backup,
             settings::product_image,
             pages::open_page,
+            pages::open_author_page,
             update::check_update,
             update::open_update_page,
         ])
