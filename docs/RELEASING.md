@@ -4,14 +4,22 @@ A release is a tag. CI builds the installers; publishing the draft is what reach
 
 ## Cutting a release
 
-1. `node scripts/version.mjs set 0.2.0` edits every place that carries the version (`package.json` ×2, `tauri.conf.json`,
-   `[workspace.package]` and the lockfile). `node scripts/version.mjs check` fails when they disagree; CI runs it.
-2. Commit, open a PR, merge. Use `pnpm check` first.
-3. `git tag v0.2.0 && git push origin v0.2.0`. `release.yml` refuses a tag that does not match the version, then builds
-   on `ubuntu-24.04` and creates a **draft** release with `Baixou_<v>_amd64.AppImage`, the `.deb`, the `.rpm` and
-   `SHA256SUMS`, with generated notes.
-4. Read the draft, try an installer, **publish it**. Publishing triggers `aur.yml`, and from then on
-   `releases/latest` (what the app's daily update check reads) points at it.
+One command, then one click:
+
+1. `pnpm release patch` (or `minor`, `major`, or an exact `X.Y.Z`; add `--dry-run` to see what it would change). It works on
+   a throwaway checkout of `origin/main`, so your branch and your open changes do not matter: it bumps the version in every
+   place (`package.json` ×2, `tauri.conf.json`, `[workspace.package]` and the lockfile; `node scripts/version.mjs check`
+   fails when they disagree and CI runs it), opens the PR with the commits since the last tag, and turns on auto-merge.
+   It needs `gh` logged in and "Allow auto-merge" on in the repository settings.
+2. When CI passes, GitHub merges the PR. That push to `main` starts `release.yml`: a small `gate` job reads the version,
+   skips if it was already released, and otherwise builds on `ubuntu-24.04` and `windows-2025` and creates a **draft**
+   release with `Baixou_<v>_amd64.AppImage`, the `.deb`, the `.rpm`, the Windows installer, `SHA256SUMS` and generated notes.
+   The draft has **no tag yet**: nothing pushes one, so no token beyond the default is needed.
+3. Read the draft, try an installer, **publish it**. Publishing creates the tag `vX.Y.Z` on the built commit, triggers
+   `aur.yml`, and from then on `releases/latest` (what the app's daily update check reads) points at it.
+
+If a build fails, fix what broke and press "Run workflow" on Release in the Actions tab: a leftover draft is replaced, a
+published version is skipped. A release that was built by pushing a `vX.Y.Z` tag by hand (the old flow) is also skipped.
 
 v0.2.1 is the first release built by this pipeline with all three Linux formats; the READMEs no longer carry the
 "NOTE" about availability. The AUR line in them still says "not published yet" until the package exists.

@@ -1,29 +1,65 @@
 name: Release
 
-# `node scripts/version.mjs set X.Y.Z`, merge, then push the tag `vX.Y.Z`. This builds the AppImage, .deb and .rpm and
-# attaches them (with SHA256SUMS) to a DRAFT release: read the notes, then publish it by hand. Publishing it is what
-# updates the AUR package (aur.yml).
+# Merging a version bump to main builds the release by itself: `pnpm release patch|minor|major` opens that PR (and turns
+# on auto-merge). This builds the AppImage, .deb, .rpm and the Windows installer and attaches them (with checksums) to a
+# DRAFT release that has no tag yet: read the notes, try an installer, then publish it by hand. Publishing creates the
+# tag on the built commit and updates the AUR (aur.yml). Nothing here pushes a tag, so no token beyond the default one.
+# A failed run is retried from the Actions tab ("Run workflow"): a leftover draft is replaced, a published version is skipped.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: [package.json] # the version is bumped in five files together; this one always changes with it
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 env:
   CARGO_INCREMENTAL: 0
   APPIMAGE_EXTRACT_AND_RUN: 1
 
 jobs:
+  # Does this commit carry a version nobody has released yet? Most pushes touching package.json (a Dependabot bump)
+  # do not, and stop here.
+  gate:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      build: ${{ steps.v.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/version.mjs check
+          version=$(node scripts/version.mjs print)
+          tag="v$version"
+          build=true
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null 2>&1; then
+            build=false # already tagged: released (or built by the old tag-driven flow)
+          elif [ "$(gh release view "$tag" --json isDraft --jq .isDraft 2> /dev/null)" = "false" ]; then
+            build=false
+          elif gh release view "$tag" > /dev/null 2>&1; then
+            gh release delete "$tag" --yes # a draft left by a failed run is rebuilt from scratch
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "Release $tag: build=$build" >> "$GITHUB_STEP_SUMMARY"
+
   linux:
+    needs: gate
+    if: needs.gate.outputs.build == 'true'
     # The AppImage bundles the build machine's glib, and a rolling distro (Arch, CachyOS, Manjaro) has a newer one:
     # its system libraries then miss symbols the old bundled glib lacks (22.04's 2.72 crashed the tray on Manjaro).
     # The .deb and .rpm link the system's libraries instead.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - name: The tag must match every version in the repository
-        run: node scripts/version.mjs check "${GITHUB_REF_NAME}"
       - name: System libraries for Tauri
         run: |
           sudo apt-get update
@@ -42,16 +78,17 @@ jobs:
       - name: Checksums and draft release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.gate.outputs.version }}
         run: |
           cd target/release/bundle
           cp appimage/*.AppImage deb/*.deb rpm/*.rpm .
           sha256sum *.AppImage *.deb *.rpm > SHA256SUMS
-          gh release create "${GITHUB_REF_NAME}" *.AppImage *.deb *.rpm SHA256SUMS --draft --generate-notes --title "Baixou ${GITHUB_REF_NAME}"
+          gh release create "$TAG" *.AppImage *.deb *.rpm SHA256SUMS --target "$GITHUB_SHA" --draft --generate-notes --title "Baixou $TAG"
 
   # Windows installer (NSIS, per user, no admin). Attached to the draft the Linux job creates; not signed, so
   # SmartScreen will warn. Checksum goes in its own file because SHA256SUMS is written by the Linux job.
   windows:
-    needs: linux
+    needs: [gate, linux]
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v7
@@ -70,7 +107,8 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.gate.outputs.version }}
         run: |
           cd target/release/bundle/nsis
           sha256sum *-setup.exe > SHA256SUMS-windows
-          gh release upload "${GITHUB_REF_NAME}" *-setup.exe SHA256SUMS-windows
+          gh release upload "$TAG" *-setup.exe SHA256SUMS-windows

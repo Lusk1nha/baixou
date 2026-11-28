@@ -9,6 +9,7 @@
   },
   "scripts": {
     "doctor": "node scripts/doctor.mjs",
+    "release": "node scripts/release.mjs",
     "audit": "pnpm audit --prod && cargo audit",
     "dev": "pnpm --filter @baixou/desktop tauri dev",
     "dev:web": "pnpm --filter @baixou/desktop dev:web",
