@@ -55,11 +55,37 @@ export const settingsStrings = {
     title: 'Comparar com IA',
     body: 'Opcional. Uma IA confere os resultados "nome parecido" das outras lojas e já marca os que são o mesmo produto. Quem confirma continua sendo você.',
     localTitle: 'Grátis e sem sair do seu computador, com o Ollama',
-    localSteps: [
-      'Instale o Ollama (ollama.com, ou o pacote ollama do seu sistema) e deixe ele aberto.',
-      'No terminal, baixe o modelo: ollama pull qwen2.5:7b (uns 5 GB; precisa de 8 GB de memória livre).',
-      'Clique em "Buscar modelos", escolha o modelo e ligue.',
-    ],
+    guide: {
+      installTitle: 'Instale o Ollama, o programa que roda a IA no seu computador',
+      systems: [
+        {
+          id: 'arch',
+          label: 'Arch / Manjaro',
+          note: 'Cole no terminal, uma linha de cada vez. A segunda deixa o Ollama ligado sempre que o computador abrir.',
+          commands: ['sudo pacman -S ollama', 'sudo systemctl enable --now ollama'],
+        },
+        {
+          id: 'linux',
+          label: 'Outro Linux',
+          note: 'O instalador oficial já deixa o Ollama rodando.',
+          commands: ['curl -fsSL https://ollama.com/install.sh | sh'],
+        },
+        {
+          id: 'desktop',
+          label: 'Windows e macOS',
+          note: 'Baixe o instalador em ollama.com/download, abra e termine a instalação. O Ollama fica na bandeja, rodando.',
+          commands: [],
+        },
+      ],
+      copy: (command: string) => `Copiar o comando ${command}`,
+      pullTitle: 'Baixe o modelo que compara os produtos',
+      pullCommand: 'ollama pull qwen2.5:7b',
+      pullNote:
+        'São uns 5 GB e precisa de uns 8 GB de memória livre. Pode demorar alguns minutos, dependendo da internet. Só se faz uma vez.',
+      turnOnTitle: 'Volte aqui e ligue',
+      turnOnNote:
+        'Clique em "Buscar modelos", deixe o qwen2.5:7b escolhido e clique em "Ligar". Na próxima busca, os resultados que a IA achar iguais ao seu produto já vêm marcados, com o motivo. Você ainda confirma cada um.',
+    },
     endpoint: 'Endereço',
     key: 'Chave (só para serviços na nuvem)',
     keyPlaceholder: 'Deixe vazio para o Ollama',

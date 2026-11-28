@@ -1,6 +1,6 @@
 import type { Alert } from './alert';
 import type { AddFlightInput, FlightDetail, FlightWatch } from './flight';
-import type { WatchItemDetail, WatchItemSummary } from './item';
+import type { ManualSearch, WatchItemDetail, WatchItemSummary } from './item';
 import type { AddItemInput, LinkPreview } from './link';
 import type { Money } from './money';
 import type { AlertRule } from './rules';
@@ -29,10 +29,19 @@ export type Gateway = {
   previewLink(url: string): Promise<LinkPreview>;
   addItem(input: AddItemInput): Promise<WatchItemSummary>;
   checkNow(id: string): Promise<WatchItemSummary>;
-  /** Reads another store's link and adds it to the item (nothing is saved without a price). */
-  addOffer(itemId: string, url: string): Promise<WatchItemDetail>;
+  /**
+   * Reads another store's link and adds it to the item (nothing is saved without a price). With `price` typed by
+   * the person nothing is read: the store is kept by the prices they type.
+   */
+  addOffer(itemId: string, url: string, price?: Money): Promise<WatchItemDetail>;
   /** Stops checking one store of the item; its history stays. */
   dropOffer(itemId: string, offerId: string): Promise<WatchItemDetail>;
+  /** Records a price the person typed for one store (one the app cannot read, or read wrong). */
+  setOfferPrice(itemId: string, offerId: string, price: Money): Promise<WatchItemDetail>;
+  /** Stores the app cannot search itself (they block it) that the item is not in yet. */
+  manualSearches(itemId: string): Promise<ManualSearch[]>;
+  /** Opens one of them in the browser, searching for the item. */
+  openManualSearch(itemId: string, host: string): Promise<void>;
   /** Searches the stores the item is not in yet; results come back as candidates to review. */
   findOffers(itemId: string): Promise<WatchItemDetail>;
   /** Watches a found candidate (its page is read first). */

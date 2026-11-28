@@ -22,7 +22,15 @@ import { strings } from '@/shared/i18n/strings';
 import { useMarkBought } from '../../application/item-queries';
 import { itemStrings as s } from '../../strings';
 
-export function MarkBoughtDialog({ itemId, price }: { itemId: string; price: Money | null }) {
+export function MarkBoughtDialog({
+  itemId,
+  price,
+  triggerClassName,
+}: {
+  itemId: string;
+  price: Money | null;
+  triggerClassName?: string;
+}) {
   const markBought = useMarkBought();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -52,9 +60,10 @@ export function MarkBoughtDialog({ itemId, price }: { itemId: string; price: Mon
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
-          <Button variant="outline">
+          <Button variant="secondary" className={triggerClassName}>
             <ShoppingBag />
-            {strings.common.markBought}
+            <span className="sm:hidden">{s.bought.short}</span>
+            <span className="max-sm:hidden">{strings.common.markBought}</span>
           </Button>
         }
       />

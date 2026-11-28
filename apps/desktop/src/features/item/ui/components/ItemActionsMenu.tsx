@@ -19,19 +19,29 @@ import {
 } from '@/components/ui/sheet';
 import type { WatchItemSummary } from '@/domain';
 import { strings } from '@/shared/i18n/strings';
+import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/shared/application/use-media-query';
 import { useOpenPage } from '@/shared/application/use-open-page';
 
 import { useItemActions } from '../../application/useItemActions';
 
-export function ItemActionsMenu({ item }: { item: WatchItemSummary }) {
+type Props = {
+  item: WatchItemSummary;
+  /** `manage`: only what changes the item's life (pause, archive), for screens that already show check and open. */
+  scope?: 'all' | 'manage';
+  /** A visible outlined button instead of the quiet ghost icon. */
+  outlined?: boolean;
+  className?: string;
+};
+
+export function ItemActionsMenu({ item, scope = 'all', outlined, className }: Props) {
   const openPage = useOpenPage();
   const actions = useItemActions();
   const paused = item.status === 'paused';
   const phone = useMediaQuery('(max-width: 767px)');
   const [open, setOpen] = useState(false);
 
-  const list = [
+  const all = [
     { icon: RefreshCw, label: strings.common.checkNow, run: () => actions.checkNow(item) },
     { icon: ExternalLink, label: strings.common.openPage, run: () => openPage(item.url) },
     {
@@ -49,14 +59,17 @@ export function ItemActionsMenu({ item }: { item: WatchItemSummary }) {
     },
   ];
 
+  const list = scope === 'manage' ? all.slice(2) : all;
+  const trigger = (extra?: string) => cn(outlined ? 'border-border' : '', className, extra);
+
   if (phone) {
     return (
       <>
         <Button
-          variant="ghost"
-          size="icon-sm"
+          variant={outlined ? 'outline' : 'ghost'}
+          size={outlined ? 'icon-lg' : 'icon-sm'}
           aria-label={`Ações para ${item.name}`}
-          className="relative after:absolute after:-inset-2.5"
+          className={trigger(outlined ? '' : 'relative after:absolute after:-inset-2.5')}
           onClick={() => setOpen(true)}
         >
           <MoreHorizontal />
@@ -93,7 +106,12 @@ export function ItemActionsMenu({ item }: { item: WatchItemSummary }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="ghost" size="icon-sm" aria-label={`Ações para ${item.name}`}>
+          <Button
+            variant={outlined ? 'outline' : 'ghost'}
+            size={outlined ? 'icon-lg' : 'icon-sm'}
+            aria-label={`Ações para ${item.name}`}
+            className={trigger()}
+          >
             <MoreHorizontal />
           </Button>
         }
@@ -101,7 +119,7 @@ export function ItemActionsMenu({ item }: { item: WatchItemSummary }) {
       <DropdownMenuContent align="end" className="min-w-48">
         {list.map(({ icon: Icon, label, run }, i) => (
           <Fragment key={label}>
-            {i === 2 ? <DropdownMenuSeparator /> : null}
+            {scope === 'all' && i === 2 ? <DropdownMenuSeparator /> : null}
             <DropdownMenuItem onClick={run}>
               <Icon />
               {label}

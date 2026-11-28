@@ -31,12 +31,21 @@ export function AddItemDialog() {
         <Plus />
         {s.add}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>{s.add}</DialogTitle>
-          <DialogDescription>{s.addHint}</DialogDescription>
+      <DialogContent className="gap-5 p-0 sm:max-w-lg">
+        <DialogHeader className="flex-row items-center gap-3 px-5 pt-5 pr-12">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+            <Plus className="size-5" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <DialogTitle>{s.add}</DialogTitle>
+            <DialogDescription>{s.addHint}</DialogDescription>
+          </div>
         </DialogHeader>
-        <AddItemBar bare autoFocus onDone={() => setOpen(false)} />
+        <div className="px-3 pb-3">
+          <div className="overflow-hidden tile transition-colors focus-within:border-ring">
+            <AddItemBar bare autoFocus onDone={() => setOpen(false)} />
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   );

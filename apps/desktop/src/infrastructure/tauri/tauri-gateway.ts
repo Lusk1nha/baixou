@@ -25,10 +25,19 @@ export function createTauriGateway(): Gateway {
       toLinkPreview(await call(wire.linkPreview, 'preview_link', { url })),
     addItem: async (input) => toItemSummary(await call(wire.itemSummary, 'add_item', { input })),
     checkNow: async (id) => toItemSummary(await call(wire.itemSummary, 'check_now', { id })),
-    addOffer: async (id, url) =>
-      toItemDetail(await call(wire.itemDetail, 'add_offer', { id, url })),
+    addOffer: async (id, url, price) =>
+      toItemDetail(
+        await call(wire.itemDetail, 'add_offer', { id, url, priceMinor: price ?? null }),
+      ),
     dropOffer: async (id, offerId) =>
       toItemDetail(await call(wire.itemDetail, 'drop_offer', { id, offerId })),
+    setOfferPrice: async (id, offerId, price) =>
+      toItemDetail(
+        await call(wire.itemDetail, 'set_offer_price', { id, offerId, priceMinor: price }),
+      ),
+    manualSearches: async (id) => call(z.array(wire.manualSearch), 'manual_searches', { id }),
+    openManualSearch: async (id, host) =>
+      void (await call(wire.unit, 'open_manual_search', { id, host })),
     findOffers: async (id) => toItemDetail(await call(wire.itemDetail, 'find_offers', { id })),
     acceptCandidate: async (id, candidateId) =>
       toItemDetail(await call(wire.itemDetail, 'accept_candidate', { id, candidateId })),

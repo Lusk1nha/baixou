@@ -158,7 +158,7 @@ export function WatchlistPage() {
     );
     body = (
       <>
-        <SummaryStats items={all} />
+        <SummaryStats items={all} filter={filter} onSelect={setFilter} />
         <AttentionBanners items={all} />
         <div className="hidden min-h-0 flex-1 gap-4 md:flex">
           <section className="flex min-w-0 flex-1 flex-col overflow-hidden tile">
@@ -215,7 +215,7 @@ export function WatchlistPage() {
   }
 
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4 pb-24 md:overflow-hidden md:p-6">
+    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4 pb-28 md:overflow-hidden md:p-6">
       {toolbar}
       {body}
     </div>

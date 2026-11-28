@@ -158,7 +158,12 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
   }
 
   /** Adds a store to the item at `price`, as if its page had just been read. */
-  function watchStore(item: WatchItemDetail, url: URL, price: number): WatchItemDetail {
+  function watchStore(
+    item: WatchItemDetail,
+    url: URL,
+    price: number,
+    manual = false,
+  ): WatchItemDetail {
     const host = url.hostname.replace(/^www\./, '');
     const at = iso(Date.now());
     const offers = [
@@ -173,6 +178,7 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
         price,
         lastSeenAt: at,
         best: false,
+        manual,
         history: [{ at, price }],
       },
     ];
@@ -240,6 +246,7 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
             price,
             lastSeenAt: at,
             best: false,
+            manual: false,
             history: [{ at, price }],
           },
         ],
@@ -299,12 +306,13 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
     },
 
     // Like the real backend: Mercado Livre and "sem-preco" links read no price; a link already watched is refused.
-    addOffer: async (id, raw) => {
+    addOffer: async (id, raw, typed) => {
       const item = find(id);
       const url = new URL(raw.trim());
       const host = url.hostname.replace(/^www\./, '');
       await wait(undefined);
       if (item.offers.some((o) => o.url === url.toString())) throw new Error('offer.duplicate');
+      if (typed !== undefined) return wait(replace(watchStore(item, url, typed, true)));
       if (host.includes('mercadolivre') || raw.includes('sem-preco')) {
         throw new Error('link.not_readable');
       }
@@ -347,6 +355,38 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
       const offers = item.offers.filter((o) => o.id !== offerId);
       return wait(replace(summarise({ ...item, offers, history: bestSeries(offers) })));
     },
+
+    setOfferPrice: async (id, offerId, price) => {
+      const item = find(id);
+      await wait(undefined);
+      const at = iso(Date.now());
+      const offers = item.offers.map((o) =>
+        o.id === offerId
+          ? {
+              ...o,
+              price,
+              lastSeenAt: at,
+              status: 'active' as const,
+              health: 'healthy' as const,
+              history: [...o.history, { at, price }],
+            }
+          : o,
+      );
+      return wait(replace(summarise({ ...item, offers, history: bestSeries(offers) })));
+    },
+
+    manualSearches: async (id) => {
+      const item = find(id);
+      const stores = [
+        { host: 'amazon.com.br', store: 'Amazon' },
+        { host: 'mercadolivre.com.br', store: 'Mercado Livre' },
+        { host: 'magazineluiza.com.br', store: 'Magazine Luiza' },
+        { host: 'casasbahia.com.br', store: 'Casas Bahia' },
+      ];
+      return wait(stores.filter((s) => !item.offers.some((o) => o.host.endsWith(s.host))));
+    },
+
+    openManualSearch: async () => wait(undefined),
 
     setPaused: async (id, paused) => {
       const item = find(id);

@@ -5,7 +5,7 @@ import type { WatchItemSummary } from '@/domain';
 import { CountUp } from '@/shared/ui/CountUp';
 import { Rise, Stagger } from '@/shared/ui/motion';
 
-import { countByFilter, summaryOf } from '../../domain/watchlist';
+import { countByFilter, summaryOf, type Filter } from '../../domain/watchlist';
 import { watchlistStrings as s } from '../../strings';
 
 function Stat({
@@ -14,61 +14,107 @@ function Stat({
   unit,
   value,
   tone,
+  filter,
+  active,
+  onSelect,
 }: {
   icon: LucideIcon;
   label: string;
   unit: string;
   value: number;
-  tone?: string;
+  /** Classes of the icon chip when there is something to show; a quiet chip otherwise. */
+  tone: string;
+  filter: Filter;
+  active: boolean;
+  onSelect: (filter: Filter) => void;
 }) {
   return (
-    <Rise className="bg-card px-4 py-3 max-md:min-w-36 max-md:shrink-0 max-md:snap-start md:px-5 md:py-4">
-      <div className="flex items-center justify-between gap-2 text-muted-foreground">
-        <p className="text-[13px]">{label}</p>
-        <Icon className="size-4" aria-hidden />
-      </div>
-      <p className="mt-2 flex items-baseline gap-1.5 md:mt-3">
-        <span
-          className={cn(
-            'text-2xl leading-none font-medium tracking-tight tabular-nums md:text-3xl',
-            value > 0 && tone,
-          )}
-        >
-          <CountUp value={value} />
+    <Rise className="max-md:w-44 max-md:shrink-0 max-md:snap-start">
+      <button
+        type="button"
+        aria-pressed={active}
+        onClick={() => onSelect(filter)}
+        className={cn(
+          'group flex h-full w-full flex-col gap-4 tile p-4 text-left transition-colors outline-none hover:border-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/50',
+          active && 'border-foreground/40 bg-muted/40',
+        )}
+      >
+        <span className="flex items-center gap-2.5">
+          <span
+            className={cn(
+              'flex size-9 shrink-0 items-center justify-center rounded-xl',
+              value > 0 ? tone : 'bg-muted text-muted-foreground',
+            )}
+          >
+            <Icon className="size-[18px]" aria-hidden />
+          </span>
+          <span className="text-[13px] leading-tight text-muted-foreground">{label}</span>
         </span>
-        <span className="text-xs text-muted-foreground">{unit}</span>
-      </p>
+        <span className="flex items-baseline gap-1.5">
+          <span className="text-4xl leading-none font-bold tracking-tight tabular-nums">
+            <CountUp value={value} />
+          </span>
+          <span className="text-sm text-muted-foreground">{unit}</span>
+        </span>
+      </button>
     </Rise>
   );
 }
 
-/** One bordered strip, four cells split by hairlines: the numbers read as a row, not as four cards. */
-export function SummaryStats({ items }: { items: WatchItemSummary[] }) {
+/** Four cards that double as shortcuts: pressing one filters the list below to that group. */
+export function SummaryStats({
+  items,
+  filter,
+  onSelect,
+}: {
+  items: WatchItemSummary[];
+  filter: Filter;
+  onSelect: (filter: Filter) => void;
+}) {
   const summary = summaryOf(items);
   const attention = countByFilter(items).attention;
+  const common = { onSelect };
   return (
-    <Stagger className="flex shrink-0 snap-x [scrollbar-width:none] gap-px overflow-x-auto rounded-2xl border bg-border md:grid md:grid-cols-2 md:overflow-hidden lg:grid-cols-4 [&::-webkit-scrollbar]:hidden">
-      <Stat icon={Eye} label={s.stats.watching} unit={s.units.watching} value={summary.watching} />
+    <Stagger className="-mx-4 flex shrink-0 snap-x scroll-px-4 [scrollbar-width:none] gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden">
       <Stat
+        {...common}
+        icon={Eye}
+        label={s.stats.watching}
+        unit={s.units.watching}
+        value={summary.watching}
+        tone="bg-muted text-foreground"
+        filter="all"
+        active={filter === 'all'}
+      />
+      <Stat
+        {...common}
         icon={TrendingDown}
         label={s.stats.dropped}
         unit={s.units.dropped}
         value={summary.droppedThisWeek}
-        tone="text-price-down"
+        tone="bg-price-down-bg text-price-down"
+        filter="dropping"
+        active={filter === 'dropping'}
       />
       <Stat
+        {...common}
         icon={BellRing}
         label={s.stats.onGoal}
         unit={s.units.onGoal}
         value={summary.onGoal}
-        tone="text-goal"
+        tone="bg-accent text-goal"
+        filter="goal"
+        active={filter === 'goal'}
       />
       <Stat
+        {...common}
         icon={ShieldAlert}
         label={s.attentionLabel}
         unit={s.attentionUnit}
         value={attention}
-        tone="text-status-bad"
+        tone="bg-status-bad-bg text-status-bad"
+        filter="attention"
+        active={filter === 'attention'}
       />
     </Stagger>
   );

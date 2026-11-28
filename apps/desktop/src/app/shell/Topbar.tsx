@@ -1,15 +1,6 @@
 import { Link, useRouterState } from '@tanstack/react-router';
-import {
-  Bell,
-  List,
-  Moon,
-  Plane,
-  Search,
-  Settings,
-  Sun,
-  TrendingDown,
-  type LucideIcon,
-} from 'lucide-react';
+import { Bell, List, Moon, Plane, Search, Settings, Sun, type LucideIcon } from 'lucide-react';
+import capivaraLogo from '@/shared/ui/capivara-logo.png';
 import { motion } from 'motion/react';
 
 import { useUnseenAlertCount } from '@/features/alerts';
@@ -38,7 +29,7 @@ const isActive = (to: To, path: string) =>
       : path.startsWith(to);
 
 const iconButton =
-  'inline-flex size-9 max-md:size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50';
+  'inline-flex size-10 max-md:size-11 items-center justify-center rounded-xl text-muted-foreground transition-colors outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50';
 
 function useBadges(): Record<To, { value: number; bad: boolean }> {
   const unseen = useUnseenAlertCount();
@@ -87,11 +78,14 @@ function Logo() {
   return (
     <Link
       to="/"
-      className="flex items-center gap-2.5 rounded-lg font-medium tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="flex items-center gap-2.5 rounded-xl font-heading text-xl font-extrabold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-        <TrendingDown className="size-[18px]" aria-hidden />
-      </span>
+      <img
+        src={capivaraLogo}
+        alt=""
+        className="size-9 rounded-[10px] select-none"
+        draggable={false}
+      />
       {strings.appName}
     </Link>
   );
@@ -104,7 +98,7 @@ function DesktopTopbar() {
   const toggleTheme = useToggleTheme();
 
   return (
-    <header className="hidden h-14 shrink-0 items-center gap-6 border-b bg-sidebar px-5 md:flex">
+    <header className="hidden h-16 shrink-0 items-center gap-8 border-b bg-sidebar/80 px-6 backdrop-blur-xl md:flex">
       <Logo />
       <nav className="flex items-center gap-1">
         {navItems.map(({ to, label }) => {
@@ -114,14 +108,14 @@ function DesktopTopbar() {
               key={to}
               to={to}
               className={cn(
-                'relative flex h-8 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                'relative flex h-9 items-center gap-2 rounded-xl px-3.5 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                 active ? 'text-background' : 'text-muted-foreground hover:text-foreground',
               )}
             >
               {active ? (
                 <motion.span
                   layoutId="topbar-active"
-                  className="absolute inset-0 rounded-lg bg-foreground"
+                  className="absolute inset-0 rounded-xl bg-foreground"
                   transition={{ type: 'spring', stiffness: 460, damping: 36 }}
                 />
               ) : null}
@@ -137,7 +131,7 @@ function DesktopTopbar() {
         <button
           type="button"
           onClick={() => openSearch(true)}
-          className="flex h-9 w-72 items-center gap-2 rounded-lg border bg-background px-3 text-sm text-muted-foreground transition-colors outline-none hover:border-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex h-10 w-80 items-center gap-2 rounded-xl border bg-background px-3.5 text-sm text-muted-foreground transition-colors outline-none hover:border-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <Search className="size-4" aria-hidden />
           <span>{strings.nav.search}</span>
@@ -165,7 +159,7 @@ function MobileBars() {
 
   return (
     <div className="md:hidden">
-      <header className="flex shrink-0 items-center justify-between border-b px-4 py-3">
+      <header className="flex h-16 shrink-0 items-center justify-between border-b px-4">
         <Logo />
         <div className="flex gap-1">
           <button
@@ -186,7 +180,7 @@ function MobileBars() {
           </button>
         </div>
       </header>
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t bg-background pb-[env(safe-area-inset-bottom)]">
+      <nav className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex rounded-3xl border bg-card/85 p-1.5 shadow-lg backdrop-blur-xl">
         {navItems.map(({ to, label, icon: Icon }) => {
           const active = isActive(to, path);
           const badge = badges[to];
@@ -194,28 +188,36 @@ function MobileBars() {
             <Link
               key={to}
               to={to}
+              aria-current={active ? 'page' : undefined}
               className={cn(
-                'relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium',
+                'relative flex h-16 flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95',
                 active ? 'text-foreground' : 'text-muted-foreground',
               )}
             >
-              <span className="relative">
-                <Icon className="size-5" aria-hidden />
+              <span className="relative flex h-8 w-14 items-center justify-center">
+                {active ? (
+                  <motion.span
+                    layoutId="mobile-nav-pill"
+                    className="absolute inset-0 rounded-full bg-primary"
+                    transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+                  />
+                ) : null}
+                <Icon
+                  className={cn('relative size-6', active && 'text-primary-foreground')}
+                  aria-hidden
+                />
                 {badge.value > 0 ? (
                   <span
                     className={cn(
-                      'absolute -top-1 -right-2 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-semibold',
-                      badge.bad ? 'bg-status-bad text-white' : 'bg-primary text-primary-foreground',
+                      'absolute top-0 right-1 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-semibold ring-2 ring-card',
+                      badge.bad ? 'bg-status-bad text-white' : 'bg-foreground text-background',
                     )}
                   >
                     {badge.value}
                   </span>
                 ) : null}
               </span>
-              {label}
-              {active ? (
-                <span className="absolute top-0 h-0.5 w-8 rounded-full bg-primary" />
-              ) : null}
+              <span className={cn(active && 'font-semibold')}>{label}</span>
             </Link>
           );
         })}

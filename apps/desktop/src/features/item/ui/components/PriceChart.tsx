@@ -16,6 +16,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 import { ease } from '@/shared/ui/ease';
 import {
@@ -35,10 +36,7 @@ import {
   type Period,
 } from '../../domain/item';
 import { itemStrings as s } from '../../strings';
-
-/** Store lines stay apart from the meanings around them: green and red are "down" and "up", the neutral line is the best
- * price, the accent colour is the goal and the first store. */
-const storeColors = ['var(--primary)', 'var(--chart-3)', 'var(--muted-foreground)'];
+import { storeColors } from './store-colors';
 
 const reais = (value: number) => formatMoney(Math.round(value * 100));
 
@@ -52,9 +50,9 @@ function Stat({
   tone?: string;
 }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 rounded-xl bg-muted/50 px-3.5 py-2.5">
       <p className="text-[11px] tracking-wide text-muted-foreground uppercase">{label}</p>
-      <p className={cn('mt-1 truncate text-[15px] font-medium tabular-nums', tone)}>{children}</p>
+      <p className={cn('mt-1 truncate text-lg font-semibold tabular-nums', tone)}>{children}</p>
     </div>
   );
 }
@@ -68,13 +66,26 @@ type PriceChartProps = {
 
 export function PriceChart({ history, target, offers, className }: PriceChartProps) {
   const [period, setPeriod] = useState<Period>(90);
-  const [byStore, setByStore] = useState(false);
+  const [byStore, setByStore] = useState(offers.length > 1);
   const stores = offers.length > 1 && byStore ? offers : [];
   const best = chartPoints(history, period);
   const data = withStores(best, stores);
   const lowest = lowestPoint(best);
   const stats = periodStats(best);
   const lastSeen = best.findLast((p) => p.price !== null);
+  // Today against the period's average: the one sentence that says whether it is a good moment.
+  const gap =
+    stats && lastSeen && lastSeen.price !== null && stats.avg > 0
+      ? (lastSeen.price - stats.avg) / stats.avg
+      : null;
+  const insight =
+    gap === null
+      ? null
+      : Math.abs(gap) < 0.005
+        ? { below: false, text: s.chartInsightEven }
+        : gap < 0
+          ? { below: true, text: s.chartInsightBelow(formatPercent(Math.abs(gap))) }
+          : { below: false, text: s.chartInsightAbove(formatPercent(gap)) };
   const config: ChartConfig = {
     price: {
       label: offers.length > 1 ? s.chartBest : s.chartPrice,
@@ -109,39 +120,35 @@ export function PriceChart({ history, target, offers, className }: PriceChartPro
               aria-pressed={byStore}
               onClick={() => setByStore(!byStore)}
               className={cn(
-                'h-8 rounded-lg border px-2.5 text-xs font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
-                byStore && 'bg-foreground/10 text-foreground',
+                'h-9 rounded-xl border px-3 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
+                byStore && 'border-foreground/30 bg-muted text-foreground',
               )}
             >
               {s.chartStores}
             </button>
           ) : null}
-          <div
-            className="inline-flex rounded-lg border p-0.5"
-            role="radiogroup"
+          <ToggleGroup
             aria-label={s.chartTitle}
+            className="rounded-xl bg-muted p-1"
+            spacing={1}
+            value={[String(period)]}
+            onValueChange={(next) => next[0] && setPeriod(Number(next[0]) as Period)}
           >
             {periods.map((p) => (
-              <button
+              <ToggleGroupItem
                 key={p}
-                type="button"
-                role="radio"
-                aria-checked={period === p}
-                onClick={() => setPeriod(p)}
-                className={cn(
-                  'h-7 rounded-md px-2.5 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
-                  period === p && 'bg-foreground/10 text-foreground',
-                )}
+                value={String(p)}
+                className="h-7 rounded-lg px-3 text-xs aria-pressed:bg-card aria-pressed:shadow-xs"
               >
                 {s.periods[p]}
-              </button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
         </div>
       </div>
 
       {stats ? (
-        <div className="mb-5 grid grid-cols-2 gap-x-4 gap-y-3 @lg:grid-cols-4">
+        <div className="mb-4 grid grid-cols-2 gap-2 @lg:grid-cols-4">
           <Stat label={s.stats.min} tone="text-price-down">
             {reais(stats.min)}
           </Stat>
@@ -159,6 +166,17 @@ export function PriceChart({ history, target, offers, className }: PriceChartPro
         </div>
       ) : null}
 
+      {insight ? (
+        <p
+          className={cn(
+            'mb-4 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium',
+            insight.below ? 'bg-price-down-bg text-price-down' : 'bg-muted text-muted-foreground',
+          )}
+        >
+          {insight.text}
+        </p>
+      ) : null}
+
       {stats ? (
         <motion.div
           key={`${period}-${stores.length}`}
@@ -166,15 +184,15 @@ export function PriceChart({ history, target, offers, className }: PriceChartPro
           animate={{ clipPath: 'inset(0 0% 0 0)' }}
           transition={{ duration: 1, ease }}
         >
-          <ChartContainer config={config} className="aspect-auto h-60 w-full">
+          <ChartContainer config={config} className="aspect-auto h-64 w-full sm:h-72">
             <AreaChart data={data} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
               <defs>
                 <linearGradient id="price-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--foreground)" stopOpacity={0.1} />
-                  <stop offset="100%" stopColor="var(--foreground)" stopOpacity={0} />
+                  <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.28} />
+                  <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid vertical={false} stroke="var(--border)" />
+              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="2 4" />
               <XAxis
                 dataKey="at"
                 type="number"
@@ -235,8 +253,7 @@ export function PriceChart({ history, target, offers, className }: PriceChartPro
                   dataKey={`s${i}`}
                   type="stepAfter"
                   stroke={`var(--color-s${i})`}
-                  strokeWidth={1.5}
-                  strokeDasharray="4 3"
+                  strokeWidth={2}
                   fill="none"
                   connectNulls={false}
                   isAnimationActive={false}
@@ -247,7 +264,7 @@ export function PriceChart({ history, target, offers, className }: PriceChartPro
                 dataKey="price"
                 type="stepAfter"
                 stroke="var(--foreground)"
-                strokeWidth={1.5}
+                strokeWidth={2.5}
                 fill="url(#price-fill)"
                 connectNulls={false}
                 isAnimationActive={false}
@@ -303,7 +320,7 @@ export function PriceChart({ history, target, offers, className }: PriceChartPro
         {stores.map((o, i) => (
           <span key={o.id} className="inline-flex items-center gap-1.5">
             <span
-              className="w-4 border-t-2 border-dashed"
+              className="w-4 border-t-2"
               style={{ borderColor: storeColors[i % storeColors.length] }}
               aria-hidden
             />

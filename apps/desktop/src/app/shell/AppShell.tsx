@@ -29,7 +29,7 @@ export function AppShell() {
             className={
               workbench
                 ? 'h-full'
-                : 'mx-auto w-full max-w-5xl px-4 pt-6 pb-24 sm:px-8 md:pt-8 md:pb-12'
+                : 'mx-auto w-full max-w-5xl px-4 pt-6 pb-28 sm:px-8 md:pt-8 md:pb-12'
             }
           >
             <Outlet />
