@@ -16,11 +16,14 @@ const TIMEOUT: Duration = Duration::from_secs(90);
 const REASON_MAX_CHARS: usize = 160;
 
 const INSTRUCTIONS: &str = "You compare two listings from Brazilian online stores and decide whether a buyer of \
-the search result gets exactly the watched product. Stores word titles differently and often leave details out: only \
-a stated difference counts. Answer only with JSON: {\"verdict\": \"same\" | \"variant\" | \"different\", \
-\"reason\": \"one short sentence in Brazilian Portuguese about the search result, for the buyer\"}. same: the same \
-product (model, capacity, edition, size, voltage; new; not a bundle). variant: the same model line but another colour, \
-capacity, size, voltage or edition. different: another product, an accessory, a bundle, a used or refurbished item.";
+the search result gets exactly the watched product. Stores write titles differently: extra features, marketing words, \
+a missing model code, a colour or size stated by only one of them, and a different price are NOT differences. A \
+difference is an attribute both listings state with different values (27 vs 32 inches, 825GB vs 1TB, Pro vs FE, \
+preto vs branco), or a result that is an accessory, a bundle, used or refurbished. Answer only with JSON: \
+{\"verdict\": \"same\" | \"variant\" | \"different\", \"reason\": \"...\"}. same: no difference. variant: \
+the same model line with a different colour, capacity, size, voltage or edition. different: another product, an \
+accessory, a bundle, a used or refurbished item. The reason is one short sentence in Brazilian Portuguese (pt-BR) \
+for the buyer, about the search result.";
 
 /// Why a call failed. Codes are shared with the frontend.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

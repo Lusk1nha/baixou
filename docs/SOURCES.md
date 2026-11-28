@@ -191,8 +191,11 @@ model code, a regional variant). An LLM reads the two titles, the brand, model c
 - A small model is enough (a few hundred tokens per pair). On a CPU the first question loads the model (~45 s with
   `phi3`), the next ones take under a second. Opinions are saved per item and candidate URL, so a pair is never judged twice.
 - The AI can tick (`same`) or leave unticked a `probable` one, never override a veto or an identifier match, and the user
-  still confirms. Measured with `phi3` (2024, 3.8B) on three gray-zone pairs: 1/3 right, it calls almost everything
-  `different`; a newer small model (`qwen2.5:3b`, the one Settings suggests) is expected to do better, not measured yet.
+  still confirms.
+- Measured on the 11 S6 candidates the policy leaves `probable` (10 truly the same product, 1 not;
+  `cargo test -p judge-llm --test live -- --ignored --nocapture`): `phi3` (3.8B) and `qwen2.5:3b` both called 1 of the 10
+  "same" and never gave a false "same". Small local models invent differences (a colour only one title states, "extra
+  features"), so at this size the judge is safe but adds little. Bigger local models and hosted ones are not measured yet.
 - The second use, later: rewriting a noisy title into a good search query when GTIN and MPN are missing.
 
 ### 5. The user decides, and Baixou learns
