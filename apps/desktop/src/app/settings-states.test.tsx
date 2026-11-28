@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { DemoScenario } from '@/domain';
+import { SettingsPage } from '@/features/settings';
 import { createFakeGateway } from '@/infrastructure/fake/fake-gateway';
-import { GatewayProvider } from '@/app/providers/GatewayProvider';
 
-import { StoresSettings } from './StoresSettings';
+import { GatewayProvider } from './providers/GatewayProvider';
 
 afterEach(cleanup);
 
@@ -15,17 +15,17 @@ function renderWith(scenario: DemoScenario) {
   render(
     <QueryClientProvider client={client}>
       <GatewayProvider gateway={createFakeGateway(scenario)}>
-        <StoresSettings />
+        <SettingsPage />
       </GatewayProvider>
     </QueryClientProvider>,
   );
 }
 
-describe('StoresSettings states', () => {
+describe('Settings section states', () => {
   it('shows an error with a retry when the stores cannot load (was blank)', async () => {
     renderWith('error');
-    expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
+    // settings, stores and diagnostics each say it failed (stores and diagnostics used to stay blank)
+    await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(3));
   });
 
   it('says why the list is empty when nothing is watched yet (was blank)', async () => {

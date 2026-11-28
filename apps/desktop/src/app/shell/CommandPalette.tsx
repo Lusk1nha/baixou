@@ -20,17 +20,7 @@ import { palettes, usePaletteStore } from '@/shared/state/palette';
 import { useThemeStore } from '@/shared/state/theme';
 import { useUiStore } from '@/shared/state/ui';
 
-const s = {
-  title: 'Ir para…',
-  description: 'Busque um produto, uma tela ou uma ação.',
-  placeholder: 'Buscar produto, tela ou ação',
-  empty: 'Nada encontrado.',
-  actions: 'Ações',
-  add: 'Adicionar produto',
-  items: 'Seus produtos',
-  screens: 'Telas',
-  theme: 'Tema',
-};
+const s = strings.commandPalette;
 
 export function CommandPalette() {
   const open = useUiStore((state) => state.paletteOpen);

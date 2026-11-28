@@ -19,7 +19,7 @@ export function WatchFilters({ value, counts, onChange, id }: WatchFiltersProps)
     <div
       className="flex min-w-0 [scrollbar-width:none] items-stretch gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden"
       role="radiogroup"
-      aria-label="Filtrar lista"
+      aria-label={s.filtersLabel}
     >
       {filters.map((filter) => {
         const active = value === filter;
