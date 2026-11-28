@@ -544,6 +544,11 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
 
     sendTestNotification: () => wait(undefined),
 
+    // The fake backend writes no files.
+    exportBackup: () => wait('/home/voce/Downloads/baixou-backup-20261128-120000.sqlite'),
+    importBackup: (path) =>
+      path.trim() ? wait(undefined) : Promise.reject(new Error('input.invalid')),
+
     // The fake backend has no pictures: the category icons stay.
     clearImageCache: () => wait(undefined),
     loadImage: () => wait(null),

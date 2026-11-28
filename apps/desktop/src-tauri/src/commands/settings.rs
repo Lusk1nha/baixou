@@ -222,3 +222,31 @@ pub fn product_image(state: State<'_, AppState>, id: String) -> CmdResult<tauri:
         .unwrap_or_default();
     Ok(tauri::ipc::Response::new(bytes))
 }
+
+/// Writes a backup of everything (without the Telegram token and the AI key) to the Downloads folder and shows it
+/// there. Returns the file's path.
+#[tauri::command]
+pub fn export_backup(app: AppHandle, state: State<'_, AppState>) -> CmdResult<String> {
+    use tauri::Manager;
+    use tauri_plugin_opener::OpenerExt;
+    let dir = app
+        .path()
+        .download_dir()
+        .or_else(|_| app.path().home_dir())
+        .map_err(|e| AppError::new("internal", e.to_string()))?;
+    let now = jiff::ZonedDateTime::now();
+    let file = dir.join(format!(
+        "baixou-backup-{}.sqlite",
+        now.strftime("%Y%m%d-%H%M%S")
+    ));
+    state.db.export_backup(&file)?;
+    let _ = app.opener().reveal_item_in_dir(&file);
+    Ok(file.to_string_lossy().into_owned())
+}
+
+/// Replaces everything with a backup file the person points at. The data as it was is kept next to the database.
+#[tauri::command]
+pub fn import_backup(state: State<'_, AppState>, path: String) -> CmdResult<()> {
+    let path = std::path::PathBuf::from(path.trim());
+    Ok(state.db.import_backup(&path)?)
+}

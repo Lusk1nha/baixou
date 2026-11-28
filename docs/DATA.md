@@ -21,7 +21,7 @@ The schema is [`crates/storage-sqlite/migrations/`](../crates/storage-sqlite/mig
 `0002_offer_store_name.sql`: the store's display name on each offer, from the store registry; `0003_candidates.sql`,
 `0004_candidate_opinion.sql`, `0005_flights.sql` and `0006_flight_alerts.sql`, below):
 `watch_items`, `offers` (one per store link, the unit that gets checked; `manual = 1` when the user types the price and nothing is read, observations and checks then have `source = 'manual'`), `alert_rules`, `observations`, `checks`, `alerts`
-(the outbox), `host_profiles` (rung + circuit breaker), `settings` and `item_images` (migration 0008: one downloaded product picture per item, a cache and not history, emptied from Settings; empty `bytes` means a failed try). Times are **unix milliseconds (UTC) in `INTEGER`
+(the outbox), `host_profiles` (rung + circuit breaker), `settings` and `item_images` (migration 0008: one downloaded product picture per item, a cache and not history, emptied from Settings; empty `bytes` means a failed try). A backup (Settings → Sistema) is `VACUUM INTO` of the whole file minus `telegram.*` and `judge.key`; a restore copies every table of the (migrated) backup over this one in one transaction and keeps those secrets (`crates/storage-sqlite/src/backup.rs`). Times are **unix milliseconds (UTC) in `INTEGER`
 columns**; the shell turns them into ISO-8601 for the UI. Observations and checks carry `offer_id` and a denormalised
 `item_id`; an observation stores `price_minor` by the "Which price" rule (SOURCES.md) and `list_minor` when the page shows a
 card/list price. There is no `available` column: back-in-stock comes from the checks' outcomes.

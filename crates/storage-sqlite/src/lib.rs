@@ -1,5 +1,6 @@
 //! SQLite adapter for the watch context: migrations, the unit of work and the read-side queries (docs/DATA.md).
 
+mod backup;
 mod database;
 mod flights;
 mod images;

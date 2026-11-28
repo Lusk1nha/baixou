@@ -76,6 +76,8 @@ export function createTauriGateway(): Gateway {
     disableJudge: () => call(wire.judgeSetup, 'disable_judge'),
     sendTestNotification: async (channel) =>
       void (await call(wire.unit, 'send_test_notification', { channel })),
+    exportBackup: () => call(z.string(), 'export_backup'),
+    importBackup: async (path) => void (await call(wire.unit, 'import_backup', { path })),
     clearImageCache: async () => void (await call(wire.unit, 'clear_image_cache')),
     // Raw bytes over IPC, turned into a blob address; the caller caches it (a custom URL scheme never reached the
     // handler in WebKitGTK).

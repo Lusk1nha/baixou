@@ -34,6 +34,7 @@ import { cn } from '@/lib/utils';
 
 import { DemoSettings } from '../components/DemoSettings';
 import { DesktopTestButton } from '../components/DesktopTestButton';
+import { BackupSetting } from '../components/BackupSetting';
 import { ImagesSetting } from '../components/ImagesSetting';
 import { JudgeSettings } from '../components/JudgeSettings';
 import { SettingRow, SettingsSection } from '../components/SettingRow';
@@ -311,6 +312,7 @@ export function SettingsPage() {
                   />
                 </SettingRow>
                 <ImagesSetting enabled={settings.data.productImages} />
+                <BackupSetting />
               </SettingsSection>
             </>
           )}

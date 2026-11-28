@@ -121,6 +121,23 @@ export const settingsStrings = {
     imagesClear: 'Limpar fotos',
     imagesCleared: 'Fotos apagadas',
   },
+  backup: {
+    title: 'Cópia de segurança',
+    hint: 'Guarda a sua lista e todo o histórico em um arquivo, para o caso de o computador quebrar. O arquivo não leva o token do Telegram nem a chave da IA.',
+    export: 'Exportar',
+    exporting: 'Exportando…',
+    exported: (path: string) => `Cópia salva em ${path}`,
+    importLabel: 'Restaurar de um arquivo',
+    importHint:
+      'Cole o caminho do arquivo de cópia. Isso troca tudo o que está no Baixou pelo conteúdo dele; antes, o Baixou guarda uma cópia dos dados de agora ao lado do banco.',
+    importPlaceholder: '/home/voce/Downloads/baixou-backup-….sqlite',
+    importButton: 'Restaurar',
+    importConfirm: 'Confirmar: substituir tudo',
+    importing: 'Restaurando…',
+    imported: 'Cópia restaurada',
+    importFailed:
+      'Esse arquivo não parece uma cópia do Baixou, ou é de uma versão mais nova. Nada foi alterado.',
+  },
   stores: {
     title: 'Lojas',
     body: 'Como cada loja respondeu nos últimos 7 dias. Quando uma loja bloqueia, o Baixou sobe de nível sozinho: começa lendo a página como qualquer visitante e, se precisar, passa a usar um navegador de verdade.',

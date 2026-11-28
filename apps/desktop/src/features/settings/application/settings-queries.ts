@@ -107,6 +107,23 @@ export function useDiagnostics() {
   });
 }
 
+/** Writes a backup file; returns where it went. */
+export function useExportBackup() {
+  const gateway = useGateway();
+  return useMutation({ mutationFn: () => gateway.exportBackup() });
+}
+
+/** Restores a backup: everything on screen is read again afterwards. */
+export function useImportBackup() {
+  const gateway = useGateway();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (path: string) => gateway.importBackup(path),
+    meta: { inlineError: true },
+    onSuccess: () => client.invalidateQueries(),
+  });
+}
+
 /** Empties the product picture cache; the list shows the icons again until the pictures come back (if still on). */
 export function useClearImages() {
   const gateway = useGateway();

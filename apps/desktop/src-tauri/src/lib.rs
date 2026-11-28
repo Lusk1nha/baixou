@@ -142,6 +142,8 @@ pub fn run() -> tauri::Result<()> {
             settings::send_test_notification,
             settings::get_diagnostics,
             settings::clear_image_cache,
+            settings::export_backup,
+            settings::import_backup,
             settings::product_image,
             pages::open_page,
             update::check_update,

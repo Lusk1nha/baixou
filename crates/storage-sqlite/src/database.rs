@@ -9,7 +9,7 @@ use rusqlite::Connection;
 use watch::{Result, WatchError};
 
 /// Embedded migrations, in order. Never edit an applied one: add the next.
-const MIGRATIONS: [&str; 9] = [
+pub(crate) const MIGRATIONS: [&str; 9] = [
     include_str!("../migrations/0001_init.sql"),
     include_str!("../migrations/0002_offer_store_name.sql"),
     include_str!("../migrations/0003_candidates.sql"),
@@ -24,7 +24,7 @@ const MIGRATIONS: [&str; 9] = [
 /// The one SQLite connection of the app.
 pub struct Database {
     conn: Mutex<Connection>,
-    path: Option<PathBuf>,
+    pub(crate) path: Option<PathBuf>,
 }
 
 pub(crate) fn storage(e: impl std::fmt::Display) -> WatchError {
@@ -86,13 +86,13 @@ impl Database {
 
 /// The backup holds the same secrets as the database (the Telegram token).
 #[cfg(unix)]
-fn restrict_to_owner(path: &Path) -> Result<()> {
+pub(crate) fn restrict_to_owner(path: &Path) -> Result<()> {
     use std::os::unix::fs::PermissionsExt;
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600)).map_err(storage)
 }
 
 #[cfg(not(unix))]
-fn restrict_to_owner(_path: &Path) -> Result<()> {
+pub(crate) fn restrict_to_owner(_path: &Path) -> Result<()> {
     Ok(())
 }
 
@@ -114,7 +114,7 @@ fn create_owner_only(_path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn migrate(conn: &Connection, path: Option<&Path>) -> Result<()> {
+pub(crate) fn migrate(conn: &Connection, path: Option<&Path>) -> Result<()> {
     conn.execute_batch(
         "PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;",
     )

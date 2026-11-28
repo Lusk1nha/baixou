@@ -88,6 +88,10 @@ export type Gateway = {
   /** Sends a sample alert through one channel. */
   sendTestNotification(channel: NotificationChannel): Promise<void>;
   getDiagnostics(): Promise<Diagnostics>;
+  /** Writes a backup file (without the Telegram token and the AI key) and returns where it went. */
+  exportBackup(): Promise<string>;
+  /** Replaces everything with the backup file at `path`. */
+  importBackup(path: string): Promise<void>;
   /** Empties the product picture cache. */
   clearImageCache(): Promise<void>;
   /** The cached picture of an item as a URL an `<img>` can load, or `null` (only for items with `hasImage`). */
