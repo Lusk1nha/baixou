@@ -266,6 +266,7 @@ fn each_store_is_asked_only_what_it_can_answer() {
             "amazon.com.br",
             "kabum.com.br",
             "shop.samsung.com",
+            "pichau.com.br",
             "terabyteshop.com.br",
             "carrefour.com.br"
         ]
