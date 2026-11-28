@@ -1,0 +1,42 @@
+name: Idea / Sugestão
+description: Suggest something. Pode escrever em português.
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve? / Que problema resolve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to happen? / O que você gostaria que acontecesse?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered / Alternativas que considerou
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / Área
+      options:
+        [
+          Stores and prices / Lojas e preços,
+          Alerts and notifications / Alertas e notificações,
+          Flights / Voos,
+          Interface,
+          Install and packages / Instalação e pacotes,
+          Other / Outro,
+        ]
+    validations:
+      required: true
+  - type: checkboxes
+    id: fit
+    attributes:
+      label: Fit / Encaixe
+      options:
+        - label: It keeps Baixou private, local and gentle with stores / Mantém o Baixou privado, local e gentil com as lojas
+          required: true
