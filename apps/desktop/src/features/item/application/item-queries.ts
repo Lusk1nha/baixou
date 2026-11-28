@@ -63,7 +63,8 @@ export function useAddOffer() {
   const client = useQueryClient();
   const invalidate = useInvalidateItem();
   return useMutation({
-    mutationFn: ({ id, url }: { id: string; url: string }) => gateway.addOffer(id, url),
+    mutationFn: ({ id, url, price }: { id: string; url: string; price?: Money }) =>
+      gateway.addOffer(id, url, price),
     meta: { inlineError: true },
     onSuccess: (item, { id }) => {
       client.setQueryData(keys.item(id), item);
@@ -79,6 +80,38 @@ export function useDropOffer() {
   return useMutation({
     mutationFn: ({ id, offerId }: { id: string; offerId: string }) =>
       gateway.dropOffer(id, offerId),
+    onSuccess: (item, { id }) => {
+      client.setQueryData(keys.item(id), item);
+      return invalidate(id);
+    },
+  });
+}
+
+/** Stores to search by hand; they change when an offer is added or dropped. */
+export function useManualSearches(id: string, offerCount: number) {
+  const gateway = useGateway();
+  return useQuery({
+    queryKey: [...keys.manualSearches(id), offerCount],
+    queryFn: () => gateway.manualSearches(id),
+  });
+}
+
+export function useOpenManualSearch() {
+  const gateway = useGateway();
+  return useMutation({
+    mutationFn: ({ id, host }: { id: string; host: string }) => gateway.openManualSearch(id, host),
+  });
+}
+
+/** A price typed by hand for one store. */
+export function useSetOfferPrice() {
+  const gateway = useGateway();
+  const client = useQueryClient();
+  const invalidate = useInvalidateItem();
+  return useMutation({
+    mutationFn: ({ id, offerId, price }: { id: string; offerId: string; price: Money }) =>
+      gateway.setOfferPrice(id, offerId, price),
+    meta: { inlineError: true },
     onSuccess: (item, { id }) => {
       client.setQueryData(keys.item(id), item);
       return invalidate(id);

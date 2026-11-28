@@ -123,7 +123,7 @@ pub fn spawn(
                             || matches!(i.health, "stale" | "blocked" | "price_not_found" | "gone")
                     })
                     .count();
-                crate::tray::set_attention(&scheduler_app, attention);
+                crate::tray::set_status(&scheduler_app, attention);
             }
             // A tick after a suspend simply finds everything that became due meanwhile (catch-up).
             let _ = tokio::time::timeout(TICK, status.wake_scheduler.notified()).await;

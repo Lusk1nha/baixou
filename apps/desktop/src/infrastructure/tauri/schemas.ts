@@ -94,6 +94,7 @@ export const itemDetail = itemSummary.extend({
       price: money.nullable(),
       lastSeenAt: iso.nullable(),
       best: z.boolean(),
+      manual: z.boolean(),
       history: z.array(z.object({ at: iso, price: money.nullable() })),
     }),
   ),
@@ -116,6 +117,8 @@ export const itemDetail = itemSummary.extend({
 });
 
 /** `LinkPreviewDto`: the domain preview without the icon category. */
+export const manualSearch = z.object({ host: z.string(), store: z.string() });
+
 export const linkPreview = z.discriminatedUnion('ok', [
   z.object({
     ok: z.literal(true),

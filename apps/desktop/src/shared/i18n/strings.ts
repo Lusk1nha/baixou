@@ -108,12 +108,19 @@ export const strings = {
 type ErrorCode = Exclude<keyof typeof strings.errors, 'generic'>;
 
 /** pt-BR text for an error from the gateway (`AppError { code }` from the shell, or an `Error`). */
+/** The stable code of an error from the gateway, or an empty string. */
+export function errorCode(error: unknown): string {
+  return typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    typeof error.code === 'string'
+    ? error.code
+    : error instanceof Error
+      ? error.message
+      : '';
+}
+
 export function errorText(error: unknown): string {
-  const code =
-    typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
-      ? error.code
-      : error instanceof Error
-        ? error.message
-        : '';
+  const code = errorCode(error);
   return code in strings.errors ? strings.errors[code as ErrorCode] : strings.errors.generic;
 }

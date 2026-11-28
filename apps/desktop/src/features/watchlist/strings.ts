@@ -2,10 +2,12 @@ export const watchlistStrings = {
   /** Store chip when the item is watched in several stores: where the best price is, and how many. */
   storeIn: (store: string, n: number) => `${store} · em ${n} lojas`,
   title: 'Sua lista',
+  toGoal: (missing: string, target: string) => `Faltam ${missing} para a meta de ${target}`,
   description: 'Os produtos que o Baixou acompanha para você.',
   pastePlaceholder: 'Cole o link de um produto',
   pasteLabel: 'Link do produto',
   addButton: 'Acompanhar',
+  pasteButton: 'Colar',
   pasteEmpty: 'Cole um link primeiro.',
   emptyTitle: 'Comece colando um link',
   emptyBody:
@@ -52,6 +54,7 @@ export const watchlistStrings = {
     goalCustomLabel: 'Valor da meta',
     goalCustomError: 'Digite um valor menor que o preço de hoje.',
     goalBelow: (percent: number) => `−${percent}%`,
+    savings: (amount: string, percent: number) => `Você economiza ${amount} (${percent}%)`,
     noGoalHint: 'Sem meta, avisamos quando for o menor preço já visto.',
     cancel: 'Cancelar',
     confirm: 'Acompanhar',

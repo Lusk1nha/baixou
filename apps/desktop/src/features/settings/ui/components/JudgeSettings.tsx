@@ -21,6 +21,7 @@ import {
   useJudgeModels,
 } from '../../application/settings-queries';
 import { settingsStrings as s } from '../../strings';
+import { JudgeGuide } from './JudgeGuide';
 
 const t = s.judge;
 
@@ -74,11 +75,7 @@ function SetupForm({ endpoint: saved }: { endpoint: string }) {
         <Sparkles className="size-4 text-primary" aria-hidden />
         {t.localTitle}
       </p>
-      <ol className="mt-1.5 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-        {t.localSteps.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ol>
+      <JudgeGuide />
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="judge-endpoint">{t.endpoint}</Label>

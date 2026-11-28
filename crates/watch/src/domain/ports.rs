@@ -15,6 +15,17 @@ use super::{
 };
 use crate::Result;
 
+/// A store's own search page for a product, for the user to open when Baixou cannot search it itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ManualSearch {
+    /// Store host without `www.` (as an offer's host).
+    pub host: String,
+    /// Display name ("Magazine Luiza").
+    pub store: String,
+    /// The search page for the product.
+    pub url: String,
+}
+
 /// Reads one offer's page. Never errors for an expected situation: it returns a [`CheckOutcome`].
 pub trait PriceSource: Send + Sync {
     /// Highest fetch-ladder rung this source can use (docs/SOURCES.md).
@@ -25,6 +36,14 @@ pub trait PriceSource: Send + Sync {
     fn fetch<'a>(&'a self, url: &'a str, rung: u8) -> BoxFuture<'a, CheckOutcome>;
     /// Hosts whose search this source can read (Phase 6 discovery).
     fn search_hosts(&self) -> Vec<String>;
+    /// Whether Baixou can search `host` at all (an adapter search, or the generic one): nothing is requested.
+    fn can_search(&self, host: &str) -> bool {
+        self.search_hosts().iter().any(|h| h == host)
+    }
+    /// Search pages of the stores Baixou cannot search itself (they block it), for `text`; nothing is requested.
+    fn manual_searches(&self, _text: &str) -> Vec<ManualSearch> {
+        Vec::new()
+    }
     /// Searches one store with the fetcher of `rung`.
     fn search<'a>(
         &'a self,
@@ -121,6 +140,8 @@ pub struct CheckRecord {
     pub checked_at: i64,
     /// Price and list price, appended to the history.
     pub observation: Option<Observation>,
+    /// Typed by the user, not read from a store.
+    pub manual: bool,
 }
 
 /// Opens a unit of work (one database transaction). Named `Storage`, not `Store`: "store" is a shop here.
@@ -177,6 +198,8 @@ pub trait UnitOfWork {
     ) -> Result<()>;
     /// Marks an offer as found by discovery (`offers.origin = 'found'`; pasted links stay `pasted`).
     fn mark_offer_found(&mut self, offer_id: &str) -> Result<()>;
+    /// Hosts of the stores the person watches (live offers of active items): the ones worth searching for other items.
+    fn offer_hosts(&mut self) -> Result<Vec<String>>;
     /// Stamps the item's last search.
     fn mark_searched(&mut self, item_id: &str, now: i64) -> Result<()>;
     /// The active item searched longest ago (or never), if that was before `before`.

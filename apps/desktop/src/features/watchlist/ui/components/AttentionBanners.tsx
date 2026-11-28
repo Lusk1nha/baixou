@@ -1,6 +1,7 @@
 import { ShieldAlert, WifiOff } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useDiagnostics, useStoreAction, useStores } from '@/features/settings';
 import type { WatchItemSummary } from '@/domain';
@@ -18,35 +19,25 @@ export function AttentionBanners({ items }: { items: WatchItemSummary[] }) {
   return (
     <>
       {diagnostics && !diagnostics.online ? (
-        <div className="flex shrink-0 items-start gap-3 tile !rounded-xl px-4 py-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-status-warn-bg text-status-warn">
-            <WifiOff className="size-4" aria-hidden />
-          </span>
-          <div className="text-sm">
-            <p className="font-medium">{s.banners.offlineTitle}</p>
-            <p className="text-muted-foreground">{s.banners.offlineBody}</p>
-          </div>
-        </div>
+        <Alert className="shrink-0 px-4 py-3">
+          <WifiOff className="text-status-warn" aria-hidden />
+          <AlertTitle className="font-medium">{s.banners.offlineTitle}</AlertTitle>
+          <AlertDescription>{s.banners.offlineBody}</AlertDescription>
+        </Alert>
       ) : null}
       {blocked.map((store) => {
         const affected = items.filter(
           (i) => i.host === store.host && i.health === 'blocked',
         ).length;
         return (
-          <div
-            key={store.host}
-            className="flex shrink-0 flex-wrap items-center gap-3 tile !rounded-xl px-4 py-3"
-          >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-status-warn-bg text-status-warn">
-              <ShieldAlert className="size-4" aria-hidden />
-            </span>
-            <div className="min-w-56 flex-1 text-sm">
-              <p className="font-medium">{s.banners.storeTitle(store.store)}</p>
-              <p className="text-muted-foreground">{s.banners.storeBody(Math.max(affected, 1))}</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
+          <Alert key={store.host} className="shrink-0 px-4 py-3">
+            <ShieldAlert className="text-status-warn" aria-hidden />
+            <AlertTitle className="font-medium">{s.banners.storeTitle(store.store)}</AlertTitle>
+            <AlertDescription>{s.banners.storeBody(Math.max(affected, 1))}</AlertDescription>
+            <div className="col-start-2 mt-2 flex flex-wrap gap-2">
               <Button
                 size="sm"
+                className="max-md:h-11 max-md:px-4"
                 variant="outline"
                 onClick={() =>
                   storeAction.mutate(
@@ -61,6 +52,7 @@ export function AttentionBanners({ items }: { items: WatchItemSummary[] }) {
               </Button>
               <Button
                 size="sm"
+                className="max-md:h-11 max-md:px-4"
                 onClick={() =>
                   storeAction.mutate(
                     { host: store.host, action: 'retry' },
@@ -73,7 +65,7 @@ export function AttentionBanners({ items }: { items: WatchItemSummary[] }) {
                 {s.banners.tryBrowser}
               </Button>
             </div>
-          </div>
+          </Alert>
         );
       })}
     </>

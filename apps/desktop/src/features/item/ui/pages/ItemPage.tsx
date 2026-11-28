@@ -148,18 +148,6 @@ export function ItemPage({ id }: { id: string }) {
                     </div>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button onClick={() => actions.checkNow(item)} disabled={checking}>
-                    <RefreshCw className={cn(checking && 'animate-spin')} />
-                    {strings.common.checkNow}
-                  </Button>
-                  <Button variant="outline" onClick={() => openPage(item.url)}>
-                    <ExternalLink />
-                    {strings.common.openPage}
-                  </Button>
-                  <MarkBoughtDialog itemId={item.id} price={item.price} />
-                  <ItemActionsMenu item={item} />
-                </div>
               </div>
               <div className="tile-ink flex min-w-64 flex-col justify-between gap-6 p-5 sm:p-6">
                 <p className="text-sm text-white/70">{s.priceNow}</p>
@@ -192,6 +180,37 @@ export function ItemPage({ id }: { id: string }) {
                     ) : null}
                   </div>
                 </div>
+              </div>
+            </div>
+            <div className="mt-5 border-t pt-5">
+              <div className="grid grid-cols-[1fr_1fr_auto] gap-2 sm:flex sm:flex-wrap sm:items-center">
+                <Button
+                  className="col-span-3 h-11 sm:h-10 sm:px-5"
+                  onClick={() => actions.checkNow(item)}
+                  disabled={checking}
+                >
+                  <RefreshCw className={cn(checking && 'animate-spin')} />
+                  {checking ? strings.common.checking : strings.common.checkNow}
+                </Button>
+                <Button
+                  variant="outline"
+                  className="h-11 sm:h-10"
+                  onClick={() => openPage(item.url)}
+                >
+                  <ExternalLink />
+                  {strings.common.openPage}
+                </Button>
+                <MarkBoughtDialog
+                  itemId={item.id}
+                  price={item.price}
+                  triggerClassName="h-11 sm:h-10"
+                />
+                <ItemActionsMenu
+                  item={item}
+                  scope="manage"
+                  outlined
+                  className="size-11 sm:size-10"
+                />
               </div>
             </div>
           </header>

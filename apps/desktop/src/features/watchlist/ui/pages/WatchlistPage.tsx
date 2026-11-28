@@ -8,6 +8,7 @@ import { useMediaQuery } from '@/shared/application/use-media-query';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ItemInspector } from '@/features/item';
 import { ease } from '@/shared/ui/ease';
+import capivaraWaiting from '@/shared/ui/states/capivara-waiting.svg';
 import { EmptyState } from '@/shared/ui/states/EmptyState';
 import { ErrorState } from '@/shared/ui/states/ErrorState';
 
@@ -48,7 +49,7 @@ function SearchField({ value, onChange }: { value: string; onChange: (v: string)
         onChange={(e) => onChange(e.target.value)}
         placeholder={s.searchPlaceholder}
         aria-label={s.searchPlaceholder}
-        className="h-9 pl-9"
+        className="h-9 pl-9 max-md:h-11"
       />
     </div>
   );
@@ -115,7 +116,12 @@ export function WatchlistPage() {
     toolbar = <Toolbar hideAdd />;
     body = (
       <div className="flex min-h-0 flex-1 flex-col justify-center overflow-y-auto tile">
-        <EmptyState icon={TrendingDown} title={s.emptyTitle} description={s.emptyBody}>
+        <EmptyState
+          icon={TrendingDown}
+          art={capivaraWaiting}
+          title={s.emptyTitle}
+          description={s.emptyBody}
+        >
           <AddItemBar autoFocus />
           <p className="mt-3 text-xs text-muted-foreground">{s.emptyExample}</p>
         </EmptyState>
@@ -152,7 +158,7 @@ export function WatchlistPage() {
     );
     body = (
       <>
-        <SummaryStats items={all} />
+        <SummaryStats items={all} filter={filter} onSelect={setFilter} />
         <AttentionBanners items={all} />
         <div className="hidden min-h-0 flex-1 gap-4 md:flex">
           <section className="flex min-w-0 flex-1 flex-col overflow-hidden tile">
@@ -209,7 +215,7 @@ export function WatchlistPage() {
   }
 
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4 pb-24 md:overflow-hidden md:p-6">
+    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4 pb-28 md:overflow-hidden md:p-6">
       {toolbar}
       {body}
     </div>

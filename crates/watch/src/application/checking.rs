@@ -49,12 +49,17 @@ impl Watch {
         link: &ProductLink,
         fetched: Fetched,
         new_offer: Option<Offer>,
-    ) -> Result<()> {
+    ) -> Result<bool> {
         let now = self.clock.now_ms();
         let mut uow = self.storage.begin()?;
         let mut item = uow.item(item_id)?.ok_or(WatchError::NotFound)?;
+        let mut learned = false;
         if let Some(offer) = new_offer {
             item.add_offer(offer)?;
+            learned = fetched
+                .outcome
+                .listing()
+                .is_some_and(|l| item.learn_identity(l));
         }
         let window = uow.price_window(item_id, now)?;
         ladder::learn(uow.as_mut(), &link.host, &fetched, now)?;
@@ -70,6 +75,7 @@ impl Watch {
             duration_ms: fetched.duration_ms,
             checked_at: now,
             observation: recorded.observation,
+            manual: false,
         })?;
         for alert in &recorded.alerts {
             uow.insert_alert(item_id, alert, now)?;
@@ -93,6 +99,6 @@ impl Watch {
                 count: recorded.alerts.len(),
             });
         }
-        Ok(())
+        Ok(learned)
     }
 }

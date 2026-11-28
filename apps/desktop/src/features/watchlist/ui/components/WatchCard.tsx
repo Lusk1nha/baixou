@@ -1,14 +1,15 @@
 import { Link } from '@tanstack/react-router';
 
-import { ItemActionsMenu } from '@/features/item';
+import { ItemActionsMenu, useItemActions } from '@/features/item';
+import { RefreshCw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { ArrowCircle } from '@/shared/ui/ArrowButton';
 import { HealthBadge } from '@/shared/ui/HealthBadge';
 import { PriceDelta } from '@/shared/ui/PriceDelta';
 import { ProductImage } from '@/shared/ui/ProductImage';
 import { Sparkline } from '@/shared/ui/Sparkline';
 import { formatMoney, formatRelative } from '@/shared/format/format';
-import { isLowestEver, isOnGoal, trendOf, type WatchItemSummary } from '@/domain';
+import { isLowestEver, isOnGoal, priceChange, trendOf, type WatchItemSummary } from '@/domain';
 import { strings } from '@/shared/i18n/strings';
 
 import { watchlistStrings as s } from '../../strings';
@@ -34,64 +35,109 @@ export function GoalBadge({ item }: { item: WatchItemSummary }) {
 export function WatchCard({ item }: { item: WatchItemSummary }) {
   const fresh = item.health === 'healthy';
   const onGoal = isOnGoal(item);
+  const actions = useItemActions();
+  const checking = actions.checking === item.id;
+  const change = fresh ? priceChange(item.price, item.previousPrice) : null;
+  const dropped = change !== null && change.amount < 0;
+  // How far the price is from the goal: the bar fills as it gets closer.
+  const toGoal =
+    fresh && item.price !== null && item.target !== null && item.price > item.target
+      ? { missing: item.price - item.target, progress: item.target / item.price }
+      : null;
 
   return (
     <article
       className={cn(
         'group relative flex h-full flex-col gap-3 tile p-4 transition-colors duration-200 hover:border-foreground/25 motion-reduce:transition-none',
-        onGoal && 'border-price-down/40',
+        onGoal && 'border-price-down/50 bg-price-down-bg/40',
       )}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <ProductImage category={item.category} className="size-8 rounded-full" />
-          <span className="truncate text-xs text-muted-foreground">
+      <div className="flex items-start gap-3">
+        <ProductImage category={item.category} className="size-11 rounded-xl" />
+        <div className="min-w-0 flex-1">
+          <Link
+            to="/item/$id"
+            params={{ id: item.id }}
+            className="line-clamp-2 leading-5 font-semibold text-balance outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+          >
+            {item.name}
+          </Link>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground">
             {item.offerCount > 1 ? s.storeIn(item.store, item.offerCount) : item.store}
-          </span>
+          </p>
         </div>
-        <div className="relative z-10 -mr-1">
+        <div className="relative z-10 -mt-1 -mr-1.5">
           <ItemActionsMenu item={item} />
         </div>
       </div>
-      <Link
-        to="/item/$id"
-        params={{ id: item.id }}
-        className="line-clamp-2 min-h-10 leading-5 font-medium text-balance outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
-      >
-        {item.name}
-      </Link>
-      <div className="min-h-5">
-        <GoalBadge item={item} />
-      </div>
-      <Sparkline points={item.sparkline} trend={fresh ? trendOf(item) : 'flat'} fluid />
-      <div className="mt-auto flex items-end justify-between gap-2">
-        <div>
+
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
           {item.price === null ? (
             <p className="text-sm text-muted-foreground">{strings.common.noPrice}</p>
           ) : (
             <p
               className={cn(
-                'text-2xl font-semibold tracking-tight tabular-nums',
+                'text-2xl leading-none font-bold tracking-tight tabular-nums',
                 !fresh && 'text-muted-foreground',
               )}
             >
               {formatMoney(item.price)}
             </p>
           )}
-          {fresh ? (
-            <PriceDelta
-              current={item.price}
-              before={item.previousPrice}
-              flatLabel={strings.common.noChange}
-            />
-          ) : item.lastSeenAt ? (
-            <p className="text-xs text-muted-foreground">
-              {strings.common.seenAgo(formatRelative(item.lastSeenAt))}
-            </p>
-          ) : null}
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+            {dropped || (change !== null && change.amount > 0) ? (
+              <span
+                className={cn(
+                  'rounded-full px-2 py-0.5',
+                  dropped ? 'bg-price-down-bg' : 'bg-price-up-bg',
+                )}
+              >
+                <PriceDelta current={item.price} before={item.previousPrice} />
+              </span>
+            ) : fresh ? (
+              <span className="text-xs text-muted-foreground">{strings.common.noChange}</span>
+            ) : item.lastSeenAt ? (
+              <span className="text-xs text-muted-foreground">
+                {strings.common.seenAgo(formatRelative(item.lastSeenAt))}
+              </span>
+            ) : null}
+            {toGoal ? null : <GoalBadge item={item} />}
+          </div>
         </div>
-        <ArrowCircle />
+        <Sparkline points={item.sparkline} trend={fresh ? trendOf(item) : 'flat'} />
       </div>
+
+      {toGoal ? (
+        <div className="space-y-1.5">
+          <div
+            className="h-1.5 overflow-hidden rounded-full bg-muted"
+            role="progressbar"
+            aria-valuenow={Math.round(toGoal.progress * 100)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={s.toGoal(formatMoney(toGoal.missing), formatMoney(item.target ?? 0))}
+          >
+            <div
+              className="h-full rounded-full bg-goal"
+              style={{ width: `${Math.round(toGoal.progress * 100)}%` }}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {s.toGoal(formatMoney(toGoal.missing), formatMoney(item.target ?? 0))}
+          </p>
+        </div>
+      ) : null}
+
+      <Button
+        variant="secondary"
+        className="relative z-10 mt-auto h-11 w-full gap-2"
+        disabled={checking}
+        onClick={() => actions.checkNow(item)}
+      >
+        <RefreshCw className={cn('size-4', checking && 'animate-spin')} aria-hidden />
+        {checking ? strings.common.checking : strings.common.checkNow}
+      </Button>
     </article>
   );
 }

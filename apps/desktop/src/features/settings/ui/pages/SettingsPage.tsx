@@ -1,6 +1,18 @@
-import { Laptop, Moon, Sun } from 'lucide-react';
+import {
+  Activity,
+  Bell,
+  Clock,
+  Laptop,
+  Moon,
+  Palette as PaletteIcon,
+  Power,
+  Sparkles,
+  Store,
+  Sun,
+  type LucideIcon,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
 
-import { Button } from '@/components/ui/button';
 import {
   Select,
   SelectContent,
@@ -10,6 +22,7 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { formatBytes, formatRelative } from '@/shared/format/format';
 import type { CheckInterval } from '@/domain';
@@ -38,29 +51,27 @@ const themeOptions: { value: Theme; label: string; icon: typeof Sun }[] = [
 const intervals: CheckInterval[] = [3, 6, 12, 24];
 const intervalItems = intervals.map((h) => ({ value: String(h), label: s.checks.every(h) }));
 
+const pickerClass = 'rounded-xl bg-muted p-1';
+const itemClass = 'h-8 gap-2 rounded-lg px-3 aria-pressed:bg-card aria-pressed:shadow-xs';
+
 function ThemePicker() {
   const theme = useThemeStore((state) => state.theme);
   const setTheme = useThemeStore((state) => state.setTheme);
   return (
-    <div
-      role="radiogroup"
+    <ToggleGroup
       aria-label={strings.theme.label}
-      className="inline-flex max-w-full flex-wrap gap-1 rounded-xl bg-muted p-1"
+      className={pickerClass}
+      spacing={1}
+      value={[theme]}
+      onValueChange={(next) => next[0] && setTheme(next[0] as Theme)}
     >
       {themeOptions.map(({ value, label, icon: Icon }) => (
-        <Button
-          key={value}
-          role="radio"
-          aria-checked={theme === value}
-          variant="ghost"
-          className="h-8 gap-2 px-3 aria-checked:bg-card aria-checked:shadow-xs"
-          onClick={() => setTheme(value)}
-        >
+        <ToggleGroupItem key={value} value={value} className={itemClass}>
           <Icon aria-hidden />
           {label}
-        </Button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }
 
@@ -75,56 +86,90 @@ function PalettePicker() {
   const palette = usePaletteStore((state) => state.palette);
   const setPalette = usePaletteStore((state) => state.setPalette);
   return (
-    <div
-      role="radiogroup"
+    <ToggleGroup
       aria-label={s.appearance.palette}
-      className="inline-flex max-w-full flex-wrap gap-1 rounded-xl bg-muted p-1"
+      className={cn(pickerClass, 'flex-wrap')}
+      spacing={1}
+      value={[palette]}
+      onValueChange={(next) => next[0] && setPalette(next[0] as Palette)}
     >
       {palettes.map((name) => (
-        <Button
-          key={name}
-          role="radio"
-          aria-checked={palette === name}
-          variant="ghost"
-          className="h-8 gap-2 px-3 aria-checked:bg-card aria-checked:shadow-xs"
-          onClick={() => setPalette(name)}
-        >
+        <ToggleGroupItem key={name} value={name} className={itemClass}>
           <span className={cn('size-3 rounded-full', swatch[name])} aria-hidden />
           {strings.palette[name]}
-        </Button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }
 
-/** Jump list of the sections, beside the content on wide windows. */
+const sections: { title: string; icon: LucideIcon }[] = [
+  { title: s.appearance.title, icon: PaletteIcon },
+  { title: s.checks.title, icon: Clock },
+  { title: s.notifications.title, icon: Bell },
+  { title: s.judge.title, icon: Sparkles },
+  { title: s.system.title, icon: Power },
+  { title: s.stores.title, icon: Store },
+  { title: s.diagnostics.title, icon: Activity },
+];
+
+/** The section being read: the last one whose top has passed the upper part of the window. */
+function useActiveSection() {
+  const [active, setActive] = useState(sections[0]?.title);
+  useEffect(() => {
+    const onScroll = () => {
+      const line = window.innerHeight * 0.3;
+      let current = sections[0]?.title;
+      for (const { title } of sections) {
+        const el = document.getElementById(sectionId(title));
+        if (el && el.getBoundingClientRect().top <= line) current = title;
+      }
+      setActive(current);
+    };
+    // The page scrolls inside its own container, so listen on every scroll in the capture phase.
+    document.addEventListener('scroll', onScroll, true);
+    onScroll();
+    return () => document.removeEventListener('scroll', onScroll, true);
+  }, []);
+  return active;
+}
+
+function jump(title: string) {
+  document.getElementById(sectionId(title))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/** Jump list: beside the content on wide windows, a row of chips on top of it on narrow ones. */
 function SectionNav() {
-  const titles = [
-    s.appearance.title,
-    s.checks.title,
-    s.notifications.title,
-    s.judge.title,
-    s.system.title,
-    s.stores.title,
-    s.diagnostics.title,
-  ];
+  const active = useActiveSection();
   return (
-    <nav aria-label={s.sectionsLabel} className="sticky top-0 hidden self-start lg:block">
-      <ul className="space-y-0.5 text-sm">
-        {titles.map((title) => (
-          <li key={title}>
-            <a
-              href={`#${sectionId(title)}`}
-              onClick={(event) => {
-                event.preventDefault();
-                document
-                  .getElementById(sectionId(title))
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }}
-              className="block rounded-lg px-3 py-1.5 text-muted-foreground transition-colors outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+    <nav aria-label={s.sectionsLabel}>
+      <ul className="sticky top-0 z-10 -mx-4 flex [scrollbar-width:none] gap-1.5 overflow-x-auto bg-background/90 px-4 py-2 backdrop-blur lg:hidden [&::-webkit-scrollbar]:hidden">
+        {sections.map(({ title, icon: Icon }) => (
+          <li key={title} className="shrink-0">
+            <button
+              type="button"
+              aria-current={active === title}
+              onClick={() => jump(title)}
+              className="flex h-10 items-center gap-2 rounded-full border px-4 text-sm text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=true]:border-transparent aria-[current=true]:bg-foreground aria-[current=true]:text-background"
             >
+              <Icon className="size-4" aria-hidden />
               {title}
-            </a>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <ul className="sticky top-6 hidden space-y-0.5 text-sm lg:block">
+        {sections.map(({ title, icon: Icon }) => (
+          <li key={title}>
+            <button
+              type="button"
+              aria-current={active === title}
+              onClick={() => jump(title)}
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-muted-foreground transition-colors outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=true]:bg-muted aria-[current=true]:font-medium aria-[current=true]:text-foreground"
+            >
+              <Icon className="size-4" aria-hidden />
+              {title}
+            </button>
           </li>
         ))}
       </ul>
@@ -161,10 +206,14 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader title={s.title} description={s.description} />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[11rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-10">
         <SectionNav />
         <div className="space-y-6">
-          <SettingsSection title={s.appearance.title} description={s.appearance.body}>
+          <SettingsSection
+            title={s.appearance.title}
+            description={s.appearance.body}
+            icon={PaletteIcon}
+          >
             <SettingRow title={s.appearance.theme}>
               <ThemePicker />
             </SettingRow>
@@ -181,7 +230,7 @@ export function SettingsPage() {
             </div>
           ) : (
             <>
-              <SettingsSection title={s.checks.title}>
+              <SettingsSection title={s.checks.title} description={s.checks.body} icon={Clock}>
                 <SettingRow title={s.checks.interval} hint={s.checks.intervalHint}>
                   <Select
                     items={intervalItems}
@@ -205,7 +254,11 @@ export function SettingsPage() {
                 </SettingRow>
               </SettingsSection>
 
-              <SettingsSection title={s.notifications.title}>
+              <SettingsSection
+                title={s.notifications.title}
+                description={s.notifications.body}
+                icon={Bell}
+              >
                 <SettingRow
                   title={s.notifications.desktop}
                   hint={s.notifications.desktopHint}
@@ -236,11 +289,11 @@ export function SettingsPage() {
                 <TelegramSettings setup={settings.data.telegram} />
               </SettingsSection>
 
-              <SettingsSection title={s.judge.title} description={s.judge.body}>
+              <SettingsSection title={s.judge.title} description={s.judge.body} icon={Sparkles}>
                 <JudgeSettings setup={settings.data.judge} />
               </SettingsSection>
 
-              <SettingsSection title={s.system.title}>
+              <SettingsSection title={s.system.title} description={s.system.body} icon={Power}>
                 <SettingRow title={s.system.start} hint={s.system.startHint} htmlFor="autostart">
                   <Switch
                     id="autostart"
@@ -261,7 +314,11 @@ export function SettingsPage() {
 
           <StoresSettings />
 
-          <SettingsSection title={s.diagnostics.title} description={s.diagnostics.body}>
+          <SettingsSection
+            title={s.diagnostics.title}
+            description={s.diagnostics.body}
+            icon={Activity}
+          >
             <Diagnostics />
           </SettingsSection>
 

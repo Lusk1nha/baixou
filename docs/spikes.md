@@ -11,6 +11,7 @@ the finding written here is what lasts. Each entry: date, what was tried, result
 | S4  | Mercado Livre API: endpoints, auth, user setup    | partial: every endpoint tried needs an OAuth token; app setup not done yet |
 | S5  | Tray + autostart on the author's desktop and Windows | partial: on Manjaro GNOME/Wayland the tray registers with AppIndicator and desktop notifications arrive (D-Bus captured, 2026-11-27); autostart and Windows not tried yet |
 | S6  | Same product in other stores: search + matching   | 2026-11-27: Amazon finds by EAN (6/6), Kabum only by model code or title; the policy made 0 false "same" on 59 candidates. S6b (2026-11-28): Magazine Luiza and Casas Bahia block search at rungs 1–2 (Akamai), unsupported |
+| S7  | Search on any store with no adapter               | 2026-11-28: a generic search works on 3 of 7 stores tried at rung 2 (Terabyte, Pichau, Carrefour): template from the home page, product links from the results, price and GTIN from each product page's JSON-LD. No store had an `ItemList` |
 
 ## Store table (S1/S2)
 
@@ -149,6 +150,53 @@ window's cheapest, and show the whole window, not one number.
 **Decision.** Both stores are unsupported for search: getting past them means solving a bot challenge, which D7 rules
 out. Pasting a link by hand stays the way to add them as an offer when their product page can be read. **Revisit when**
 a rung 3 (a real webview the user drives) exists, or either store answers plain requests again.
+
+## S7 — Search on a store with no adapter (2026-11-28)
+
+Question: can a store's search be discovered and read with no adapter? Method: the repo's own rung 2 (`ChromeFetcher`,
+`wreq`), 11 s between requests, 11 homes, then one search (`ssd nvme 1tb`) in each store that showed a way to search, then
+two product pages of the stores that answered. (A first round with curl was inconclusive: most stores blocked it.)
+
+**1. Finding how a store searches (home page).**
+
+| Store | Home | Search template |
+| ----- | ---- | --------------- |
+| Casas Bahia | 200 | `SearchAction` `/{strBusca}/b` |
+| Terabyte | 200 | `SearchAction` `/busca?str={q}` |
+| Americanas | 200 | `SearchAction` `/s/?q={q}` |
+| Pichau | 200 | `SearchAction` `/search?q={q}`, but inside the page's script payload, not a `ld+json` block |
+| Kabum, Carrefour | 200 | none, but the `<form action="/busca">` |
+| Fast Shop, Kalunga, Samsung | 200 | none found |
+| Amazon, Magazine Luiza | 202 / 200, 2 KB | challenge page |
+
+**2. Reading the results page.**
+
+| Store | Search | Result |
+| ----- | ------ | ------ |
+| Terabyte | 200 | 300 `/produto/<id>/<slug>` links, 75 prices in the text; no JSON-LD list |
+| Carrefour | 200 (`/busca?q=` redirects to `/busca/<q>`) | 15 `/produto/<slug>-<id>` links; the VTEX API guess answers 403 |
+| Pichau | 200 | 98 prices in the text, product links not in plain `href`s; no JSON-LD list |
+| Americanas | 500 | none |
+| Casas Bahia | 403 | Akamai, as in S6b |
+| Fast Shop | 503 on the VTEX API guess | none |
+
+**3. Reading a product found that way.** Two products each at Terabyte and Carrefour: all four answered 200 with a JSON-LD
+`Product` carrying `gtin`, `mpn`, `brand` and `offers.price` (e.g. Kingston NV3 1TB, GTIN 740617344790, 1199.90, InStock).
+That is exactly what the existing extractor and matching policy consume.
+
+**Finding.** No store gave a structured results list (`ItemList`, `Product` in the results page), so a "read the results
+as JSON-LD" reader would find nothing. What works is two steps: find the search template (`SearchAction` or the form),
+take the product links from the results page (the slug is a usable title for pre-filtering), then read the top few product
+pages with the code that already exists. That is 1 search + N product reads per store, so it costs N+1 polite requests,
+and the title in a slug is lossy. Reached at rung 2: Terabyte, Carrefour, and Pichau's results (links not yet parsed).
+Not reached: Amazon and Magazine Luiza (home challenge), Casas Bahia and Americanas (403/500), Fast Shop (VTEX API 503).
+
+**Built (2026-11-28)** in `source-store/src/generic.rs`; run live on Terabyte and Carrefour at rung 2 with `ssd nvme 1tb`: 4 products each, price and title read (Terabyte's title keeps a " | Terabyte" suffix). Pichau's product links are still not read. **Decision.** Build generic search as a fallback behind the per-store adapters (D21), in this order, and only for stores the
+user adds: (1) template from `SearchAction` (also inside script payloads) or the home form; (2) product links from the
+results (`/produto/`, `/p/`, `-p` patterns, per-host learned) capped at the top 5; (3) read each with the JSON-LD
+extractor; (4) store the working recipe per host like `host_profile`, or mark the store "só lê link". Link parsing
+needs one more spike on Pichau and on a small Nuvemshop/WooCommerce store before it is trusted. **Revisit when:** a store the
+users need answers a search only with a real browser (rung 3).
 
 ## Journey on real stores (2026-11-28)
 

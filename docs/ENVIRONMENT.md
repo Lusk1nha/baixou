@@ -51,7 +51,7 @@ for dev and tests (git-ignored `.baixou-data/`).
 
 ## Sharing with family
 
-The plan is to hand over **built files directly**, not to publish anywhere:
+Anyone can download the AppImage from the GitHub release (see the last bullet below); handing over a **built file directly** still works:
 
 1. Build locally: `pnpm build` writes `target/release/bundle/appimage/Baixou_<version>_amd64.AppImage` (Linux only for
    now: the users are on Arch-based desktops; a Windows build waits for someone on Windows).
@@ -81,10 +81,11 @@ Consequences that shape the design:
   notifications work with zero setup, so Telegram is optional.
 - **Mercado Livre API app** (if S4 requires one): decide whether each person creates their own or the author's is shared;
   see SOURCES.md.
-- If the repository ever becomes public or the app is distributed beyond family, revisit: code signing, licence file,
-  and the stores' terms of use.
+- The repository is public under the MIT licence (`LICENSE`). Releases: push a `vX.Y.Z` tag (same as `tauri.conf.json`);
+  `release.yml` builds the AppImage into a draft release, which is published by hand. Still open: code signing, and the
+  stores' terms of use (the README tells users they are theirs).
 
 ## CI (Phase 1)
 
 GitHub Actions on Linux and Windows: format, lint, typecheck, tests, and an installer build per OS uploaded as a private
-artifact. No security gates for now (see SECURITY.md). The repository is private.
+artifact. No security gates for now (see SECURITY.md).

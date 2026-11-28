@@ -359,6 +359,7 @@ export function seedItems(now: number): WatchItemDetail[] {
         price: seen?.price ?? null,
         lastSeenAt: seen?.at ?? null,
         best: false,
+        manual: false,
         history,
       };
     });

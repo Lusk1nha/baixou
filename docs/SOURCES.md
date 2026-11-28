@@ -158,6 +158,15 @@ Each store's adapter knows its search (built in Phase 6), cheapest and most exac
   (`Blocked { unsupported_store }`, worded "essa loja ainda não funciona no Baixou").
 - **Magazine Luiza, Casas Bahia:** not searched. Both answer search pages with an Akamai block at rungs 1 and 2 (spike S6b);
   getting past it means solving a challenge, which D7 rules out.
+- **Any other store (generic search, S7):** a store with no adapter is still searched when it can be: the home page says
+  where its search is (schema.org `SearchAction`, also inside script payloads, or a `<form>` that searches), the results
+  page gives product links (`/produto/`, `/p`, long numbers) ranked by the words they share with the query, and the best
+  four are read like pasted links (JSON-LD). A barcode or model-code query keeps only the pages that show it, so a
+  generic hit can be `same`. One search is up to six polite requests (the host gap between each). Searched: the stores the
+  person already watches (any host) and Terabyte and Carrefour. Not searched: stores with a manual search (below).
+  Pichau's results carry no readable product links yet; the recipe is kept in memory per host.
+- **Stores that block the app (manual search):** Amazon, Mercado Livre, Magazine Luiza and Casas Bahia get a button that
+  opens the store's own search page for the product in the browser; the person pastes the link, or types the price.
 - **Aggregator (optional, later):** Google Shopping through SerpAPI covers stores without an adapter, at ~100 free
   searches/month. Only if per-store search leaves real gaps.
 
@@ -206,6 +215,12 @@ model code, a regional variant). An LLM reads the two titles, the brand, model c
   Small models still invent differences (a colour only one title states). The set is small (one true "different"):
   every wrong opinion seen in use becomes a case in it.
 - The second use, later: rewriting a noisy title into a good search query when GTIN and MPN are missing.
+
+### Learning from accepted offers
+
+A store's page often gives away what the first one did not (Terabyte and Carrefour show the GTIN and model code, Kabum
+does not). When an added or accepted offer teaches the item a GTIN or model code it lacked, the other stores are searched
+again in the background with it (never replacing an identifier the item already has).
 
 ### 5. The user decides, and Baixou learns
 

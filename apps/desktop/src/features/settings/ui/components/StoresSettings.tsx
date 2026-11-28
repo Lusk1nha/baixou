@@ -1,3 +1,4 @@
+import { Store } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
@@ -18,7 +19,7 @@ export function StoresSettings() {
   const action = useStoreAction();
 
   return (
-    <SettingsSection title={s.stores.title} description={s.stores.body}>
+    <SettingsSection title={s.stores.title} description={s.stores.body} icon={Store}>
       {stores.isPending ? (
         <div className="space-y-2 py-3">
           <Skeleton className="h-10" />

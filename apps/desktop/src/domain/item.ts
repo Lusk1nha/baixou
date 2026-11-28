@@ -54,9 +54,14 @@ export type Offer = {
   lastSeenAt: string | null;
   /** Holds the item's best price (only marked when there is more than one store). */
   best: boolean;
+  /** The price is one the person typed: the app does not read this store. */
+  manual: boolean;
   /** Every read of this store, oldest first. */
   history: PricePoint[];
 };
+
+/** A store the app cannot search itself: the person opens its search page and pastes what they find. */
+export type ManualSearch = { host: string; store: string };
 
 /** How sure the matching policy is that a search result is the same product (D16). */
 export type MatchVerdict = 'same' | 'probable' | 'different';

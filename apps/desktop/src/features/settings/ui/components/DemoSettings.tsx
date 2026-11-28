@@ -1,3 +1,5 @@
+import { FlaskConical } from 'lucide-react';
+
 import {
   Select,
   SelectContent,
@@ -18,7 +20,7 @@ export function DemoSettings() {
   const demo = useDemoControls();
   if (!demo) return null;
   return (
-    <SettingsSection title={s.demo.title} description={s.demo.body}>
+    <SettingsSection title={s.demo.title} description={s.demo.body} icon={FlaskConical}>
       <SettingRow title={s.demo.scenario}>
         <Select
           items={scenarioItems}

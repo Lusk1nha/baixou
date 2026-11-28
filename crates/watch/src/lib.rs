@@ -9,7 +9,7 @@ mod error;
 pub mod testing;
 
 pub use application::{
-    NewItem, Ports, Preview, RunReport, SearchReport, Watch,
+    Added, NewItem, Ports, Preview, RunReport, SearchReport, Watch,
     polite::{HOST_GAP, HOST_JITTER, Polite},
 };
 pub use domain::{
@@ -30,8 +30,8 @@ pub use domain::{
     offer::{BROKEN_AFTER, Observation, Offer, OfferStatus, PriceAt},
     outcome::{CheckOutcome, Listing, OutcomeKind, UNSUPPORTED_STORE},
     ports::{
-        CheckRecord, DueOffer, EventSink, FlightSource, MatchJudge, NetworkProbe, Notifier,
-        PriceSource, Storage, UnitOfWork, WatchEvent,
+        CheckRecord, DueOffer, EventSink, FlightSource, ManualSearch, MatchJudge, NetworkProbe,
+        Notifier, PriceSource, Storage, UnitOfWork, WatchEvent,
     },
     rules::{AlertKind, AlertRule, Policy, PriceWindow},
 };

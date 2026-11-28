@@ -12,6 +12,8 @@ use crate::{html, page::Page, price::money};
 pub struct JsonLdStore {
     name: Option<&'static str>,
     hosts: &'static [&'static str],
+    manual_search: Option<(&'static str, &'static str)>,
+    search_host: Option<&'static str>,
 }
 
 impl JsonLdStore {
@@ -21,7 +23,23 @@ impl JsonLdStore {
         Self {
             name: Some(name),
             hosts,
+            manual_search: None,
+            search_host: None,
         }
+    }
+
+    /// Searched generically by Baixou itself, at this host (every store the person watches is, too).
+    #[must_use]
+    pub const fn searched_at(mut self, host: &'static str) -> Self {
+        self.search_host = Some(host);
+        self
+    }
+
+    /// Where the user can search this store by hand (host, URL template).
+    #[must_use]
+    pub const fn with_manual_search(mut self, host: &'static str, template: &'static str) -> Self {
+        self.manual_search = Some((host, template));
+        self
     }
 
     /// Any host.
@@ -30,6 +48,8 @@ impl JsonLdStore {
         Self {
             name: None,
             hosts: &[],
+            manual_search: None,
+            search_host: None,
         }
     }
 }
@@ -37,6 +57,19 @@ impl JsonLdStore {
 impl StoreAdapter for JsonLdStore {
     fn name(&self) -> Option<&str> {
         self.name
+    }
+
+    fn manual_search(&self) -> Option<(&str, &str)> {
+        self.manual_search
+    }
+
+    fn search_host(&self) -> Option<&str> {
+        self.search_host
+    }
+
+    /// Unless the person searches this store by hand (it blocks the app).
+    fn generic_search(&self) -> bool {
+        self.manual_search.is_none()
     }
 
     fn handles(&self, host: &str) -> bool {

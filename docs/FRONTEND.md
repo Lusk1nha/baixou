@@ -45,7 +45,7 @@ A screen is not done until it was looked at in both themes with the fake gateway
 | Palette         | shadcn `command` (Ctrl K)                                                                                           |
 | Icons / toasts  | `lucide-react` / `sonner` (switch to Base UI's `Toast` if the CSP is ever tightened)                                |
 | Motion          | `motion`, with `MotionConfig reducedMotion="user"`                                                                  |
-| Font            | Geist Variable, tabular figures for prices                                                                          |
+| Font            | Geist Variable (tabular figures), Nunito Variable for headings                                                                         |
 | Dates / money   | `Intl` (`pt-BR`), no library                                                                                        |
 | Tests           | vitest + Testing Library                                                                                            |
 

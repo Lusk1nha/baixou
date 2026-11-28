@@ -3,19 +3,23 @@ export const settingsStrings = {
   description: 'Aparência, notificações e como o Baixou roda no seu computador.',
   appearance: {
     title: 'Aparência',
-    body: 'No modo Sistema, o Baixou acompanha o tema do seu computador.',
+    body: 'Como o Baixou se parece. No modo Sistema, ele acompanha o tema do seu computador.',
     theme: 'Tema',
     palette: 'Cor de destaque',
   },
   sectionsLabel: 'Seções',
+  sectionsHint: 'Ir para',
   checks: {
     title: 'Checagens',
+    body: 'De tempos em tempos o Baixou abre a página de cada produto e lê o preço. Ele vai devagar de propósito: uma loja por vez, com pausas diferentes a cada rodada.',
     interval: 'Frequência',
-    intervalHint: 'Checagens mais espaçadas evitam que as lojas bloqueiem o Baixou.',
+    intervalHint:
+      'De hora em hora quase nunca compensa: o preço muda pouco e a loja pode estranhar. 6 horas costuma bastar.',
     every: (hours: number) => `A cada ${hours} horas`,
   },
   notifications: {
     title: 'Notificações',
+    body: 'Como o Baixou avisa quando o preço chega na sua meta ou bate o menor valor já visto.',
     desktop: 'Avisos no computador',
     desktopHint: 'Uma notificação do sistema quando uma meta for atingida.',
     desktopTest: 'Testar',
@@ -51,11 +55,37 @@ export const settingsStrings = {
     title: 'Comparar com IA',
     body: 'Opcional. Uma IA confere os resultados "nome parecido" das outras lojas e já marca os que são o mesmo produto. Quem confirma continua sendo você.',
     localTitle: 'Grátis e sem sair do seu computador, com o Ollama',
-    localSteps: [
-      'Instale o Ollama (ollama.com, ou o pacote ollama do seu sistema) e deixe ele aberto.',
-      'No terminal, baixe o modelo: ollama pull qwen2.5:7b (uns 5 GB; precisa de 8 GB de memória livre).',
-      'Clique em "Buscar modelos", escolha o modelo e ligue.',
-    ],
+    guide: {
+      installTitle: 'Instale o Ollama, o programa que roda a IA no seu computador',
+      systems: [
+        {
+          id: 'arch',
+          label: 'Arch / Manjaro',
+          note: 'Cole no terminal, uma linha de cada vez. A segunda deixa o Ollama ligado sempre que o computador abrir.',
+          commands: ['sudo pacman -S ollama', 'sudo systemctl enable --now ollama'],
+        },
+        {
+          id: 'linux',
+          label: 'Outro Linux',
+          note: 'O instalador oficial já deixa o Ollama rodando.',
+          commands: ['curl -fsSL https://ollama.com/install.sh | sh'],
+        },
+        {
+          id: 'desktop',
+          label: 'Windows e macOS',
+          note: 'Baixe o instalador em ollama.com/download, abra e termine a instalação. O Ollama fica na bandeja, rodando.',
+          commands: [],
+        },
+      ],
+      copy: (command: string) => `Copiar o comando ${command}`,
+      pullTitle: 'Baixe o modelo que compara os produtos',
+      pullCommand: 'ollama pull qwen2.5:7b',
+      pullNote:
+        'São uns 5 GB e precisa de uns 8 GB de memória livre. Pode demorar alguns minutos, dependendo da internet. Só se faz uma vez.',
+      turnOnTitle: 'Volte aqui e ligue',
+      turnOnNote:
+        'Clique em "Buscar modelos", deixe o qwen2.5:7b escolhido e clique em "Ligar". Na próxima busca, os resultados que a IA achar iguais ao seu produto já vêm marcados, com o motivo. Você ainda confirma cada um.',
+    },
     endpoint: 'Endereço',
     key: 'Chave (só para serviços na nuvem)',
     keyPlaceholder: 'Deixe vazio para o Ollama',
@@ -76,6 +106,7 @@ export const settingsStrings = {
   },
   system: {
     title: 'Sistema',
+    body: 'O Baixou só confere preços se estiver aberto. Estas opções o mantêm rodando sem atrapalhar.',
     start: 'Abrir com o computador',
     startHint: 'O Baixou começa minimizado na bandeja quando você liga o computador.',
     tray: 'Fechar para a bandeja',
@@ -83,7 +114,7 @@ export const settingsStrings = {
   },
   stores: {
     title: 'Lojas',
-    body: 'Como cada loja está respondendo nos últimos 7 dias.',
+    body: 'Como cada loja respondeu nos últimos 7 dias. Quando uma loja bloqueia, o Baixou sobe de nível sozinho: começa lendo a página como qualquer visitante e, se precisar, passa a usar um navegador de verdade.',
     items: (n: number) => (n === 1 ? '1 item' : `${n} itens`),
     success: (pct: string) => `${pct} das checagens ok`,
     rung: {
@@ -98,7 +129,7 @@ export const settingsStrings = {
   },
   diagnostics: {
     title: 'Diagnóstico',
-    body: 'Para saber se está tudo funcionando sem abrir nenhum log.',
+    body: 'Um resumo para saber se está tudo funcionando, sem abrir nenhum arquivo de log.',
     connection: 'Conexão',
     online: 'Online',
     offline: 'Sem conexão',
