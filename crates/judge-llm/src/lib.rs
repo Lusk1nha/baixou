@@ -17,7 +17,7 @@ const REASON_MAX_CHARS: usize = 160;
 
 const INSTRUCTIONS: &str = "You compare two listings from Brazilian online stores and decide whether a buyer of \
 the search result gets exactly the watched product. Stores write titles differently: extra features, marketing words, \
-a missing model code, a colour or size stated by only one of them, and a different price are NOT differences. A \
+a missing model code, and a colour or size stated by only one of them are NOT differences. A \
 difference is an attribute both listings state with different values (27 vs 32 inches, 825GB vs 1TB, Pro vs FE, \
 preto vs branco), or a result that is an accessory, a bundle, used or refurbished. Answer only with JSON: \
 {\"verdict\": \"same\" | \"variant\" | \"different\", \"reason\": \"...\"}. same: no difference. variant: \
@@ -168,7 +168,8 @@ impl MatchJudge for LlmJudge {
     }
 }
 
-/// The two listings, as the model reads them.
+/// The two listings, as the model reads them. No prices: the policy already judged them (`price_outlier`), and with
+/// prices small models called most true matches different (S6 gray zone, qwen2.5:7b: 2/10 right with, 7/10 without).
 fn question(seed: Seed<'_>, candidate: &Candidate) -> String {
     let mut text = format!("Watched product: {}", seed.name);
     for (label, value) in [
@@ -179,9 +180,6 @@ fn question(seed: Seed<'_>, candidate: &Candidate) -> String {
             text.push_str(&format!("\n{label}: {value}"));
         }
     }
-    if let Some(price) = seed.price_minor {
-        text.push_str(&format!("\nPrice: {}", reais(price)));
-    }
     text.push_str(&format!(
         "\n\nSearch result ({}): {}",
         candidate.store, candidate.title
@@ -189,14 +187,7 @@ fn question(seed: Seed<'_>, candidate: &Candidate) -> String {
     if let Some(seller) = &candidate.seller {
         text.push_str(&format!("\nSeller: {seller}"));
     }
-    if let Some(price) = candidate.price_minor {
-        text.push_str(&format!("\nPrice: {}", reais(price)));
-    }
     text
-}
-
-fn reais(minor: i64) -> String {
-    format!("R$ {},{:02}", minor / 100, minor % 100)
 }
 
 /// The model's JSON, tolerant of what small models add around it (a code fence, a sentence, capitals).
@@ -235,7 +226,7 @@ mod tests {
     }
 
     #[test]
-    fn the_question_holds_only_the_two_listings() {
+    fn the_question_holds_only_the_two_titles_and_identifiers() {
         let identity = ProductIdentity {
             gtin: Some("0711719577294".into()),
             brand: Some("Sony".into()),
@@ -256,8 +247,8 @@ mod tests {
         };
         assert_eq!(
             question(seed, &candidate),
-            "Watched product: Console PS5 Slim Digital 825GB\nBrand: Sony\nPrice: R$ 4289,05\n\n\
-             Search result (Amazon): PlayStation 5 Slim Edição Digital\nPrice: R$ 3999,00"
+            "Watched product: Console PS5 Slim Digital 825GB\nBrand: Sony\n\n\
+             Search result (Amazon): PlayStation 5 Slim Edição Digital"
         );
     }
 

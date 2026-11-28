@@ -53,7 +53,7 @@ export const settingsStrings = {
     localTitle: 'Grátis e sem sair do seu computador, com o Ollama',
     localSteps: [
       'Instale o Ollama (ollama.com, ou o pacote ollama do seu sistema) e deixe ele aberto.',
-      'No terminal, baixe um modelo pequeno: ollama pull qwen2.5:3b (uns 2 GB).',
+      'No terminal, baixe o modelo: ollama pull qwen2.5:7b (uns 5 GB; precisa de 8 GB de memória livre).',
       'Clique em "Buscar modelos", escolha o modelo e ligue.',
     ],
     endpoint: 'Endereço',
@@ -64,7 +64,7 @@ export const settingsStrings = {
     listing: 'Procurando…',
     enable: 'Ligar',
     enabling: 'Ligando…',
-    noModels: 'Nenhum modelo instalado ainda. Rode ollama pull qwen2.5:3b e busque de novo.',
+    noModels: 'Nenhum modelo instalado ainda. Rode ollama pull qwen2.5:7b e busque de novo.',
     cloudHint:
       'Prefere a nuvem? Qualquer serviço compatível com a API da OpenAI funciona (Groq, OpenRouter, Gemini): troque o endereço e cole a sua chave. Só os nomes e preços dos produtos são enviados.',
     enabled: (model: string) => `Ligado com ${model}`,

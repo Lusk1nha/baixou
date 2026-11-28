@@ -180,7 +180,7 @@ vez de 825GB").
 ### 4. Where AI helps (optional, D16, D22)
 
 Only in the gray zone: `probable` candidates, which rules cannot settle (two titles that differ in wording, a missing
-model code, a regional variant). An LLM reads the two titles, the brand, model code, seller and the prices, and answers
+model code, a regional variant). An LLM reads the two titles, the brand, model code and seller (not the prices, see below), and answers
 `same | variant | different` with a one-line reason in pt-BR. It never sees anything about the user, only product listings.
 
 - Behind the `MatchJudge` port (`judge-llm`), with a deterministic fake for tests and `dev:web`. Off by default. Any
@@ -188,14 +188,17 @@ model code, a regional variant). An LLM reads the two titles, the brand, model c
   (`http://localhost:11434/v1`, free, offline, no key), or a hosted one (Groq, OpenRouter, Gemini) with the user's key.
   Settings → "Comparar com IA" lists the endpoint's models (`GET /models`) and turns it on with the chosen one. Without it,
   `probable` candidates are simply shown for the user to decide.
-- A small model is enough (a few hundred tokens per pair). On a CPU the first question loads the model (~45 s with
-  `phi3`), the next ones take under a second. Opinions are saved per item and candidate URL, so a pair is never judged twice.
+- A few hundred tokens per pair. On a CPU the first question loads the model (tens of seconds), the next ones take about
+  a second. Opinions are saved per item and candidate URL, so a pair is never judged twice.
 - The AI can tick (`same`) or leave unticked a `probable` one, never override a veto or an identifier match, and the user
   still confirms.
 - Measured on the 11 S6 candidates the policy leaves `probable` (10 truly the same product, 1 not;
-  `cargo test -p judge-llm --test live -- --ignored --nocapture`): `phi3` (3.8B) and `qwen2.5:3b` both called 1 of the 10
-  "same" and never gave a false "same". Small local models invent differences (a colour only one title states, "extra
-  features"), so at this size the judge is safe but adds little. Bigger local models and hosted ones are not measured yet.
+  `cargo test -p judge-llm --test live -- --ignored --nocapture`, temperature 0, same result on repeat runs):
+  `qwen2.5:7b` called 7 of the 10 "same", `phi3` 3, `qwen2.5:3b` 1; none gave a false "same". The 7B model is the one
+  Settings suggests (~5 GB, ~8 GB of free memory, ~1 s per pair on this CPU after loading). **Prices are left out of the
+  question**: the policy already judged them, and with prices the 7B model called most true matches different (2 of 10).
+  Small models still invent differences (a colour only one title states). The set is small (one true "different"):
+  every wrong opinion seen in use becomes a case in it.
 - The second use, later: rewriting a noisy title into a good search query when GTIN and MPN are missing.
 
 ### 5. The user decides, and Baixou learns
