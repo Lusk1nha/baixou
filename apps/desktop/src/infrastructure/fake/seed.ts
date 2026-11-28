@@ -1,6 +1,7 @@
 import type {
   Alert,
   AlertRule,
+  Candidate,
   Category,
   CheckEntry,
   CheckOutcome,
@@ -376,8 +377,57 @@ export function seedItems(now: number): WatchItemDetail[] {
       checks,
       rules: rulesFor(spec, health),
       offers,
+      candidates: spec.id === 'tv' ? tvCandidates(offers[0]?.price ?? 0) : [],
+      searchedAt: iso(now - 2 * DAY),
     });
   });
+}
+
+/** What a search in other stores found for the TV, one of each verdict, so the review card shows on load. */
+function tvCandidates(price: Money): Candidate[] {
+  const around = (share: number) => storePrice(((price / 100) * share) | 0);
+  return [
+    {
+      id: 'tv-kabum',
+      store: 'Kabum',
+      url: 'https://www.kabum.com.br/produto/tv-lg-oled55c4',
+      title: 'Smart TV LG OLED evo C4 55" 4K 120Hz webOS OLED55C4PSA',
+      price: around(0.96),
+      seller: null,
+      match: 'same',
+      reasons: ['gtin_search'],
+    },
+    {
+      id: 'tv-amazon',
+      store: 'Amazon',
+      url: 'https://www.amazon.com.br/dp/B0TVLGC455',
+      title: 'LG Smart TV OLED evo C4 55 polegadas 4K, 144Hz, Alexa',
+      price: around(1.02),
+      seller: null,
+      match: 'probable',
+      reasons: ['title_similar'],
+    },
+    {
+      id: 'tv-65',
+      store: 'Amazon',
+      url: 'https://www.amazon.com.br/dp/B0TVLGC465',
+      title: 'LG Smart TV OLED evo C4 65" 4K 120Hz',
+      price: around(1.45),
+      seller: null,
+      match: 'different',
+      reasons: ['inch_conflict'],
+    },
+    {
+      id: 'tv-wall',
+      store: 'Kabum',
+      url: 'https://www.kabum.com.br/produto/suporte-tv-55',
+      title: 'Suporte de parede para TV LG OLED 55", articulado',
+      price: 18_990,
+      seller: 'Loja Parceira',
+      match: 'different',
+      reasons: ['accessory'],
+    },
+  ];
 }
 
 export function seedAlerts(items: WatchItemDetail[], now: number): Alert[] {

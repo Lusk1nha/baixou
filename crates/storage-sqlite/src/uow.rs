@@ -5,9 +5,9 @@ use std::sync::MutexGuard;
 use kernel::{DAY_MS, Money, new_id};
 use rusqlite::{Connection, OptionalExtension, params};
 use watch::{
-    AlertKind, AlertNotice, AlertRule, Bought, CheckRecord, DueOffer, HostProfile, ItemStatus,
-    NewAlert, Offer, OfferStatus, OutcomeKind, Policy, PriceAt, PriceWindow, ProductIdentity,
-    ProductLink, Result, Storage, UnitOfWork, WatchError, WatchItem,
+    AlertKind, AlertNotice, AlertRule, Bought, Candidate, CheckRecord, DueOffer, HostProfile,
+    ItemStatus, Match, NewAlert, Offer, OfferStatus, OutcomeKind, Policy, PriceAt, PriceWindow,
+    ProductIdentity, ProductLink, Result, Storage, UnitOfWork, WatchError, WatchItem,
 };
 
 use crate::database::{Database, storage};
@@ -345,6 +345,91 @@ impl UnitOfWork for Uow<'_> {
                 params![alert_id, channel, at],
             )
             .map(drop)
+            .map_err(storage)
+    }
+
+    fn save_candidates(
+        &mut self,
+        item_id: &str,
+        found: &[(Candidate, Match)],
+        now: i64,
+    ) -> Result<()> {
+        let mut stmt = self
+            .conn
+            .prepare_cached(
+                "INSERT INTO candidates (id, item_id, url, host, store, title, price_minor, seller, match, reasons,
+                                         status, found_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'pending', ?11)
+                 ON CONFLICT (item_id, url) DO UPDATE SET title = ?6, price_minor = ?7, seller = ?8, match = ?9,
+                   reasons = ?10, found_at = ?11
+                 WHERE status = 'pending'",
+            )
+            .map_err(storage)?;
+        for (c, m) in found {
+            let reasons = serde_json::to_string(&m.reasons).map_err(storage)?;
+            stmt.execute(params![
+                new_id(),
+                item_id,
+                c.url,
+                c.host,
+                c.store,
+                c.title,
+                c.price_minor,
+                c.seller,
+                m.verdict.as_str(),
+                reasons,
+                now
+            ])
+            .map_err(storage)?;
+        }
+        Ok(())
+    }
+
+    fn candidate_url(&mut self, item_id: &str, candidate_id: &str) -> Result<Option<String>> {
+        self.conn
+            .query_row(
+                "SELECT url FROM candidates WHERE id = ?1 AND item_id = ?2 AND status = 'pending'",
+                params![candidate_id, item_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(storage)
+    }
+
+    fn set_candidate_status(
+        &mut self,
+        item_id: &str,
+        candidate_id: &str,
+        status: &str,
+    ) -> Result<()> {
+        self.conn
+            .execute(
+                "UPDATE candidates SET status = ?3 WHERE id = ?1 AND item_id = ?2",
+                params![candidate_id, item_id, status],
+            )
+            .map(drop)
+            .map_err(storage)
+    }
+
+    fn mark_searched(&mut self, item_id: &str, now: i64) -> Result<()> {
+        self.conn
+            .execute(
+                "UPDATE watch_items SET searched_at = ?2 WHERE id = ?1",
+                params![item_id, now],
+            )
+            .map(drop)
+            .map_err(storage)
+    }
+
+    fn due_search(&mut self, before: i64) -> Result<Option<String>> {
+        self.conn
+            .query_row(
+                "SELECT id FROM watch_items WHERE status = 'active' AND COALESCE(searched_at, 0) < ?1
+                 ORDER BY COALESCE(searched_at, 0), created_at LIMIT 1",
+                [before],
+                |r| r.get(0),
+            )
+            .optional()
             .map_err(storage)
     }
 

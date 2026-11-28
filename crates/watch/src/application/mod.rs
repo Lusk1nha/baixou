@@ -13,7 +13,9 @@ use kernel::Clock;
 
 use crate::{EventSink, NetworkProbe, PriceSource, Storage};
 
-pub use use_cases::{add_item::NewItem, preview_link::Preview, run_due_checks::RunReport};
+pub use use_cases::{
+    add_item::NewItem, discovery::SearchReport, preview_link::Preview, run_due_checks::RunReport,
+};
 
 /// Everything the watch context needs from outside, injected by the composition root.
 pub struct Ports {

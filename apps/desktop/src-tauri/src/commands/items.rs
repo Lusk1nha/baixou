@@ -110,7 +110,43 @@ pub async fn add_item(state: State<'_, AppState>, input: AddItemInput) -> CmdRes
         interval_minutes,
     };
     let id = state.watch.add_item(item, preview).await?;
+    // Other stores are searched right after, in the background; the item page refreshes when results arrive.
+    let (watch, item_id) = (state.watch.clone(), id.clone());
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = watch.find_offers(&item_id).await {
+            tracing::warn!(code = e.code(), "search after add failed");
+        }
+    });
     summary(&state, &id)
+}
+
+/// Searches the other stores now ("Procurar em outras lojas"). Returns the item page with the results.
+#[tauri::command]
+pub async fn find_offers(state: State<'_, AppState>, id: String) -> CmdResult<ItemDetail> {
+    state.watch.find_offers(&id).await?;
+    get_item(state, id)
+}
+
+/// Watches a found candidate (its page is read first). Returns the item page.
+#[tauri::command]
+pub async fn accept_candidate(
+    state: State<'_, AppState>,
+    id: String,
+    candidate_id: String,
+) -> CmdResult<ItemDetail> {
+    state.watch.accept_candidate(&id, &candidate_id).await?;
+    get_item(state, id)
+}
+
+/// Discards a candidate for good. Returns the item page.
+#[tauri::command]
+pub fn reject_candidate(
+    state: State<'_, AppState>,
+    id: String,
+    candidate_id: String,
+) -> CmdResult<ItemDetail> {
+    state.watch.reject_candidate(&id, &candidate_id)?;
+    get_item(state, id)
 }
 
 /// Adds another store's link to an item (read first, saved only with a price). Returns the item page.

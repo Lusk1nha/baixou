@@ -14,12 +14,12 @@ mod probe;
 mod stores;
 
 use kernel::BoxFuture;
-use watch::{CheckOutcome, PriceSource, ProductLink};
+use watch::{CheckOutcome, PriceSource, ProductLink, SearchOutcome, SearchQuery};
 
 pub use fetchers::{ChromeFetcher, Fetcher, PlainFetcher, Response};
-pub use page::{Page, read_page};
+pub use page::{Page, read_page, read_search};
 pub use probe::TcpProbe;
-pub use stores::{Amazon, JsonLdStore, MercadoLivre, StoreAdapter, StoreRegistry};
+pub use stores::{Amazon, JsonLdStore, Kabum, MercadoLivre, StoreAdapter, StoreRegistry, Vtex};
 
 /// Reads store pages: the ladder of fetchers plus the store registry.
 pub struct StoreSource {
@@ -48,9 +48,36 @@ impl StoreSource {
         Self { ladder, registry }
     }
 
-    async fn get(&self, url: &str, rung: u8) -> CheckOutcome {
+    fn fetcher(&self, rung: u8) -> Option<&dyn Fetcher> {
         let index = usize::from(rung.max(1) - 1).min(self.ladder.len().saturating_sub(1));
-        let Some(fetcher) = self.ladder.get(index) else {
+        self.ladder.get(index).map(AsRef::as_ref)
+    }
+
+    async fn find(&self, host: &str, query: &SearchQuery, rung: u8) -> SearchOutcome {
+        let Some(url) = self.registry.for_host(host).search_url(query) else {
+            return SearchOutcome::Unsupported;
+        };
+        let Some(fetcher) = self.fetcher(rung) else {
+            return SearchOutcome::Network;
+        };
+        let Some(response) = fetcher.get(&url).await else {
+            return SearchOutcome::Network;
+        };
+        // Host and status only: the query (a product name or EAN) stays out of the logs like any query string.
+        tracing::debug!(fetcher = fetcher.name(), %host, status = response.status, "searched");
+        read_search(
+            &self.registry,
+            &Page {
+                status: response.status,
+                requested: &url,
+                final_url: &response.final_url,
+                body: &response.body,
+            },
+        )
+    }
+
+    async fn get(&self, url: &str, rung: u8) -> CheckOutcome {
+        let Some(fetcher) = self.fetcher(rung) else {
             return CheckOutcome::Network;
         };
         let host = ProductLink::parse(url).map(|l| l.host).unwrap_or_default();
@@ -89,5 +116,18 @@ impl PriceSource for StoreSource {
 
     fn fetch<'a>(&'a self, url: &'a str, rung: u8) -> BoxFuture<'a, CheckOutcome> {
         Box::pin(self.get(url, rung))
+    }
+
+    fn search_hosts(&self) -> Vec<String> {
+        self.registry.search_hosts()
+    }
+
+    fn search<'a>(
+        &'a self,
+        host: &'a str,
+        query: &'a SearchQuery,
+        rung: u8,
+    ) -> BoxFuture<'a, SearchOutcome> {
+        Box::pin(self.find(host, query, rung))
     }
 }

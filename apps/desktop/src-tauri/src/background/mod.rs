@@ -100,6 +100,13 @@ pub fn spawn(
                 }
                 Err(e) => tracing::error!(code = e.code(), message = %e, "scheduler run failed"),
             }
+            // The weekly re-search in other stores: at most one item per tick, online only.
+            if status.online()
+                && !status.is_stopping()
+                && let Err(e) = watch.search_due().await
+            {
+                tracing::warn!(code = e.code(), "weekly search failed");
+            }
             status.last_run_at.store(now_ms(), Ordering::Relaxed);
             if let Ok(items) = scheduler_db.watchlist(now_ms()) {
                 let attention = items

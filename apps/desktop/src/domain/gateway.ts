@@ -32,6 +32,12 @@ export type Gateway = {
   addOffer(itemId: string, url: string): Promise<WatchItemDetail>;
   /** Stops checking one store of the item; its history stays. */
   dropOffer(itemId: string, offerId: string): Promise<WatchItemDetail>;
+  /** Searches the stores the item is not in yet; results come back as candidates to review. */
+  findOffers(itemId: string): Promise<WatchItemDetail>;
+  /** Watches a found candidate (its page is read first). */
+  acceptCandidate(itemId: string, candidateId: string): Promise<WatchItemDetail>;
+  /** Discards a candidate; that link is never suggested again. */
+  rejectCandidate(itemId: string, candidateId: string): Promise<WatchItemDetail>;
   setPaused(id: string, paused: boolean): Promise<void>;
   archiveItem(id: string): Promise<void>;
   markBought(id: string, pricePaid: Money): Promise<void>;

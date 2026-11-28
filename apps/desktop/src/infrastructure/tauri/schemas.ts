@@ -87,6 +87,19 @@ export const itemDetail = itemSummary.extend({
       history: z.array(z.object({ at: iso, price: money.nullable() })),
     }),
   ),
+  candidates: z.array(
+    z.object({
+      id: z.string(),
+      store: z.string(),
+      url: z.string(),
+      title: z.string(),
+      price: money.nullable(),
+      seller: z.string().nullable(),
+      match: z.enum(['same', 'probable', 'different']),
+      reasons: z.array(z.string()),
+    }),
+  ),
+  searchedAt: iso.nullable(),
 });
 
 /** `LinkPreviewDto`: the domain preview without the icon category. */

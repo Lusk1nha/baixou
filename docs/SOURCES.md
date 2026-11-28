@@ -114,7 +114,7 @@ before text, hard vetoes before scores, and the user confirms before anything is
 seed offer (pasted link, already read)
   └─▶ identity: validated GTIN · brand · MPN · title attributes          (from the extractor, free)
         └─▶ queries, best first: GTIN → "brand MPN" → cleaned title       (stop at the first that finds a "same")
-              └─▶ ProductSearch per enabled store, through RateLimited + CircuitBreaker
+              └─▶ PriceSource::search per store, through Polite + CircuitBreaker
                     └─▶ candidates (url, title, price, gtin?, seller?)
                           └─▶ matching policy: identifiers → vetoes → score → same | probable | different
                                 └─▶ probable only: optional MatchJudge (AI) → same | variant | different + reason
@@ -142,7 +142,7 @@ grátis", "lançamento", "promoção", "original", "lacrado", "com nf").
 
 ### 2. Search per store
 
-`ProductSearch` adapters, cheapest and most exact first:
+Each store's adapter knows its search (built in Phase 6), cheapest and most exact first:
 
 - **VTEX stores** (many Brazilian shops, Samsung among them): the public catalog API searches **by EAN**. Verified:
   `GET shop.samsung.com/br/api/catalog_system/pub/products/search?fq=alternateIds_Ean:8806099027193` → 200, exactly the

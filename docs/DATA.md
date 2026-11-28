@@ -18,31 +18,17 @@ database, no sync between users: each person's install is independent.
 ## Schema
 
 The schema is [`crates/storage-sqlite/migrations/`](../crates/storage-sqlite/migrations/) (`0001_init.sql`, then
-`0002_offer_store_name.sql`: the store's display name on each offer, from the store registry):
+`0002_offer_store_name.sql`: the store's display name on each offer, from the store registry; `0003_candidates.sql`, below):
 `watch_items`, `offers` (one per store link, the unit that gets checked), `alert_rules`, `observations`, `checks`, `alerts`
 (the outbox), `host_profiles` (rung + circuit breaker) and `settings`. Times are **unix milliseconds (UTC) in `INTEGER`
 columns**; the shell turns them into ISO-8601 for the UI. Observations and checks carry `offer_id` and a denormalised
 `item_id`; an observation stores `price_minor` by the "Which price" rule (SOURCES.md) and `list_minor` when the page shows a
 card/list price. There is no `available` column: back-in-stock comes from the checks' outcomes.
 
-Phase 6 adds, in a new migration:
-
-```sql
-CREATE TABLE candidates (                     -- discovery results (Phase 6): what was found, and the user's verdict
-  id          TEXT PRIMARY KEY,
-  item_id     TEXT NOT NULL REFERENCES watch_items(id) ON DELETE CASCADE,
-  url         TEXT NOT NULL,                  -- canonical
-  host        TEXT NOT NULL,
-  title       TEXT NOT NULL,
-  price_minor INTEGER,
-  gtin        TEXT,
-  match       TEXT NOT NULL,                  -- same | probable | different
-  reasons     TEXT NOT NULL,                  -- JSON: codes, e.g. ["gtin_equal"] or ["storage_conflict:825gb/1tb"]
-  status      TEXT NOT NULL,                  -- pending | accepted | rejected
-  found_at    TEXT NOT NULL,
-  UNIQUE (item_id, url)                       -- a rejected link is never suggested again for that item
-);
-```
+`0003_candidates.sql` (Phase 6) adds `candidates`, what searches in other stores found for each item: URL, store, title,
+price, seller, the policy's verdict (`same | probable | different`) with its reason codes, and the user's (`pending |
+accepted | rejected`), unique per item and URL so a rejected link is never suggested again; and `watch_items.searched_at`
+for the weekly re-search.
 
 ## Rules
 

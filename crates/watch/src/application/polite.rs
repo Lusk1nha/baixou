@@ -9,7 +9,7 @@ use std::{
 
 use kernel::BoxFuture;
 
-use crate::{CheckOutcome, PriceSource, ProductLink};
+use crate::{CheckOutcome, PriceSource, ProductLink, SearchOutcome, SearchQuery};
 
 /// Minimum gap between two requests to one host.
 pub const HOST_GAP: Duration = Duration::from_secs(8);
@@ -74,17 +74,36 @@ impl<S: PriceSource> PriceSource for Polite<S> {
     }
 
     fn fetch<'a>(&'a self, url: &'a str, rung: u8) -> BoxFuture<'a, CheckOutcome> {
-        Box::pin(async move {
-            let host = ProductLink::parse(url).map(|l| l.host).unwrap_or_default();
-            let slot = self.slot(&host);
-            let mut last = slot.lock().await;
-            if let Some(at) = *last {
-                let wait = self.wait_after_last().saturating_sub(at.elapsed());
-                tokio::time::sleep(wait).await;
-            }
-            let outcome = self.inner.fetch(url, rung).await;
-            *last = Some(Instant::now());
-            outcome
-        })
+        let host = ProductLink::parse(url).map(|l| l.host).unwrap_or_default();
+        Box::pin(self.paced(host, self.inner.fetch(url, rung)))
+    }
+
+    fn search_hosts(&self) -> Vec<String> {
+        self.inner.search_hosts()
+    }
+
+    /// Searching is never more aggressive than checking: same host slot, same gap.
+    fn search<'a>(
+        &'a self,
+        host: &'a str,
+        query: &'a SearchQuery,
+        rung: u8,
+    ) -> BoxFuture<'a, SearchOutcome> {
+        Box::pin(self.paced(host.to_owned(), self.inner.search(host, query, rung)))
+    }
+}
+
+impl<S> Polite<S> {
+    /// Runs `request` once the host's previous request is at least the gap (plus jitter) behind.
+    async fn paced<T>(&self, host: String, request: BoxFuture<'_, T>) -> T {
+        let slot = self.slot(&host);
+        let mut last = slot.lock().await;
+        if let Some(at) = *last {
+            let wait = self.wait_after_last().saturating_sub(at.elapsed());
+            tokio::time::sleep(wait).await;
+        }
+        let out = request.await;
+        *last = Some(Instant::now());
+        out
     }
 }

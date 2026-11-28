@@ -90,7 +90,7 @@ crates/watch/src/
 │   ├── outcome.rs       # CheckOutcome (the discriminated result of a check), Listing
 │   ├── health.rs        # health derived from recent checks (healthy, stale, blocked, …)
 │   ├── rules.rs         # AlertRule policies (one enum variant each) + PriceWindow
-│   ├── matching/        # same-product policy: identifiers, attribute vetoes, score (Phase 6)
+│   ├── matching.rs      # same-product policy: queries, identifiers, attribute vetoes, score (Phase 6)
 │   └── ports.rs         # PriceSource, Storage + UnitOfWork
 ├── application/
 │   ├── mod.rs           # the Watch facade (dependency injection of the ports)
@@ -156,8 +156,10 @@ would talk to `watch` through that facade or through events, never through its `
 
 Use cases are methods on the `Watch` facade (one method each; the names below are the use cases): `AddItem` (runs a first check before saving), `PreviewLink`, `UpdateItem`, `PauseItem`,
 `ResumeItem`, `ArchiveItem`, `MarkBought`, `AddOffer` (paste another store's link into an item), `DropOffer`, `CheckOffer`,
-`RunDueChecks`, `DeliverAlerts`, `GetSettings`, `UpdateSettings`, `TestNotification`. Discovery (Phase 6) adds `FindOffers`,
-`AcceptCandidate`, `RejectCandidate`. Screens read through queries (below), not use cases.
+`RunDueChecks`, `DeliverAlerts`, `GetSettings`, `UpdateSettings`, `TestNotification`. Discovery (Phase 6) adds `FindOffers`
+(searches the stores the item is not in, best query first, saves candidates with their verdicts), `AcceptCandidate` (reads
+the page and adds the offer, like a pasted link), `RejectCandidate` and `SearchDue` (the weekly re-search, one item per
+scheduler tick). Screens read through queries (below), not use cases.
 
 **`CheckOffer`, step by step:**
 
@@ -187,10 +189,13 @@ delivery. Delivery is idempotent by alert id.
 - **`SourceRegistry`** (across sources, **not built yet**): chooses between `source-store`, the Mercado Livre API and flight
   providers once a second source exists.
 - **Anti-corruption:** a store's HTML, JSON-LD or API payload never leaves the adapter; it is translated to a `CheckOutcome`.
-- **Discovery ports (Phase 6):** `ProductSearch` per store (`search(&Query) -> SearchOutcome`, a list of candidates or a
-  discriminated failure, like `CheckOutcome`) is picked by the same registry and goes through the same `Polite` and circuit
-  breaker, so searching never gets more aggressive than checking. `MatchJudge` is the optional AI port (D16) with a
-  deterministic fake. Matching itself is a pure domain policy in `watch` (`domain/matching/`), tested on saved candidates.
+- **Discovery (Phase 6, D21):** searching is part of the `PriceSource` port (`search_hosts`, `search(host, &SearchQuery,
+  rung) -> SearchOutcome`, a list of candidates or a discriminated failure, like `CheckOutcome`). Each `StoreAdapter`
+  says whether and how its store is searched (`search_host`, `search_url` per query kind, `search_results`): Amazon by
+  EAN or title, Kabum by model code or title, VTEX stores by EAN (spike S6). The call goes through the same `Polite`
+  slot and respects the circuit breaker, so searching never gets more aggressive than checking. Matching is a pure
+  domain policy in `watch` (`domain/matching.rs`), tested on the S6 candidates. `MatchJudge`, the optional AI port (D16),
+  is not built yet.
 - **Politeness and the ladder:**
   - `Polite` (decorator): one request at a time per host, at least 8 s apart plus 0–4 s of jitter.
   - **Fetch ladder:** the use case fetches at the host's learned rung (`host_profiles.rung`) and moves one rung up on
@@ -214,6 +219,7 @@ Two tokio tasks started by the shell (`apps/desktop/src-tauri/src/background/`):
 
 ```
 scheduler (every minute, or woken)
+  ├─▶ SearchDue (online only): the active item searched longest ago, if a week has passed (one per tick)
   └─▶ RunDueChecks: offers of active items with next_check_at <= now, most overdue first, alternating stores
         └─▶ one offer at a time: breaker → ladder → Polite → fetch (no transaction open)
               ├─▶ Network? ask the NetworkProbe: offline → stop the run, record nothing

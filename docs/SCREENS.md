@@ -36,7 +36,9 @@ Empty state of `/`: the paste field centred with an example link and one sentenc
 
 - Header: image, name, store, link to the page, **Check now**, **Pause**, **Archive**, **Mark as bought**.
 - Offers (Phase 6): one row per store with its price, health and link, the best one marked; **Adicionar outra loja**
-  (paste a link; read before it is added, error inline) ✅, **Procurar em outras lojas** (discovery, not yet). Removing a
+  (paste a link; read before it is added, error inline) ✅, **Procurar em outras lojas** ✅ (also runs after an item is added and weekly) with the review card: proven matches
+  pre-ticked, probable ones unticked with the reason in plain words, discarded ones behind "Ver descartados", the seller
+  when it is a marketplace; "Acompanhar N lojas" reads each page and adds it. Removing a
   store keeps its history; the only store cannot be removed (archive the item). The chart shows the best price, and
   "Ver por loja" adds one dashed line per store. Review card for found candidates: pre-ticked when the same product is
   certain, the reason in plain words for each ("mesmo código de barras", "1TB em vez de 825GB"), discarded ones folded away,

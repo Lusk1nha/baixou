@@ -6,6 +6,7 @@ use super::{
     host::HostProfile,
     item::{NewAlert, WatchItem},
     link::ProductLink,
+    matching::{Candidate, Match, SearchOutcome, SearchQuery},
     notice::AlertNotice,
     offer::Observation,
     outcome::{CheckOutcome, OutcomeKind},
@@ -21,6 +22,15 @@ pub trait PriceSource: Send + Sync {
     fn store_name(&self, link: &ProductLink) -> String;
     /// Fetches `url` with the fetcher of `rung`.
     fn fetch<'a>(&'a self, url: &'a str, rung: u8) -> BoxFuture<'a, CheckOutcome>;
+    /// Hosts whose search this source can read (Phase 6 discovery).
+    fn search_hosts(&self) -> Vec<String>;
+    /// Searches one store with the fetcher of `rung`.
+    fn search<'a>(
+        &'a self,
+        host: &'a str,
+        query: &'a SearchQuery,
+        rung: u8,
+    ) -> BoxFuture<'a, SearchOutcome>;
 }
 
 /// Tells whether the machine is online, so a store that does not answer is not blamed for the user's internet.
@@ -129,6 +139,26 @@ pub trait UnitOfWork {
     fn pending_alerts(&mut self, channel: &str, since: i64) -> Result<Vec<AlertNotice>>;
     /// Records delivery of an alert on a channel.
     fn mark_delivered(&mut self, alert_id: &str, channel: &str, at: i64) -> Result<()>;
+    /// Saves what a search found. A link already judged by the user keeps their verdict; a pending one is updated.
+    fn save_candidates(
+        &mut self,
+        item_id: &str,
+        found: &[(Candidate, Match)],
+        now: i64,
+    ) -> Result<()>;
+    /// URL of a pending candidate of the item.
+    fn candidate_url(&mut self, item_id: &str, candidate_id: &str) -> Result<Option<String>>;
+    /// Records the user's verdict (`accepted` or `rejected`) on a candidate.
+    fn set_candidate_status(
+        &mut self,
+        item_id: &str,
+        candidate_id: &str,
+        status: &str,
+    ) -> Result<()>;
+    /// Stamps the item's last search.
+    fn mark_searched(&mut self, item_id: &str, now: i64) -> Result<()>;
+    /// The active item searched longest ago (or never), if that was before `before`.
+    fn due_search(&mut self, before: i64) -> Result<Option<String>>;
     /// Sets the check interval of every live offer (Settings → interval).
     fn set_interval_all(&mut self, minutes: i64) -> Result<()>;
     /// Commits.

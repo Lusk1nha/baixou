@@ -496,3 +496,91 @@ async fn a_cheaper_store_becomes_the_best_price_and_dropping_it_keeps_its_histor
         Some(1)
     );
 }
+
+#[tokio::test]
+async fn discovery_finds_judges_and_remembers_the_users_verdicts() {
+    use kernel::DAY_MS;
+    use watch::{Candidate, SearchOutcome};
+    const AMAZON: &str = "https://www.amazon.com.br/dp/B0FPGF9J2J";
+    const CASE: &str = "https://www.amazon.com.br/dp/B0CAPA0001";
+    let candidate = |url: &str, title: &str, price| Candidate {
+        url: url.into(),
+        host: "amazon.com.br".into(),
+        store: "Amazon".into(),
+        title: title.into(),
+        price_minor: Some(price),
+        seller: None,
+    };
+    let w = world();
+    w.source.script(URL, 1, [read(428_900)]);
+    w.source.script(AMAZON, 1, [read(419_900)]);
+    w.source.script_search(
+        "amazon.com.br",
+        "title",
+        SearchOutcome::Found(vec![
+            candidate(CASE, "Capa para PS5 Slim Digital", 9_900),
+            candidate(AMAZON, "Console PS5 Slim Digital 825GB", 419_900),
+        ]),
+    );
+    w.source
+        .script_search("kabum.com.br", "title", SearchOutcome::Found(vec![]));
+    w.source.script_search(
+        "loja.com.br",
+        "title",
+        SearchOutcome::Blocked {
+            signal: "http_403".into(),
+        },
+    );
+    let id = ok(w.watch.add_item(new_item(None), None).await);
+
+    let report = ok(w.watch.find_offers(&id).await);
+    assert_eq!(
+        (report.stores, report.found, report.same),
+        (2, 2, 0),
+        "the item's own store is not searched"
+    );
+    let detail =
+        |w: &World| ok(w.db.item_detail(&id, w.clock_now())).unwrap_or_else(|| panic!("no detail"));
+    let found: Vec<_> = detail(&w)
+        .candidates
+        .iter()
+        .map(|c| (c.url.clone(), c.verdict.clone(), c.reasons.clone()))
+        .collect();
+    assert_eq!(
+        found,
+        vec![
+            (
+                AMAZON.to_owned(),
+                "probable".to_owned(),
+                vec!["title_similar".to_owned()]
+            ),
+            (
+                CASE.to_owned(),
+                "different".to_owned(),
+                vec!["accessory".to_owned()]
+            ),
+        ]
+    );
+    assert!(detail(&w).searched_at.is_some());
+
+    let [probable, case] = [0, 1].map(|i| detail(&w).candidates[i].id.clone());
+    ok(w.watch.accept_candidate(&id, &probable).await);
+    ok(w.watch.reject_candidate(&id, &case));
+    let after = detail(&w);
+    assert_eq!((after.offers.len(), after.candidates.len()), (2, 0));
+    assert_eq!(
+        after.summary.price,
+        Some(419_900),
+        "the accepted store is now the best price"
+    );
+
+    ok(w.watch.find_offers(&id).await);
+    assert!(
+        detail(&w).candidates.is_empty(),
+        "a rejected link is never suggested again"
+    );
+
+    assert_eq!(ok(w.watch.search_due().await), None, "searched today");
+    w.clock.advance(8 * DAY_MS);
+    assert!(ok(w.watch.search_due().await).is_some(), "a week later");
+}

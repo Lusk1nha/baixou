@@ -12,7 +12,7 @@ use kernel::{BoxFuture, Money};
 
 use crate::{
     AlertNotice, CheckOutcome, EventSink, Listing, NetworkProbe, Notifier, PriceSource,
-    ProductLink, WatchEvent,
+    ProductLink, SearchOutcome, SearchQuery, WatchEvent,
 };
 
 /// Scripted outcomes and whether the last one was already served.
@@ -25,6 +25,9 @@ pub struct FakeSource {
     /// Queue, and whether its last outcome was already served (then the next `script` replaces it).
     script: Mutex<HashMap<(String, u8), Queue>>,
     calls: Mutex<Vec<(String, u8)>>,
+    /// Search answers per `(host, query kind)`; a host listed here is searchable.
+    searches: Mutex<HashMap<(String, &'static str), SearchOutcome>>,
+    search_calls: Mutex<Vec<(String, String)>>,
 }
 
 impl FakeSource {
@@ -40,6 +43,22 @@ impl FakeSource {
             *served = false;
         }
         queue.extend(outcomes);
+    }
+
+    /// Answers a search of `host` by `kind` (`gtin`, `model`, `title`) with `outcome`.
+    pub fn script_search(&self, host: &str, kind: &'static str, outcome: SearchOutcome) {
+        self.searches
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert((host.to_owned(), kind), outcome);
+    }
+
+    /// Every `(host, query text)` searched, in order.
+    pub fn search_calls(&self) -> Vec<(String, String)> {
+        self.search_calls
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     /// Every `(url, rung)` fetched, in order.
@@ -77,6 +96,41 @@ impl PriceSource for FakeSource {
             }
             None => CheckOutcome::Network,
         };
+        Box::pin(async move { outcome })
+    }
+
+    fn search_hosts(&self) -> Vec<String> {
+        let mut hosts: Vec<String> = self
+            .searches
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .keys()
+            .map(|(h, _)| h.clone())
+            .collect();
+        hosts.sort();
+        hosts.dedup();
+        hosts
+    }
+
+    fn search<'a>(
+        &'a self,
+        host: &'a str,
+        query: &'a SearchQuery,
+        _rung: u8,
+    ) -> BoxFuture<'a, SearchOutcome> {
+        let outcome = self
+            .searches
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&(host.to_owned(), query.kind()))
+            .cloned()
+            .unwrap_or(SearchOutcome::Unsupported);
+        if outcome != SearchOutcome::Unsupported {
+            self.search_calls
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push((host.to_owned(), query.text().to_owned()));
+        }
         Box::pin(async move { outcome })
     }
 }

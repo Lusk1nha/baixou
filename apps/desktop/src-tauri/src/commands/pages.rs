@@ -9,7 +9,8 @@ use crate::{
     state::AppState,
 };
 
-/// Opens a store page: only a link stored on an offer or just previewed, never any URL the webview asks for.
+/// Opens a store page: only a link stored on an offer or a search result, or just previewed, never any URL the
+/// webview asks for.
 #[tauri::command]
 pub fn open_page(app: AppHandle, state: State<'_, AppState>, url: String) -> CmdResult<()> {
     let link = ProductLink::parse(&url).ok_or(WatchError::InvalidLink)?;

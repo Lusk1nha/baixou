@@ -4,13 +4,17 @@
 
 mod amazon;
 pub(crate) mod json_ld;
+mod kabum;
 mod mercado_livre;
+mod vtex;
 
-use watch::CheckOutcome;
+use watch::{CheckOutcome, SearchOutcome, SearchQuery};
 
 pub use amazon::Amazon;
 pub use json_ld::JsonLdStore;
+pub use kabum::Kabum;
 pub use mercado_livre::MercadoLivre;
+pub use vtex::Vtex;
 
 use crate::page::Page;
 
@@ -22,6 +26,32 @@ pub trait StoreAdapter: Send + Sync {
     fn handles(&self, host: &str) -> bool;
     /// The outcome this store's page describes; `None` when it finds no product (the pipeline then tries JSON-LD).
     fn extract(&self, page: &Page<'_>) -> Option<CheckOutcome>;
+    /// The host Baixou searches this store at, when it can read its search (Phase 6; docs/spikes.md, S6).
+    fn search_host(&self) -> Option<&str> {
+        None
+    }
+    /// The search URL for a query; `None` when the store cannot search that kind (no request is made).
+    fn search_url(&self, _query: &SearchQuery) -> Option<String> {
+        None
+    }
+    /// The results on a search page (`Found`, with an empty store name the pipeline fills), or `Blocked` for
+    /// this store's own block signature; `None` when the page is not a results page.
+    fn search_results(&self, _page: &Page<'_>) -> Option<SearchOutcome> {
+        None
+    }
+}
+
+/// Percent-encodes a search text for a query string (`+` for spaces).
+pub(crate) fn encode_query(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for b in text.bytes() {
+        match b {
+            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'.' | b'_' => out.push(char::from(b)),
+            b' ' => out.push('+'),
+            _ => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    out
 }
 
 /// The ordered list of stores. The first adapter that handles a host wins; the last one handles every host.
@@ -54,6 +84,15 @@ impl StoreRegistry {
             .map_or_else(|| host.to_owned(), str::to_owned)
     }
 
+    /// Hosts whose search Baixou can read.
+    #[must_use]
+    pub fn search_hosts(&self) -> Vec<String> {
+        self.stores
+            .iter()
+            .filter_map(|s| s.search_host().map(str::to_owned))
+            .collect()
+    }
+
     fn catch_all(&self) -> &dyn StoreAdapter {
         self.stores.last().map_or(&CATCH_ALL, AsRef::as_ref)
     }
@@ -67,8 +106,8 @@ impl Default for StoreRegistry {
         Self::new(vec![
             Box::new(Amazon),
             Box::new(MercadoLivre),
-            Box::new(JsonLdStore::new("Kabum", &["kabum.com.br"])),
-            Box::new(JsonLdStore::new("Samsung", &["shop.samsung.com"])),
+            Box::new(Kabum),
+            Box::new(Vtex::new("Samsung", "shop.samsung.com", "/br")),
             Box::new(JsonLdStore::new(
                 "Magazine Luiza",
                 &["magazineluiza.com.br"],

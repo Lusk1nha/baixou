@@ -1,8 +1,8 @@
 //! Amazon has no JSON-LD; the buy box carries the price, and its bot page answers 200 (docs/spikes.md, S1/S2).
 
-use watch::{CheckOutcome, Listing};
+use watch::{Candidate, CheckOutcome, Listing, SearchOutcome, SearchQuery};
 
-use super::StoreAdapter;
+use super::{StoreAdapter, encode_query};
 use crate::{html, page::Page, price::money_text};
 
 /// amazon.com.br (and other Amazon domains).
@@ -25,6 +25,72 @@ impl StoreAdapter for Amazon {
         }
         extract(page.body)
     }
+
+    fn search_host(&self) -> Option<&str> {
+        Some(HOST)
+    }
+
+    /// EAN finds the exact product; a model code alone returns accessories, so it is not asked (S6).
+    fn search_url(&self, query: &SearchQuery) -> Option<String> {
+        match query {
+            SearchQuery::Gtin(text) | SearchQuery::Title(text) => {
+                Some(format!("https://www.{HOST}/s?k={}", encode_query(text)))
+            }
+            SearchQuery::Model(_) => None,
+        }
+    }
+
+    fn search_results(&self, page: &Page<'_>) -> Option<SearchOutcome> {
+        if page.body.contains("validateCaptcha") {
+            return Some(SearchOutcome::Blocked {
+                signal: "amazon_bot_page".into(),
+            });
+        }
+        if !page.body.contains("s-search-result") && !page.body.contains("s-result-list") {
+            return None;
+        }
+        Some(SearchOutcome::Found(search_results(page.body)))
+    }
+}
+
+const HOST: &str = "amazon.com.br";
+const RESULT: &str = "data-component-type=\"s-search-result\"";
+
+/// Result blocks in page order, sponsored ones left out.
+fn search_results(page: &str) -> Vec<Candidate> {
+    let starts: Vec<usize> = page.match_indices(RESULT).map(|(i, _)| i).collect();
+    starts
+        .iter()
+        .enumerate()
+        .filter_map(|(n, &at)| {
+            let tag_start = page[..at].rfind('<')?;
+            let tag = &page[tag_start..at + page[at..].find('>')?];
+            if tag.contains("AdHolder") {
+                return None;
+            }
+            let asin = tag.split("data-asin=\"").nth(1)?.split('"').next()?;
+            let block = &page[at..starts.get(n + 1).copied().unwrap_or(page.len())];
+            let h2 = &block[block.find("<h2")?..];
+            let h2_tag = &h2[..h2.find('>')?];
+            let title = h2_tag
+                .split("aria-label=\"")
+                .nth(1)
+                .and_then(|r| r.split('"').next())
+                .map(html::decode)
+                .or_else(|| html::text_after(h2, "<span").map(html::decode))
+                .filter(|t| !t.is_empty() && !t.starts_with("Anúncio patrocinado"))?;
+            Some(Candidate {
+                url: format!("https://www.{HOST}/dp/{asin}"),
+                host: HOST.into(),
+                store: String::new(),
+                title,
+                price_minor: html::text_after(block, "class=\"a-offscreen\"")
+                    .and_then(|t| money_text(&html::decode(t), "BRL"))
+                    .map(|m| m.minor),
+                seller: None,
+            })
+        })
+        .collect()
 }
 
 /// `None` when the page is not an Amazon product page.

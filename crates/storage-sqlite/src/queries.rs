@@ -74,6 +74,28 @@ pub struct OfferView {
     pub history: Vec<PricePoint>,
 }
 
+/// A search result waiting for the user's verdict (Phase 6 review card).
+#[derive(Debug, Clone, Serialize)]
+pub struct CandidateView {
+    /// Candidate id.
+    pub id: String,
+    /// Store display name.
+    pub store: String,
+    /// Link.
+    pub url: String,
+    /// The store's title.
+    pub title: String,
+    /// Price in the results.
+    pub price: Option<i64>,
+    /// Marketplace seller.
+    pub seller: Option<String>,
+    /// `same | probable | different`.
+    #[serde(rename = "match")]
+    pub verdict: String,
+    /// Reason codes.
+    pub reasons: Vec<String>,
+}
+
 /// A point of the price chart.
 #[derive(Debug, Clone, Serialize)]
 pub struct PricePoint {
@@ -109,6 +131,10 @@ pub struct ItemDetail {
     pub rules: Vec<AlertRule>,
     /// Stores, in the order they were added.
     pub offers: Vec<OfferView>,
+    /// Pending search results: proven first, then probable, then discarded.
+    pub candidates: Vec<CandidateView>,
+    /// Last search in other stores.
+    pub searched_at: Option<String>,
 }
 
 /// An entry of the alerts feed.
@@ -250,8 +276,32 @@ impl Database {
                 })?
                 .collect::<rusqlite::Result<_>>()?;
             checks.reverse();
+            let mut stmt = c.prepare_cached(
+                "SELECT id, store, url, title, price_minor, seller, match, reasons FROM candidates
+                 WHERE item_id = ?1 AND status = 'pending'
+                 ORDER BY CASE match WHEN 'same' THEN 0 WHEN 'probable' THEN 1 ELSE 2 END, price_minor",
+            )?;
+            let candidates = stmt
+                .query_map([id], |r| {
+                    let reasons: String = r.get(7)?;
+                    Ok(CandidateView {
+                        id: r.get(0)?,
+                        store: r.get(1)?,
+                        url: r.get(2)?,
+                        title: r.get(3)?,
+                        price: r.get(4)?,
+                        seller: r.get(5)?,
+                        verdict: r.get(6)?,
+                        reasons: serde_json::from_str(&reasons).unwrap_or_default(),
+                    })
+                })?
+                .collect::<rusqlite::Result<_>>()?;
+            let searched_at: Option<i64> =
+                c.query_row("SELECT searched_at FROM watch_items WHERE id = ?1", [id], |r| r.get(0))?;
             Ok(Some(ItemDetail {
                 summary,
+                candidates,
+                searched_at: searched_at.map(iso_utc),
                 created_at: iso_utc(created_at),
                 history,
                 checks,
@@ -561,14 +611,15 @@ fn rules(c: &Connection, item_id: &str) -> rusqlite::Result<Vec<AlertRule>> {
 }
 
 impl Database {
-    /// Whether some item has an offer with this canonical URL (the shell only opens known links).
+    /// Whether some item has an offer or a search result with this canonical URL (the shell only opens known links).
     ///
     /// # Errors
     /// `Storage`.
     pub fn is_offer_url(&self, url: &str) -> Result<bool> {
         self.read(|c| {
             c.query_row(
-                "SELECT EXISTS (SELECT 1 FROM offers WHERE url = ?1)",
+                "SELECT EXISTS (SELECT 1 FROM offers WHERE url = ?1)
+                     OR EXISTS (SELECT 1 FROM candidates WHERE url = ?1)",
                 [url],
                 |r| r.get(0),
             )

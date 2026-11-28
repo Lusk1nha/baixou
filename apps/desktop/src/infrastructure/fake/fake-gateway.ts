@@ -1,6 +1,7 @@
 import {
   guessCategory,
   type Alert,
+  type Candidate,
   type DemoScenario,
   type Diagnostics,
   type Gateway,
@@ -40,6 +41,8 @@ const toSummary = ({
   rules: _r,
   createdAt: _a,
   offers: _o,
+  candidates: _cd,
+  searchedAt: _s,
   ...summary
 }: WatchItemDetail) => summary satisfies WatchItemSummary;
 
@@ -88,6 +91,31 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
     items = items.map((i) => (i.id === next.id ? next : i));
     return next;
   };
+
+  /** Candidates the user accepted or rejected: a new search does not bring them back. */
+  const gone = new Set<string>();
+
+  /** Adds a store to the item at `price`, as if its page had just been read. */
+  function watchStore(item: WatchItemDetail, url: URL, price: number): WatchItemDetail {
+    const host = url.hostname.replace(/^www\./, '');
+    const at = iso(Date.now());
+    const offers = [
+      ...item.offers,
+      {
+        id: `offer-${at}`,
+        store: storeName(host),
+        host,
+        url: url.toString(),
+        status: 'active' as const,
+        health: 'healthy' as const,
+        price,
+        lastSeenAt: at,
+        best: false,
+        history: [{ at, price }],
+      },
+    ];
+    return summarise({ ...item, offers, history: bestSeries(offers) });
+  }
 
   return {
     listItems: () =>
@@ -154,6 +182,8 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
           },
         ],
         checks: [{ at, outcome: 'read' }],
+        candidates: [],
+        searchedAt: null,
         rules: [
           ...(input.target === null
             ? []
@@ -211,24 +241,85 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
       if (host.includes('mercadolivre') || raw.includes('sem-preco')) {
         throw new Error('link.not_readable');
       }
-      const at = iso(Date.now());
       const price = storePrice(((item.price ?? 100_000) / 100) * (0.92 + rand() * 0.16));
-      const offers = [
-        ...item.offers,
-        {
-          id: `offer-${at}`,
-          store: storeName(host),
-          host,
-          url: url.toString(),
-          status: 'active' as const,
-          health: 'healthy' as const,
-          price,
-          lastSeenAt: at,
-          best: false,
-          history: [{ at, price }],
-        },
-      ];
-      return wait(replace(summarise({ ...item, offers, history: bestSeries(offers) })));
+      return wait(replace(watchStore(item, url, price)));
+    },
+
+    // A search finds the item at a store it is not in yet (same), a look-alike (probable) and an accessory.
+    findOffers: async (id) => {
+      const item = find(id);
+      await wait(undefined);
+      await wait(undefined);
+      const taken = new Set(item.offers.map((o) => o.host));
+      const host = ['kabum.com.br', 'amazon.com.br', 'casasbahia.com.br'].find(
+        (h) => !taken.has(h),
+      );
+      const base = item.price ?? 100_000;
+      const candidates: Candidate[] = host
+        ? [
+            {
+              id: `${id}-found-${host}`,
+              store: storeName(host),
+              url: `https://www.${host}/produto/${id}`,
+              title: item.name,
+              price: storePrice((base / 100) * 0.97),
+              seller: null,
+              match: 'same',
+              reasons: ['mpn_equal'],
+            },
+            {
+              id: `${id}-found-similar`,
+              store: 'Casas Bahia',
+              url: `https://www.casasbahia.com.br/produto/${id}-similar`,
+              title: `${item.name} - Vitrine`,
+              price: storePrice((base / 100) * 0.81),
+              seller: 'Outlet Parceiro',
+              match: 'probable',
+              reasons: ['title_similar', 'price_outlier'],
+            },
+            {
+              id: `${id}-found-case`,
+              store: storeName(host),
+              url: `https://www.${host}/produto/capa-${id}`,
+              title: `Capa protetora para ${item.name}`,
+              price: 8_990,
+              seller: null,
+              match: 'different',
+              reasons: ['accessory'],
+            },
+          ]
+        : [];
+      const known = new Set(item.candidates.map((c) => c.id));
+      return wait(
+        replace({
+          ...item,
+          candidates: [
+            ...item.candidates,
+            ...candidates.filter((c) => !known.has(c.id) && !gone.has(c.id)),
+          ],
+          searchedAt: iso(Date.now()),
+        }),
+      );
+    },
+
+    acceptCandidate: async (id, candidateId) => {
+      const item = find(id);
+      const candidate = item.candidates.find((c) => c.id === candidateId);
+      if (!candidate) throw new Error('item.not_found');
+      await wait(undefined);
+      gone.add(candidateId);
+      const next = watchStore(item, new URL(candidate.url), candidate.price ?? item.price ?? 0);
+      return wait(
+        replace({ ...next, candidates: item.candidates.filter((c) => c.id !== candidateId) }),
+      );
+    },
+
+    rejectCandidate: async (id, candidateId) => {
+      const item = find(id);
+      gone.add(candidateId);
+      return wait(
+        replace({ ...item, candidates: item.candidates.filter((c) => c.id !== candidateId) }),
+      );
     },
 
     dropOffer: async (id, offerId) => {

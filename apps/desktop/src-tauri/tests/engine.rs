@@ -80,7 +80,21 @@ async fn fake_store_and_a_real_store_end_to_end() {
         );
     }
     let kabum = "https://www.kabum.com.br/produto/989702/console-sony-playstation-5-ssd-825gb-controle-sem-fio-dualsense-2-jogos-digitais-edicao-digital";
-    let real = ok(watch.add_item(new(kabum.into(), None), None).await);
+    let real = ok(watch
+        .add_item(
+            NewItem {
+                name: "Console Sony PlayStation 5 Slim Digital 825GB".into(),
+                ..new(kabum.into(), None)
+            },
+            None,
+        )
+        .await);
+    // Discovery (Phase 6): the Kabum page has no EAN or model code, so this is one title search per other store.
+    let report = watch
+        .find_offers(&real)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    println!("SEARCH {report:?}");
 
     let now = clock.now_ms();
     let json = |v: &dyn erased::Json| v.json();

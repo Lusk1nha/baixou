@@ -1,4 +1,4 @@
-import { ExternalLink, Loader2, Plus, X } from 'lucide-react';
+import { ExternalLink, Loader2, Plus, Search, X } from 'lucide-react';
 import { useState, type SubmitEvent } from 'react';
 import { toast } from 'sonner';
 
@@ -12,8 +12,9 @@ import { formatMoney, formatRelative } from '@/shared/format/format';
 import { errorText } from '@/shared/i18n/strings';
 import { HealthBadge } from '@/shared/ui/HealthBadge';
 
-import { useAddOffer, useDropOffer } from '../../application/item-queries';
+import { useAddOffer, useDropOffer, useFindOffers } from '../../application/item-queries';
 import { itemStrings as s } from '../../strings';
+import { FoundOffers } from './FoundOffers';
 
 const t = s.offers;
 
@@ -37,7 +38,7 @@ export function OffersPanel({ item }: { item: WatchItemDetail }) {
           <h2 className="font-medium">{t.title}</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">{t.description}</p>
         </div>
-        <p className="text-xs text-muted-foreground">{t.count(item.offers.length)}</p>
+        <SearchButton item={item} />
       </div>
       <ul className="mt-3 divide-y">
         {item.offers.map((offer) => (
@@ -50,12 +51,38 @@ export function OffersPanel({ item }: { item: WatchItemDetail }) {
           />
         ))}
       </ul>
+      <FoundOffers itemId={item.id} candidates={item.candidates} />
       <AddOffer itemId={item.id} />
     </section>
   );
 }
 
 type OfferRowProps = { offer: Offer; only: boolean; busy: boolean; onDrop: () => void };
+
+function SearchButton({ item }: { item: WatchItemDetail }) {
+  const find = useFindOffers();
+  const nothing = find.isSuccess && item.candidates.length === 0;
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={find.isPending}
+        onClick={() => find.mutate({ id: item.id, value: undefined })}
+      >
+        {find.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Search />}
+        {find.isPending ? t.searching : t.search}
+      </Button>
+      <p className="max-w-64 text-right text-xs text-muted-foreground" aria-live="polite">
+        {nothing
+          ? t.nothingNew
+          : item.searchedAt
+            ? t.searchedAgo(formatRelative(item.searchedAt))
+            : t.count(item.offers.length)}
+      </p>
+    </div>
+  );
+}
 
 function OfferRow({ offer, only, busy, onDrop }: OfferRowProps) {
   const openPage = useOpenPage();

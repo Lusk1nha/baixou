@@ -122,3 +122,11 @@ bot and the app reads the chat from `getUpdates`, so nobody has to find a chat i
 Messages are plain text (no Markdown escaping) with the store link, which Telegram makes tappable. Sharing is the
 AppImage for now: the users are on Arch-based Linux. **Revisit when:** a bot with a webhook is used (then `getUpdates`
 fails and a manual chat id is needed), or someone on Windows wants the app (then the NSIS build in CI).
+
+## D21 — Discovery searches through the `PriceSource` port
+
+The design named a separate `ProductSearch` port. Searching a store is the same act as reading it (same host, same rung,
+same politeness and circuit breaker, same registry of store adapters), so it is two methods on `PriceSource` and two on
+`StoreAdapter`, with one fake. **Revisit when:** a source searches but does not read prices, or reads but cannot search
+in a way that needs its own wiring (flights, a paid search API such as SerpAPI).
+

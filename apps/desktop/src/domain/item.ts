@@ -58,6 +58,22 @@ export type Offer = {
   history: PricePoint[];
 };
 
+/** How sure the matching policy is that a search result is the same product (D16). */
+export type MatchVerdict = 'same' | 'probable' | 'different';
+
+/** A search result in another store, waiting for the user's verdict. */
+export type Candidate = {
+  id: string;
+  store: string;
+  url: string;
+  title: string;
+  price: Money | null;
+  seller: string | null;
+  match: MatchVerdict;
+  /** Codes from the matching policy (`mpn_equal`, `inch_conflict`, …); the UI words them. */
+  reasons: string[];
+};
+
 /** The item page: the summary plus its history (best price over time), checks, goals and stores. */
 export type WatchItemDetail = WatchItemSummary & {
   createdAt: string;
@@ -65,6 +81,10 @@ export type WatchItemDetail = WatchItemSummary & {
   checks: CheckEntry[];
   rules: AlertRule[];
   offers: Offer[];
+  /** Pending search results, proven first. */
+  candidates: Candidate[];
+  /** Last search in other stores. */
+  searchedAt: string | null;
 };
 
 // Item rules: facts about one item, used by every screen that shows it.
