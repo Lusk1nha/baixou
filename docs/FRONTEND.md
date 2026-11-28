@@ -51,7 +51,8 @@ A screen is not done until it was looked at in both themes with the fake gateway
 
 Setup (Phase 1): `pnpm dlx shadcn@latest init -t vite -b base -p <preset> -y --no-monorepo`, then `shadcn add button input
 badge card dialog dropdown-menu tooltip tabs switch select skeleton sonner command chart toggle-group`. Check that `command` and
-`chart` have Base UI variants when adding; if not, adapt the Radix version or copy from `ouvidinho/packages/ui`.
+`chart` have Base UI variants when adding; if not, adapt the Radix version or copy from `ouvidinho/packages/ui`. Phase 7
+added `calendar` (react-day-picker, with its `ptBR` locale: native date inputs follow the OS locale), `field` and `button-group`.
 
 UI language: pt-BR, texts only in `strings.ts`.
 
