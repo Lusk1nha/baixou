@@ -10,8 +10,10 @@ export const strings = {
   },
   update: {
     title: (latest: string) => `O Baixou ${latest} já está disponível`,
-    body: (current: string) =>
+    bodyAppImage: (current: string) =>
       `Você está na ${current}. Baixe a nova, feche o Baixou pelo ícone da bandeja e troque o arquivo. Seus dados ficam.`,
+    bodyPackage: (current: string) =>
+      `Você está na ${current}. Atualize pelo gerenciador de pacotes (no Arch, yay -Syu) ou baixe a nova versão. Seus dados ficam.`,
     download: 'Baixar',
     later: 'Depois',
   },

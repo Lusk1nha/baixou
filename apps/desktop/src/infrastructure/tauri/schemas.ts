@@ -245,6 +245,7 @@ export const diagnostics = z.object({
 export const appUpdate = z.object({
   current: z.string(),
   latest: z.string(),
+  appimage: z.boolean(),
 }) satisfies z.ZodType<AppUpdate>;
 
 /** Commands that return `()` in Rust. */

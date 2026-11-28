@@ -560,7 +560,8 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
       }),
 
     // The demo scenario shows the notice so it can be designed and checked; the others are "up to date".
-    checkUpdate: () => wait(scenario === 'demo' ? { current: '0.1.0', latest: '0.2.0' } : null),
+    checkUpdate: () =>
+      wait(scenario === 'demo' ? { current: '0.1.0', latest: '0.2.0', appimage: true } : null),
 
     openUpdatePage: () => {
       window.open(
