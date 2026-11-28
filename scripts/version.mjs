@@ -1,5 +1,6 @@
-// One version, every place that carries it. `node scripts/version.mjs set 0.2.0` edits them all (and the lockfile);
-// `node scripts/version.mjs check [v0.2.0]` fails when they disagree, or disagree with the tag (CI and the release).
+// One version, every place that carries it. `node scripts/version.mjs set 0.2.0` (or `set patch|minor|major`) edits
+// them all (and the lockfile); `print` shows the current one; `check [v0.2.0]` fails when they disagree, or disagree
+// with the tag (CI and the release).
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -13,14 +14,28 @@ const places = {
 
 const [command, arg] = process.argv.slice(2);
 
-if (command === 'set') {
-  if (!/^\d+\.\d+\.\d+$/.test(arg ?? '')) fail('usage: version.mjs set X.Y.Z');
+const current = () => readFileSync('package.json', 'utf8').match(json)?.[2] ?? '';
+
+/** `patch|minor|major` counts from the current version; `X.Y.Z` is taken as is. */
+function resolve(spec) {
+  if (/^\d+\.\d+\.\d+$/.test(spec ?? '')) return spec;
+  const [major, minor, patch] = current().split('.').map(Number);
+  if (spec === 'major') return `${major + 1}.0.0`;
+  if (spec === 'minor') return `${major}.${minor + 1}.0`;
+  if (spec === 'patch') return `${major}.${minor}.${patch + 1}`;
+  return fail('usage: version.mjs set X.Y.Z|patch|minor|major');
+}
+
+if (command === 'print') {
+  console.log(current());
+} else if (command === 'set') {
+  const version = resolve(arg);
   for (const [file, pattern] of Object.entries(places)) {
-    writeFileSync(file, readFileSync(file, 'utf8').replace(pattern, `$1${arg}$3`));
+    writeFileSync(file, readFileSync(file, 'utf8').replace(pattern, `$1${version}$3`));
   }
   execFileSync('cargo', ['update', '--workspace', '--offline'], { stdio: 'inherit' });
   console.log(
-    `Version is ${arg}. Next: commit, merge, then \`git tag v${arg} && git push origin v${arg}\`.`,
+    `Version is ${version}. Next: commit and merge it to main; the release builds itself (docs/RELEASING.md).`,
   );
 } else if (command === 'check') {
   const found = Object.entries(places).map(([file, pattern]) => [
@@ -34,7 +49,7 @@ if (command === 'set') {
   }
   console.log(`Version ${[...versions][0]} everywhere.`);
 } else {
-  fail('usage: version.mjs set X.Y.Z | check [vX.Y.Z]');
+  fail('usage: version.mjs set X.Y.Z|patch|minor|major | print | check [vX.Y.Z]');
 }
 
 function fail(message) {
