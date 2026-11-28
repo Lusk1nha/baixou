@@ -34,7 +34,7 @@ export type AlertFilter = (typeof alertFilters)[number];
 
 const kindsOf: Record<Exclude<AlertFilter, 'all' | 'unseen'>, readonly AlertKind[]> = {
   goals: ['below_target'],
-  drops: ['drop_percent', 'new_low'],
+  drops: ['drop_percent', 'new_low', 'verdict_low'],
   stock: ['back_in_stock'],
   attention: ['item_broken'],
 };

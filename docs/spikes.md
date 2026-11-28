@@ -55,6 +55,12 @@ an app, confirm which endpoint gives the price for an `MLBU` (user product) link
 - Not stated by the pages: whether `GET /items/{id}` of another seller's item, or `/user-products/MLBU…`, answers with a user
   token; rate limits; terms for a personal app. The spike must answer those with a real token.
 
+**Passengers (2026-11-28).** Google's natural-language query ignores them: `for 2 adults`, `with 2 adults` and `px=2` all
+answered the 1-adult page or the home page. The real parameter (`tfs`) is a base64 protobuf that needs airport codes, and the
+watch keeps place names (S3: `to CJC` fails). So the page is read for 1 adult and the fare is multiplied by the adults
+(`source-flights::for_passengers`); a party can pay more when the cheap seats run out. **Revisit when** a watch's party size
+matters enough to build the `tfs` request (airport codes resolved from the place names).
+
 ## S6 — Same product in other stores
 
 2026-11-27, from the author's residential IP, one request every 10 s (36 in all), rung 1 for Kabum and Samsung, rung 2

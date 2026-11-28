@@ -11,6 +11,7 @@ use super::{
     notice::AlertNotice,
     offer::Observation,
     outcome::{CheckOutcome, OutcomeKind},
+    rules::AlertKind,
     rules::PriceWindow,
 };
 use crate::Result;
@@ -217,10 +218,13 @@ pub trait UnitOfWork {
     ) -> Result<()>;
     /// The chosen price of each earlier check of a flight, oldest first (checks with no fare left out).
     fn flight_picks(&mut self, flight_id: &str) -> Result<Vec<i64>>;
+    /// Google's verdict (`low | normal | high`) for the date chosen in the last check, if there was one.
+    fn flight_last_verdict(&mut self, flight_id: &str) -> Result<Option<String>>;
     /// Appends a flight alert to the outbox (`flight_alerts`, delivered with the items' alerts).
     fn insert_flight_alert(
         &mut self,
         flight_id: &str,
+        kind: AlertKind,
         price_minor: i64,
         previous_minor: i64,
         now: i64,

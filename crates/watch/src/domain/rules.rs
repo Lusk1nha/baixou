@@ -129,6 +129,8 @@ pub enum AlertKind {
     BackInStock,
     /// Every offer failed N times in a row.
     ItemBroken,
+    /// Google says a flight's prices turned low (flights only).
+    VerdictLow,
 }
 
 impl AlertKind {
@@ -141,6 +143,7 @@ impl AlertKind {
             Self::NewLow => "new_low",
             Self::BackInStock => "back_in_stock",
             Self::ItemBroken => "item_broken",
+            Self::VerdictLow => "verdict_low",
         }
     }
 
@@ -153,6 +156,7 @@ impl AlertKind {
             Self::NewLow,
             Self::BackInStock,
             Self::ItemBroken,
+            Self::VerdictLow,
         ]
         .into_iter()
         .find(|k| k.as_str() == text)

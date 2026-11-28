@@ -15,7 +15,8 @@ pub use application::{
 pub use domain::{
     flight::{
         FLIGHT_EVERY_MS, Fare, FlightDayResult, FlightOutcome, FlightQuery, FlightStatus,
-        FlightVerdict, FlightWatch, MAX_WINDOW_DAYS, NewFlight, is_new_low, pick_day,
+        FlightVerdict, FlightWatch, LISTED_PER_DATE, MAX_WINDOW_DAYS, NewFlight, is_new_low,
+        pick_day, verdict_turned_low,
     },
     health::{Health, is_fresh, item_health, offer_health},
     host::{BREAKER_AFTER, BREAKER_COOLDOWN_MS, HostProfile, STORE_PAUSE_MS},

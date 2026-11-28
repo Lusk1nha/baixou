@@ -139,7 +139,7 @@ export function FlightPage({ id }: { id: string }) {
 
         {flight.days.length > 0 ? (
           <Rise>
-            <FlightDates days={flight.days} />
+            <FlightDates days={flight.days} departAfter={flight.departAfter} />
           </Rise>
         ) : null}
 
@@ -152,7 +152,12 @@ export function FlightPage({ id }: { id: string }) {
                   <li key={a.at} className="flex items-center gap-3 px-5 py-3 text-sm">
                     <Bell className="size-4 shrink-0 text-price-down" aria-hidden />
                     <span className="min-w-0 flex-1">
-                      {s.alertLine(formatMoney(a.price), formatMoney(a.previousPrice))}
+                      {a.kind === 'verdict_low'
+                        ? s.verdictAlertLine(
+                            formatMoney(a.price),
+                            a.previousPrice > 0 ? formatMoney(a.previousPrice) : null,
+                          )
+                        : s.alertLine(formatMoney(a.price), formatMoney(a.previousPrice))}
                     </span>
                     <span className="text-xs text-muted-foreground">{formatRelative(a.at)}</span>
                   </li>

@@ -33,6 +33,8 @@ const days = (start: string, tripDays: number | null, fares: (FlightFare | null)
       departDate,
       returnDate: tripDays === null ? null : addDays(departDate, tripDays),
       fare: f,
+      // A pricier, earlier flight too, so the page's list of flights has something to show in the demo.
+      options: f ? [f, { ...f, price: f.price + 25_000, departs: '09:15', arrives: '23:50' }] : [],
     };
   });
 
@@ -159,7 +161,14 @@ export function flightDetail(flight: FlightWatch): FlightDetail {
   const before = Math.min(...prices.slice(0, -1));
   const alerts =
     low !== undefined && low < before * 0.99
-      ? [{ at: flight.history.at(-1)?.at ?? '', price: low, previousPrice: before }]
+      ? [
+          {
+            kind: 'new_low' as const,
+            at: flight.history.at(-1)?.at ?? '',
+            price: low,
+            previousPrice: before,
+          },
+        ]
       : [];
   return { ...flight, checks, alerts };
 }

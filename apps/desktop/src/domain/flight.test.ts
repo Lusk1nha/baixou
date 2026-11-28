@@ -7,6 +7,7 @@ const day = (date: string, price: number | null): FlightDay => ({
   returnDate: null,
   fare:
     price === null ? null : { price, airline: 'X', stops: 1, departs: '10:00', arrives: '20:00' },
+  options: [],
 });
 
 describe('flight rules', () => {

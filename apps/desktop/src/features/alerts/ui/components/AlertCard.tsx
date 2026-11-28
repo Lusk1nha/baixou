@@ -28,6 +28,12 @@ const kindView: Record<AlertKind, { icon: LucideIcon; rail: string; chip: string
     tag: 'text-price-down',
   },
   new_low: { icon: Sparkles, rail: 'bg-goal', chip: 'bg-goal/15 text-goal', tag: 'text-goal' },
+  verdict_low: {
+    icon: TrendingDown,
+    rail: 'bg-price-down',
+    chip: 'bg-price-down-bg text-price-down',
+    tag: 'text-price-down',
+  },
   drop_percent: {
     icon: TrendingDown,
     rail: 'bg-price-down',
@@ -56,7 +62,9 @@ export function AlertCard({ alert, index }: { alert: Alert; index: number }) {
   const view = kindView[alert.kind];
   const Icon = alert.subject === 'flight' ? Plane : view.icon;
   const broken = alert.kind === 'item_broken';
-  const change = broken ? null : priceChange(alert.price, alert.previousPrice);
+  const verdict = alert.kind === 'verdict_low';
+  // For a verdict alert `previousPrice` is how far below normal Google says it is, not an earlier price.
+  const change = broken || verdict ? null : priceChange(alert.price, alert.previousPrice);
   const down = change !== null && change.amount < 0;
 
   return (
@@ -131,7 +139,13 @@ export function AlertCard({ alert, index }: { alert: Alert; index: number }) {
                 {formatPercent(change.ratio)}
               </span>
             ) : null}
-            {alert.previousPrice !== null ? (
+            {verdict ? (
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {alert.previousPrice !== null && alert.previousPrice > 0
+                  ? s.belowNormal(formatMoney(alert.previousPrice))
+                  : s.belowNormalUnknown}
+              </span>
+            ) : alert.previousPrice !== null ? (
               <span className="text-xs text-muted-foreground tabular-nums">
                 {s.fromPrice(formatMoney(alert.previousPrice))}
               </span>

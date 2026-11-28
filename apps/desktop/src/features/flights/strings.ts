@@ -52,6 +52,12 @@ export const flightsStrings = {
   noFlightThatDay: 'Nenhum voo',
   alertsTitle: 'Avisos desta rota',
   alertLine: (price: string, before: string) => `Menor preço já visto: ${price} (antes ${before})`,
+  verdictAlertLine: (price: string, below: string | null) =>
+    below
+      ? `Google diz que está barato: ${price}, ${below} abaixo do normal`
+      : `Google diz que está barato: ${price}`,
+  flightsOfDay: (n: number) => (n === 1 ? 'Ver o voo' : `Ver os ${n} voos`),
+  outsideFilter: (after: string) => `Sai antes das ${after}`,
   daysTitle: 'Datas de ida',
   history: (checks: number) => `Últimas ${checks} checagens`,
   dayLabel: (date: string, price: string | null) =>

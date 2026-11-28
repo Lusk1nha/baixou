@@ -5,7 +5,13 @@ import { formatCalendarWeekday, formatMoney } from '@/shared/format/format';
 import { flightsStrings as s } from '../../strings';
 
 /** The last check, one row per departure date: the fare that passed the filters, the chosen and cheapest marked. */
-export function FlightDates({ days }: { days: FlightDay[] }) {
+export function FlightDates({
+  days,
+  departAfter,
+}: {
+  days: FlightDay[];
+  departAfter: string | null;
+}) {
   const chosen = pickDay(days);
   return (
     <section className="tile">
@@ -45,6 +51,39 @@ export function FlightDates({ days }: { days: FlightDay[] }) {
                       ].join(' · ')
                     : s.noFlightThatDay}
                 </p>
+                {d.options.length > 1 ? (
+                  <details className="group mt-1.5">
+                    <summary className="w-fit cursor-pointer text-xs text-primary underline-offset-2 hover:underline focus-visible:underline">
+                      {s.flightsOfDay(d.options.length)}
+                    </summary>
+                    <ul className="mt-2 divide-y rounded-lg border">
+                      {d.options.map((o, i) => {
+                        const outside = departAfter !== null && o.departs < departAfter;
+                        return (
+                          <li
+                            key={`${o.airline}-${o.departs}-${o.price}-${i}`}
+                            className={cn(
+                              'flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 text-xs',
+                              outside && 'text-muted-foreground',
+                            )}
+                          >
+                            <span className="min-w-0 flex-1">
+                              {[o.airline, s.stops(o.stops), `${o.departs} → ${o.arrives}`].join(
+                                ' · ',
+                              )}
+                              {outside && departAfter ? (
+                                <span className="ml-2 italic">{s.outsideFilter(departAfter)}</span>
+                              ) : null}
+                            </span>
+                            <span className="font-semibold tabular-nums">
+                              {formatMoney(o.price)}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </details>
+                ) : null}
               </div>
               <span
                 className={cn(

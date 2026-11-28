@@ -71,6 +71,7 @@ pub fn notification(notice: &AlertNotice) -> (String, String) {
         AlertKind::NewLow => format!("Menor preço já visto: {}", notice.item_name),
         AlertKind::BackInStock => format!("Voltou ao estoque: {}", notice.item_name),
         AlertKind::ItemBroken => format!("Parou de atualizar: {}", notice.item_name),
+        AlertKind::VerdictLow => format!("Google diz que está barato: {}", notice.item_name),
     };
     let body = match notice.kind {
         AlertKind::ItemBroken => {
@@ -78,6 +79,11 @@ pub fn notification(notice: &AlertNotice) -> (String, String) {
                 .to_owned()
         }
         AlertKind::BackInStock => format!("{price}{store}"),
+        // Flights only: `previous_minor` holds how much below normal Google says it is (0 when it does not say).
+        AlertKind::VerdictLow => match notice.previous_minor.filter(|below| *below > 0) {
+            Some(below) => format!("{price} · {} abaixo do normal", money(below)),
+            None => format!("{price} · preços abaixo do normal"),
+        },
         _ => format!("{price}{store}{was}"),
     };
     (title, body)
@@ -216,6 +222,33 @@ mod tests {
         assert_eq!(money(379_900), "R$ 3.799,00");
         assert_eq!(money(99), "R$ 0,99");
         assert_eq!(money(123_456_789), "R$ 1.234.567,89");
+    }
+
+    #[test]
+    fn a_verdict_alert_says_how_far_below_normal() {
+        let mut notice = AlertNotice {
+            alert_id: "a".into(),
+            item_id: "f".into(),
+            item_name: "São Paulo (GRU) → Roma".into(),
+            store: String::new(),
+            url: String::new(),
+            kind: AlertKind::VerdictLow,
+            price_minor: Some(490_500),
+            previous_minor: Some(74_500),
+            created_at: 0,
+        };
+        assert_eq!(
+            notification(&notice),
+            (
+                "Google diz que está barato: São Paulo (GRU) → Roma".into(),
+                "R$ 4.905,00 · R$ 745,00 abaixo do normal".into()
+            )
+        );
+        notice.previous_minor = Some(0);
+        assert_eq!(
+            notification(&notice).1,
+            "R$ 4.905,00 · preços abaixo do normal"
+        );
     }
 
     #[test]

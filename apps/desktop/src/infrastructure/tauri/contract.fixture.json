@@ -1,7 +1,7 @@
 {
   "watchlist": [
     {
-      "id": "01a222ad-8050-70f4-8f10-2b51d056391f",
+      "id": "01a222c9-83bd-764e-b6d4-3f78af9b9b89",
       "name": "Console Sony PlayStation 5 Slim Digital 825GB",
       "host": "kabum.com.br",
       "store": "Kabum",
@@ -45,13 +45,13 @@
         null,
         429900
       ],
-      "lastSeenAt": "2026-11-28T15:02:05.648Z",
-      "lastCheckedAt": "2026-11-28T15:02:05.648Z",
+      "lastSeenAt": "2026-11-28T15:32:41.533Z",
+      "lastCheckedAt": "2026-11-28T15:32:41.533Z",
       "offerCount": 1,
       "hasImage": false
     },
     {
-      "id": "01a222ad-544b-71c0-8d1b-b217fc1b754d",
+      "id": "01a222c9-57af-7784-85f6-c2f66c8a71c1",
       "name": "Console de teste",
       "host": "127.0.0.1",
       "store": "127.0.0.1",
@@ -95,14 +95,14 @@
         null,
         89990
       ],
-      "lastSeenAt": "2026-11-28T15:01:58.390Z",
-      "lastCheckedAt": "2026-11-28T15:01:58.390Z",
+      "lastSeenAt": "2026-11-28T15:32:34.266Z",
+      "lastCheckedAt": "2026-11-28T15:32:34.266Z",
       "offerCount": 2,
       "hasImage": false
     }
   ],
   "detail": {
-    "id": "01a222ad-544b-71c0-8d1b-b217fc1b754d",
+    "id": "01a222c9-57af-7784-85f6-c2f66c8a71c1",
     "name": "Console de teste",
     "host": "127.0.0.1",
     "store": "127.0.0.1",
@@ -146,94 +146,94 @@
       null,
       89990
     ],
-    "lastSeenAt": "2026-11-28T15:01:58.390Z",
-    "lastCheckedAt": "2026-11-28T15:01:58.390Z",
+    "lastSeenAt": "2026-11-28T15:32:34.266Z",
+    "lastCheckedAt": "2026-11-28T15:32:34.266Z",
     "offerCount": 2,
     "hasImage": false,
-    "createdAt": "2026-11-28T15:01:54.379Z",
+    "createdAt": "2026-11-28T15:32:30.255Z",
     "history": [
       {
-        "at": "2026-11-28T15:01:54.379Z",
+        "at": "2026-11-28T15:32:30.255Z",
         "price": 499900
       },
       {
-        "at": "2026-11-28T15:01:55.383Z",
+        "at": "2026-11-28T15:32:31.258Z",
         "price": 479900
       },
       {
-        "at": "2026-11-28T15:01:56.385Z",
+        "at": "2026-11-28T15:32:32.261Z",
         "price": 479900
       },
       {
-        "at": "2026-11-28T15:01:57.387Z",
+        "at": "2026-11-28T15:32:33.263Z",
         "price": 429900
       },
       {
-        "at": "2026-11-28T15:01:58.390Z",
+        "at": "2026-11-28T15:32:34.266Z",
         "price": 89990
       }
     ],
     "checks": [
       {
-        "at": "2026-11-28T15:01:54.379Z",
+        "at": "2026-11-28T15:32:30.255Z",
         "outcome": "read"
       },
       {
-        "at": "2026-11-28T15:01:55.383Z",
+        "at": "2026-11-28T15:32:31.258Z",
         "outcome": "read"
       },
       {
-        "at": "2026-11-28T15:01:56.385Z",
+        "at": "2026-11-28T15:32:32.261Z",
         "outcome": "read"
       },
       {
-        "at": "2026-11-28T15:01:57.387Z",
+        "at": "2026-11-28T15:32:33.263Z",
         "outcome": "read"
       },
       {
-        "at": "2026-11-28T15:01:58.390Z",
+        "at": "2026-11-28T15:32:34.266Z",
         "outcome": "read"
       }
     ],
     "rules": [
       {
-        "id": "01a222ad-544b-71c0-8d1b-b2187af142f4",
+        "id": "01a222c9-57af-7784-85f6-c2f7e5bbeff6",
         "enabled": true,
         "kind": "below_target",
         "target": 450000
       },
       {
-        "id": "01a222ad-544b-71c0-8d1b-b2194f8d072b",
+        "id": "01a222c9-57af-7784-85f6-c2f88244fa43",
         "enabled": true,
         "kind": "new_low"
       }
     ],
     "offers": [
       {
-        "id": "01a222ad-544b-71c0-8d1b-b2161f0890cc",
+        "id": "01a222c9-57af-7784-85f6-c2f5f40967b6",
         "store": "127.0.0.1",
         "host": "127.0.0.1",
         "url": "http://127.0.0.1:4545/p/console",
         "status": "active",
         "health": "healthy",
         "price": 429900,
-        "lastSeenAt": "2026-11-28T15:01:57.387Z",
+        "lastSeenAt": "2026-11-28T15:32:33.263Z",
         "best": false,
         "history": [
           {
-            "at": "2026-11-28T15:01:54.379Z",
+            "at": "2026-11-28T15:32:30.255Z",
             "price": 499900
           },
           {
-            "at": "2026-11-28T15:01:55.383Z",
+            "at": "2026-11-28T15:32:31.258Z",
             "price": 479900
           },
           {
-            "at": "2026-11-28T15:01:56.385Z",
+            "at": "2026-11-28T15:32:32.261Z",
             "price": 479900
           },
           {
-            "at": "2026-11-28T15:01:57.387Z",
+            "at": "2026-11-28T15:32:33.263Z",
             "price": 429900
           }
         ],
@@ -241,18 +241,18 @@
         "shipping": null
       },
       {
-        "id": "01a222ad-63f6-736a-ba09-56183690252f",
+        "id": "01a222c9-675a-76bb-8d31-d96925ec7033",
         "store": "127.0.0.1",
         "host": "127.0.0.1",
         "url": "http://127.0.0.1:4545/p/fone",
         "status": "active",
         "health": "healthy",
         "price": 89990,
-        "lastSeenAt": "2026-11-28T15:01:58.390Z",
+        "lastSeenAt": "2026-11-28T15:32:34.266Z",
         "best": true,
         "history": [
           {
-            "at": "2026-11-28T15:01:58.390Z",
+            "at": "2026-11-28T15:32:34.266Z",
             "price": 89990
           }
         ],
@@ -264,7 +264,7 @@
     "searchedAt": null
   },
   "detailReal": {
-    "id": "01a222ad-8050-70f4-8f10-2b51d056391f",
+    "id": "01a222c9-83bd-764e-b6d4-3f78af9b9b89",
     "name": "Console Sony PlayStation 5 Slim Digital 825GB",
     "host": "kabum.com.br",
     "store": "Kabum",
@@ -308,44 +308,44 @@
       null,
       429900
     ],
-    "lastSeenAt": "2026-11-28T15:02:05.648Z",
-    "lastCheckedAt": "2026-11-28T15:02:05.648Z",
+    "lastSeenAt": "2026-11-28T15:32:41.533Z",
+    "lastCheckedAt": "2026-11-28T15:32:41.533Z",
     "offerCount": 1,
     "hasImage": false,
-    "createdAt": "2026-11-28T15:02:05.648Z",
+    "createdAt": "2026-11-28T15:32:41.533Z",
     "history": [
       {
-        "at": "2026-11-28T15:02:05.648Z",
+        "at": "2026-11-28T15:32:41.533Z",
         "price": 429900
       }
     ],
     "checks": [
       {
-        "at": "2026-11-28T15:02:05.648Z",
+        "at": "2026-11-28T15:32:41.533Z",
         "outcome": "read"
       }
     ],
     "rules": [
       {
-        "id": "01a222ad-8050-70f4-8f10-2b528598e639",
+        "id": "01a222c9-83bd-764e-b6d4-3f79a0c810c8",
         "enabled": true,
         "kind": "new_low"
       }
     ],
     "offers": [
       {
-        "id": "01a222ad-8050-70f4-8f10-2b50feecdab7",
+        "id": "01a222c9-83bd-764e-b6d4-3f7741b400b1",
         "store": "Kabum",
         "host": "kabum.com.br",
         "url": "https://www.kabum.com.br/produto/989702/console-sony-playstation-5-ssd-825gb-controle-sem-fio-dualsense-2-jogos-digitais-edicao-digital",
         "status": "active",
         "health": "healthy",
         "price": 429900,
-        "lastSeenAt": "2026-11-28T15:02:05.648Z",
+        "lastSeenAt": "2026-11-28T15:32:41.533Z",
         "best": false,
         "history": [
           {
-            "at": "2026-11-28T15:02:05.648Z",
+            "at": "2026-11-28T15:32:41.533Z",
             "price": 429900
           }
         ],
@@ -355,7 +355,7 @@
     ],
     "candidates": [
       {
-        "id": "01a222ae-5ca7-73af-a648-751efb040572",
+        "id": "01a222ca-6414-7134-a7e2-828cd76ff508",
         "store": "Amazon",
         "url": "https://www.amazon.com.br/dp/B0GWNKJDCZ",
         "title": "Sony PlayStation 5 Edição Digital 825GB 1 Controle",
@@ -366,7 +366,7 @@
         "opinion": null
       },
       {
-        "id": "01a222ae-5ca7-73af-a648-75217b978319",
+        "id": "01a222ca-6414-7134-a7e2-828ef6490d7e",
         "store": "Amazon",
         "url": "https://www.amazon.com.br/dp/B0CQKJN2C6",
         "title": "PlayStation®5 Slim Edição Digital",
@@ -377,7 +377,7 @@
         "opinion": null
       },
       {
-        "id": "01a222ae-5ca7-73af-a648-752267863df9",
+        "id": "01a222ca-6414-7134-a7e2-82908104ce45",
         "store": "Amazon",
         "url": "https://www.amazon.com.br/dp/B0GL96NJL5",
         "title": "Controle sem fio PlayStation DualSense™ – Midnight Black + Cabo USB para PC",
@@ -388,7 +388,7 @@
         "opinion": null
       },
       {
-        "id": "01a222ae-5ca7-73af-a648-7520d5b23692",
+        "id": "01a222ca-6414-7134-a7e2-828d8a7f9957",
         "store": "Amazon",
         "url": "https://www.amazon.com.br/dp/B0GWNFMG5L",
         "title": "PlayStation 5 Slim Disk 1TB 1 Controle Branco Sony",
@@ -399,7 +399,7 @@
         "opinion": null
       },
       {
-        "id": "01a222ae-5ca7-73af-a648-7523519c54c6",
+        "id": "01a222ca-6414-7134-a7e2-82919f416164",
         "store": "Amazon",
         "url": "https://www.amazon.com.br/dp/B0CKZGY5B6",
         "title": "Sony PlayStation 5 Slim 1TB Spider-Man 2",
@@ -410,7 +410,7 @@
         "opinion": null
       },
       {
-        "id": "01a222ae-5ca7-73af-a648-751f0347d9b5",
+        "id": "01a222ca-6414-7134-a7e2-828fd0e736d1",
         "store": "Amazon",
         "url": "https://www.amazon.com.br/dp/B0CSPNDPKG",
         "title": "PlayStation®5 Slim Disk + 2 Jogos",
@@ -421,54 +421,66 @@
         "opinion": null
       }
     ],
-    "searchedAt": "2026-11-28T15:03:02.055Z"
+    "searchedAt": "2026-11-28T15:33:38.964Z"
   },
   "alerts": [
     {
-      "id": "01a222ad-63f7-7048-9377-a0d313bc91fa",
-      "itemId": "01a222ad-544b-71c0-8d1b-b217fc1b754d",
+      "id": "01a222ca-69c6-7638-a9f2-a5b4366f994e",
+      "itemId": "01a222ca-6414-7134-a7e2-8292ac1f128a",
+      "itemName": "São Paulo (GRU) → Salvador",
+      "store": "",
+      "kind": "verdict_low",
+      "price": 31500,
+      "previousPrice": 11600,
+      "createdAt": "2026-11-28T15:33:40.422Z",
+      "seen": false,
+      "subject": "flight"
+    },
+    {
+      "id": "01a222c9-675a-76bb-8d31-d96ccb74d805",
+      "itemId": "01a222c9-57af-7784-85f6-c2f66c8a71c1",
       "itemName": "Console de teste",
       "store": "127.0.0.1",
       "kind": "new_low",
       "price": 89990,
       "previousPrice": 429900,
-      "createdAt": "2026-11-28T15:01:58.390Z",
+      "createdAt": "2026-11-28T15:32:34.266Z",
       "seen": false,
       "subject": "item"
     },
     {
-      "id": "01a222ad-600c-7700-aa72-7c044838b20d",
-      "itemId": "01a222ad-544b-71c0-8d1b-b217fc1b754d",
+      "id": "01a222c9-6370-77c9-a32c-310c0473aeee",
+      "itemId": "01a222c9-57af-7784-85f6-c2f66c8a71c1",
       "itemName": "Console de teste",
       "store": "127.0.0.1",
       "kind": "new_low",
       "price": 429900,
       "previousPrice": 479900,
-      "createdAt": "2026-11-28T15:01:57.387Z",
+      "createdAt": "2026-11-28T15:32:33.263Z",
       "seen": false,
       "subject": "item"
     },
     {
-      "id": "01a222ad-600c-7700-aa72-7c035716ec67",
-      "itemId": "01a222ad-544b-71c0-8d1b-b217fc1b754d",
+      "id": "01a222c9-6370-77c9-a32c-310b50629e10",
+      "itemId": "01a222c9-57af-7784-85f6-c2f66c8a71c1",
       "itemName": "Console de teste",
       "store": "127.0.0.1",
       "kind": "below_target",
       "price": 429900,
       "previousPrice": 479900,
-      "createdAt": "2026-11-28T15:01:57.387Z",
+      "createdAt": "2026-11-28T15:32:33.263Z",
       "seen": false,
       "subject": "item"
     },
     {
-      "id": "01a222ad-5837-70f7-b3de-69c9a01a09c9",
-      "itemId": "01a222ad-544b-71c0-8d1b-b217fc1b754d",
+      "id": "01a222c9-5b9b-72e3-b54e-ea1f9cf86357",
+      "itemId": "01a222c9-57af-7784-85f6-c2f66c8a71c1",
       "itemName": "Console de teste",
       "store": "127.0.0.1",
       "kind": "new_low",
       "price": 479900,
       "previousPrice": 499900,
-      "createdAt": "2026-11-28T15:01:55.383Z",
+      "createdAt": "2026-11-28T15:32:31.258Z",
       "seen": false,
       "subject": "item"
     }
@@ -493,8 +505,8 @@
   ],
   "diagnostics": {
     "online": true,
-    "lastRunAt": "2026-11-28T15:02:05.648Z",
-    "nextRunAt": "2026-11-28T21:01:57.387Z",
+    "lastRunAt": "2026-11-28T15:32:41.533Z",
+    "nextRunAt": "2026-11-28T21:32:33.263Z",
     "pendingAlerts": 4,
     "databaseBytes": 4096,
     "imageCount": 0,
@@ -502,7 +514,7 @@
   },
   "flights": [
     {
-      "id": "01a222ae-5ca7-73af-a648-7524b4d8e183",
+      "id": "01a222ca-6414-7134-a7e2-8292ac1f128a",
       "origin": "São Paulo (GRU)",
       "destination": "Salvador",
       "windowStart": "2027-01-27",
@@ -511,7 +523,7 @@
       "departAfter": "18:00",
       "passengers": 1,
       "health": "healthy",
-      "lastCheckedAt": "2026-11-28T15:03:02.723Z",
+      "lastCheckedAt": "2026-11-28T15:33:40.422Z",
       "verdict": "low",
       "verdictAmount": 11600,
       "days": [
@@ -524,19 +536,91 @@
             "stops": 0,
             "departs": "22:05",
             "arrives": "00:25"
-          }
+          },
+          "options": [
+            {
+              "price": 31500,
+              "airline": "Gol",
+              "stops": 2,
+              "departs": "06:00",
+              "arrives": "13:30"
+            },
+            {
+              "price": 31500,
+              "airline": "Gol",
+              "stops": 1,
+              "departs": "09:05",
+              "arrives": "16:25"
+            },
+            {
+              "price": 31500,
+              "airline": "Gol",
+              "stops": 1,
+              "departs": "16:30",
+              "arrives": "20:35"
+            },
+            {
+              "price": 31500,
+              "airline": "Gol",
+              "stops": 0,
+              "departs": "22:05",
+              "arrives": "00:25"
+            },
+            {
+              "price": 33100,
+              "airline": "LATAM",
+              "stops": 0,
+              "departs": "08:05",
+              "arrives": "10:25"
+            },
+            {
+              "price": 33100,
+              "airline": "LATAM",
+              "stops": 0,
+              "departs": "11:00",
+              "arrives": "13:20"
+            },
+            {
+              "price": 33100,
+              "airline": "LATAM",
+              "stops": 0,
+              "departs": "13:50",
+              "arrives": "16:10"
+            },
+            {
+              "price": 33100,
+              "airline": "LATAM",
+              "stops": 0,
+              "departs": "15:35",
+              "arrives": "17:55"
+            },
+            {
+              "price": 33100,
+              "airline": "LATAM",
+              "stops": 0,
+              "departs": "17:45",
+              "arrives": "20:05"
+            },
+            {
+              "price": 33100,
+              "airline": "LATAM",
+              "stops": 0,
+              "departs": "20:55",
+              "arrives": "23:15"
+            }
+          ]
         }
       ],
       "history": [
         {
-          "at": "2026-11-28T15:03:02.723Z",
+          "at": "2026-11-28T15:33:40.422Z",
           "price": 31500
         }
       ]
     }
   ],
   "flight": {
-    "id": "01a222ae-5ca7-73af-a648-7524b4d8e183",
+    "id": "01a222ca-6414-7134-a7e2-8292ac1f128a",
     "origin": "São Paulo (GRU)",
     "destination": "Salvador",
     "windowStart": "2027-01-27",
@@ -545,7 +629,7 @@
     "departAfter": "18:00",
     "passengers": 1,
     "health": "healthy",
-    "lastCheckedAt": "2026-11-28T15:03:02.723Z",
+    "lastCheckedAt": "2026-11-28T15:33:40.422Z",
     "verdict": "low",
     "verdictAmount": 11600,
     "days": [
@@ -558,18 +642,90 @@
           "stops": 0,
           "departs": "22:05",
           "arrives": "00:25"
-        }
+        },
+        "options": [
+          {
+            "price": 31500,
+            "airline": "Gol",
+            "stops": 2,
+            "departs": "06:00",
+            "arrives": "13:30"
+          },
+          {
+            "price": 31500,
+            "airline": "Gol",
+            "stops": 1,
+            "departs": "09:05",
+            "arrives": "16:25"
+          },
+          {
+            "price": 31500,
+            "airline": "Gol",
+            "stops": 1,
+            "departs": "16:30",
+            "arrives": "20:35"
+          },
+          {
+            "price": 31500,
+            "airline": "Gol",
+            "stops": 0,
+            "departs": "22:05",
+            "arrives": "00:25"
+          },
+          {
+            "price": 33100,
+            "airline": "LATAM",
+            "stops": 0,
+            "departs": "08:05",
+            "arrives": "10:25"
+          },
+          {
+            "price": 33100,
+            "airline": "LATAM",
+            "stops": 0,
+            "departs": "11:00",
+            "arrives": "13:20"
+          },
+          {
+            "price": 33100,
+            "airline": "LATAM",
+            "stops": 0,
+            "departs": "13:50",
+            "arrives": "16:10"
+          },
+          {
+            "price": 33100,
+            "airline": "LATAM",
+            "stops": 0,
+            "departs": "15:35",
+            "arrives": "17:55"
+          },
+          {
+            "price": 33100,
+            "airline": "LATAM",
+            "stops": 0,
+            "departs": "17:45",
+            "arrives": "20:05"
+          },
+          {
+            "price": 33100,
+            "airline": "LATAM",
+            "stops": 0,
+            "departs": "20:55",
+            "arrives": "23:15"
+          }
+        ]
       }
     ],
     "history": [
       {
-        "at": "2026-11-28T15:03:02.723Z",
+        "at": "2026-11-28T15:33:40.422Z",
         "price": 31500
       }
     ],
     "checks": [
       {
-        "at": "2026-11-28T15:03:02.723Z",
+        "at": "2026-11-28T15:33:40.422Z",
         "verdict": "low",
         "days": [
           {
@@ -581,11 +737,19 @@
               "stops": 0,
               "departs": "22:05",
               "arrives": "00:25"
-            }
+            },
+            "options": []
           }
         ]
       }
     ],
-    "alerts": []
+    "alerts": [
+      {
+        "kind": "verdict_low",
+        "at": "2026-11-28T15:33:40.422Z",
+        "price": 31500,
+        "previousPrice": 11600
+      }
+    ]
   }
 }

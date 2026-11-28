@@ -259,6 +259,8 @@ pub struct FlightDayResult {
     pub outcome: &'static str,
     /// The cheapest fare passing the filters, on a read.
     pub fare: Option<Fare>,
+    /// The cheapest flights the page listed, cheapest first (at most [`LISTED_PER_DATE`]), on a read.
+    pub listed: Vec<Fare>,
     /// Google's verdict, on a read.
     pub verdict: Option<FlightVerdict>,
 }
@@ -271,6 +273,16 @@ pub fn pick_day(prices: &[Option<i64>]) -> Option<usize> {
     prices
         .iter()
         .position(|p| p.is_some_and(|p| p * 100 <= cheapest * (100 + PREFER_EARLY_PERCENT)))
+}
+
+/// How many of a date's flights are kept (the cheapest ones): enough to compare, not a copy of the page.
+pub const LISTED_PER_DATE: usize = 10;
+
+/// Google's verdict for the chosen date turned to "low" since the last check (or the first check already says it).
+/// A flight alert on this complements [`is_new_low`], which never fires on the first check.
+#[must_use]
+pub fn verdict_turned_low(before: Option<&str>, now: Option<FlightVerdict>) -> bool {
+    matches!(now, Some(FlightVerdict::Low(_))) && before != Some("low")
 }
 
 /// A flight alert fires on a real new low: the chosen price at least 1% under every earlier check's choice (the
@@ -448,5 +460,24 @@ mod tests {
             "cents of noise are not news"
         );
         assert!(!is_new_low(&[321_200], 340_000));
+    }
+}
+
+#[cfg(test)]
+mod verdict_tests {
+    use super::*;
+
+    #[test]
+    fn the_verdict_alert_fires_when_it_turns_low_and_not_while_it_stays_low() {
+        let low = Some(FlightVerdict::Low(Some(74_500)));
+        assert!(verdict_turned_low(None, low));
+        assert!(verdict_turned_low(Some("normal"), low));
+        assert!(!verdict_turned_low(Some("low"), low));
+        assert!(!verdict_turned_low(
+            Some("low"),
+            Some(FlightVerdict::Normal)
+        ));
+        assert!(!verdict_turned_low(None, Some(FlightVerdict::High)));
+        assert!(!verdict_turned_low(None, None));
     }
 }

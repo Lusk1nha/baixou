@@ -35,6 +35,8 @@ pub struct FlightDayView {
     pub depart_date: String,
     pub return_date: Option<String>,
     pub fare: Option<FareView>,
+    /// Every flight kept for this date at the last check, cheapest first (empty for the older checks).
+    pub options: Vec<FareView>,
 }
 
 /// The cheapest fare of a date that passed the filters.
@@ -55,6 +57,7 @@ pub struct FlightPricePoint {
 }
 
 struct Row {
+    id: String,
     checked_at: i64,
     depart_date: String,
     return_date: Option<String>,
@@ -128,6 +131,8 @@ pub struct FlightCheckView {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FlightAlertView {
+    /// `new_low` or `verdict_low` (for the latter, `previous_price` is how far below normal Google says it is).
+    pub kind: String,
     pub at: String,
     pub price: i64,
     pub previous_price: i64,
@@ -164,12 +169,13 @@ impl Database {
                 })
                 .collect();
             let mut stmt = c.prepare_cached(
-                "SELECT created_at, price_minor, previous_minor FROM flight_alerts WHERE flight_id = ?1
+                "SELECT created_at, price_minor, previous_minor, kind FROM flight_alerts WHERE flight_id = ?1
                  ORDER BY created_at DESC",
             )?;
             let alerts = stmt
                 .query_map([id], |r| {
                     Ok(FlightAlertView {
+                        kind: r.get(3)?,
                         at: iso_utc(r.get(0)?),
                         price: r.get(1)?,
                         previous_price: r.get(2)?,
@@ -190,19 +196,39 @@ fn day_view(r: &Row) -> FlightDayView {
         depart_date: r.depart_date.clone(),
         return_date: r.return_date.clone(),
         fare: r.fare.clone(),
+        options: Vec::new(),
     }
+}
+
+/// The flights kept for one date of a check, cheapest first.
+fn options(c: &Connection, fare_id: &str) -> rusqlite::Result<Vec<FareView>> {
+    let mut stmt = c.prepare_cached(
+        "SELECT price_minor, airline, stops, departs, arrives FROM flight_options WHERE fare_id = ?1
+         ORDER BY price_minor, departs",
+    )?;
+    stmt.query_map([fare_id], |r| {
+        Ok(FareView {
+            price: r.get(0)?,
+            airline: r.get(1)?,
+            stops: r.get(2)?,
+            departs: r.get(3)?,
+            arrives: r.get(4)?,
+        })
+    })?
+    .collect()
 }
 
 /// Every stored date result of a flight, by check then date.
 fn rows(c: &Connection, flight_id: &str) -> rusqlite::Result<Vec<Row>> {
     let mut stmt = c.prepare_cached(
         "SELECT checked_at, depart_date, return_date, outcome, price_minor, airline, stops, departs, arrives, verdict,
-                verdict_minor
+                verdict_minor, id
          FROM flight_fares WHERE flight_id = ?1 ORDER BY checked_at, depart_date",
     )?;
     stmt.query_map([flight_id], |r| {
         let price: Option<i64> = r.get(4)?;
         Ok(Row {
+            id: r.get(11)?,
             checked_at: r.get(0)?,
             depart_date: r.get(1)?,
             return_date: r.get(2)?,
@@ -259,6 +285,14 @@ fn fill(c: &Connection, mut view: FlightView, now: i64) -> rusqlite::Result<Flig
     view.last_checked_at = Some(iso_utc(checked_at));
     view.verdict = chosen.and_then(|r| r.verdict.clone());
     view.verdict_amount = chosen.and_then(|r| r.verdict_minor);
-    view.days = last.iter().map(day_view).collect();
+    view.days = last
+        .iter()
+        .map(|r| {
+            Ok(FlightDayView {
+                options: options(c, &r.id)?,
+                ..day_view(r)
+            })
+        })
+        .collect::<rusqlite::Result<_>>()?;
     Ok(view)
 }

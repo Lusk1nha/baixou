@@ -153,7 +153,14 @@ export const alert = z.object({
   itemId: z.string(),
   itemName: z.string(),
   store: z.string(),
-  kind: z.enum(['below_target', 'drop_percent', 'new_low', 'back_in_stock', 'item_broken']),
+  kind: z.enum([
+    'below_target',
+    'drop_percent',
+    'new_low',
+    'back_in_stock',
+    'item_broken',
+    'verdict_low',
+  ]),
   price: money.nullable(),
   previousPrice: money.nullable(),
   createdAt: iso,
@@ -193,7 +200,12 @@ export const flight = z.object({
   verdict: z.enum(['low', 'normal', 'high']).nullable(),
   verdictAmount: money.nullable(),
   days: z.array(
-    z.object({ departDate: z.string(), returnDate: z.string().nullable(), fare: fare.nullable() }),
+    z.object({
+      departDate: z.string(),
+      returnDate: z.string().nullable(),
+      fare: fare.nullable(),
+      options: z.array(fare),
+    }),
   ),
   history: z.array(z.object({ at: iso, price: money.nullable() })),
 }) satisfies z.ZodType<FlightWatch>;
@@ -206,7 +218,14 @@ export const flightDetail = flight.extend({
       days: flight.shape.days,
     }),
   ),
-  alerts: z.array(z.object({ at: iso, price: money, previousPrice: money })),
+  alerts: z.array(
+    z.object({
+      kind: z.enum(['new_low', 'verdict_low']),
+      at: iso,
+      price: money,
+      previousPrice: money,
+    }),
+  ),
 }) satisfies z.ZodType<FlightDetail>;
 
 export const telegramSetup = z.object({

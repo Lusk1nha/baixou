@@ -41,7 +41,12 @@ describe('tauri gateway', () => {
       true,
     );
     expect(real.searchedAt).not.toBeNull();
-    expect((await gateway.listAlerts()).every((a) => a.store === '127.0.0.1')).toBe(true);
+    const alerts = await gateway.listAlerts();
+    expect(alerts.filter((a) => a.subject === 'item').every((a) => a.store === '127.0.0.1')).toBe(
+      true,
+    );
+    // the real flight search already said "low" on its first check: Google's verdict is an alert of its own
+    expect(alerts.some((a) => a.subject === 'flight' && a.kind === 'verdict_low')).toBe(true);
     expect((await gateway.listStores()).map((s) => s.store)).toEqual(['127.0.0.1', 'Kabum']);
     // a real Google Flights search (GRU→Salvador, leaving after 18h)
     const [flight] = await gateway.listFlights();
@@ -50,7 +55,11 @@ describe('tauri gateway', () => {
     // the flight page of that watch (`flight` in the fixture: the same run's single check, as `get_flight` returns it)
     invokeMock.mockResolvedValueOnce(fixture.flight);
     const flightPage = await gateway.getFlight(fixture.flight.id);
-    expect(flightPage.checks[0]?.days).toEqual(flightPage.days);
+    // the older checks carry the chosen fare only; the last one (the card's days) also lists every flight kept
+    const core = (days: typeof flightPage.days) =>
+      days.map((d) => ({ departDate: d.departDate, returnDate: d.returnDate, fare: d.fare }));
+    expect(core(flightPage.checks[0]?.days ?? [])).toEqual(core(flightPage.days));
+    expect(flightPage.days[0]?.options.length).toBeGreaterThan(1);
     // the second store was cheaper: a new low on top of the goal alerts
     expect((await gateway.getDiagnostics()).pendingAlerts).toBe(4);
   });

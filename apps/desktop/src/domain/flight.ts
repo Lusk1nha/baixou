@@ -21,6 +21,8 @@ export type FlightDay = {
   returnDate: string | null;
   /** `null` when that date had no flight passing the filters, or was not read. */
   fare: FlightFare | null;
+  /** The cheapest flights the last check listed for this date, cheapest first, filtered-out ones included. */
+  options: FlightFare[];
 };
 
 /** A route watched over a window of departure dates (Phase 7, docs/SOURCES.md "Flights"). */
@@ -54,8 +56,14 @@ export type FlightCheck = {
   days: FlightDay[];
 };
 
-/** A new-low alert of the route. */
-export type FlightAlert = { at: string; price: Money; previousPrice: Money };
+/** An alert of the route: a new low, or Google saying the prices turned low (then `previousPrice` is how far below
+ * normal it says, 0 when it does not say). */
+export type FlightAlert = {
+  kind: 'new_low' | 'verdict_low';
+  at: string;
+  price: Money;
+  previousPrice: Money;
+};
 
 /** The flight page: the card plus every check and the route's alerts. */
 export type FlightDetail = FlightWatch & { checks: FlightCheck[]; alerts: FlightAlert[] };

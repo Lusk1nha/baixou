@@ -69,6 +69,7 @@ const fn rank(kind: AlertKind) -> u8 {
         AlertKind::NewLow => 2,
         AlertKind::BackInStock => 3,
         AlertKind::ItemBroken => 4,
+        AlertKind::VerdictLow => 5,
     }
 }
 

@@ -577,10 +577,18 @@ impl UnitOfWork for Uow<'_> {
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
             )
             .map_err(storage)?;
+        let mut option = self
+            .conn
+            .prepare_cached(
+                "INSERT INTO flight_options (fare_id, price_minor, airline, stops, departs, arrives)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            )
+            .map_err(storage)?;
         for d in days {
             let fare = d.fare.as_ref();
+            let fare_id = new_id();
             stmt.execute(params![
-                new_id(),
+                fare_id,
                 flight_id,
                 checked_at,
                 d.query.depart_date,
@@ -598,8 +606,40 @@ impl UnitOfWork for Uow<'_> {
                 },
             ])
             .map_err(storage)?;
+            for f in &d.listed {
+                option
+                    .execute(params![
+                        fare_id,
+                        f.price_minor,
+                        f.airline,
+                        f.stops,
+                        f.departs,
+                        f.arrives
+                    ])
+                    .map_err(storage)?;
+            }
         }
         Ok(())
+    }
+
+    fn flight_last_verdict(&mut self, flight_id: &str) -> Result<Option<String>> {
+        let mut stmt = self
+            .conn
+            .prepare_cached(
+                "SELECT price_minor, verdict FROM flight_fares
+                 WHERE flight_id = ?1 AND checked_at = (SELECT MAX(checked_at) FROM flight_fares WHERE flight_id = ?1)
+                 ORDER BY depart_date",
+            )
+            .map_err(storage)?;
+        let rows = stmt
+            .query_map([flight_id], |r| {
+                Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, Option<String>>(1)?))
+            })
+            .map_err(storage)?
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .map_err(storage)?;
+        let prices: Vec<Option<i64>> = rows.iter().map(|(p, _)| *p).collect();
+        Ok(pick_day(&prices).and_then(|i| rows[i].1.clone()))
     }
 
     fn flight_picks(&mut self, flight_id: &str) -> Result<Vec<i64>> {
@@ -628,6 +668,7 @@ impl UnitOfWork for Uow<'_> {
     fn insert_flight_alert(
         &mut self,
         flight_id: &str,
+        kind: AlertKind,
         price_minor: i64,
         previous_minor: i64,
         now: i64,
@@ -635,8 +676,8 @@ impl UnitOfWork for Uow<'_> {
         self.conn
             .execute(
                 "INSERT INTO flight_alerts (id, flight_id, kind, price_minor, previous_minor, created_at)
-                 VALUES (?1, ?2, 'new_low', ?3, ?4, ?5)",
-                params![new_id(), flight_id, price_minor, previous_minor, now],
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![new_id(), flight_id, kind.as_str(), price_minor, previous_minor, now],
             )
             .map(drop)
             .map_err(storage)

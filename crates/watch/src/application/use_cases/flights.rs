@@ -4,10 +4,10 @@
 use kernel::new_id;
 
 use crate::{
-    FlightDayResult, FlightOutcome, FlightStatus, FlightWatch, NewFlight, Result, WatchError,
-    WatchEvent,
+    AlertKind, FlightDayResult, FlightOutcome, FlightStatus, FlightVerdict, FlightWatch,
+    LISTED_PER_DATE, NewFlight, Result, WatchError, WatchEvent,
     domain::flight::{FLIGHT_EVERY_MS, FLIGHT_RETRY_MS},
-    is_new_low, pick_day,
+    is_new_low, pick_day, verdict_turned_low,
 };
 
 use super::super::Watch;
@@ -43,16 +43,20 @@ impl Watch {
         for query in flight.searches() {
             let outcome = self.flights.search_flight(&query).await;
             let blocked = matches!(outcome, FlightOutcome::Blocked { .. });
-            let (fare, verdict) = match &outcome {
+            let (fare, verdict, listed) = match &outcome {
                 FlightOutcome::Fares { fares, verdict } => {
-                    (flight.best_fare(fares).cloned(), *verdict)
+                    let mut listed = fares.clone();
+                    listed.sort_by_key(|f| f.price_minor);
+                    listed.truncate(LISTED_PER_DATE);
+                    (flight.best_fare(fares).cloned(), *verdict, listed)
                 }
-                _ => (None, None),
+                _ => (None, None, Vec::new()),
             };
             days.push(FlightDayResult {
                 outcome: outcome.kind(),
                 query,
                 fare,
+                listed,
                 verdict,
             });
             if blocked {
@@ -82,11 +86,24 @@ impl Watch {
         if !offline {
             // The alert is written in the check's transaction (outbox): never lost, never doubled.
             let earlier = uow.flight_picks(id)?;
+            let before = uow.flight_last_verdict(id)?;
             if let Some(price) = chosen
                 && is_new_low(&earlier, price)
             {
                 let previous = earlier.iter().copied().min().unwrap_or(price);
-                uow.insert_flight_alert(id, price, previous, now)?;
+                uow.insert_flight_alert(id, AlertKind::NewLow, price, previous, now)?;
+                alerted = true;
+            } else if let Some(i) = pick_day(&prices)
+                && let Some(price) = prices[i]
+                && verdict_turned_low(before.as_deref(), days[i].verdict)
+            {
+                // One alert per check: a new low already says the price is good. Here the "previous" slot holds how
+                // much below normal Google says it is (0 when it does not say).
+                let below = match days[i].verdict {
+                    Some(FlightVerdict::Low(Some(amount))) => amount,
+                    _ => 0,
+                };
+                uow.insert_flight_alert(id, AlertKind::VerdictLow, price, below, now)?;
                 alerted = true;
             }
             uow.insert_flight_results(id, now, &days)?;

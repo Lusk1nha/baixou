@@ -820,6 +820,27 @@ async fn a_flight_window_is_searched_date_by_date_and_the_early_pick_shown() {
         (Some("low"), Some(11_600))
     );
     assert_eq!(view.history.len(), 1);
+    // Every flight listed is kept, the filtered-out ones too, cheapest first.
+    let kept: Vec<_> = view.days[0]
+        .options
+        .iter()
+        .map(|f| (f.price, f.departs.as_str()))
+        .collect();
+    assert_eq!(
+        kept,
+        [(320_600, "08:40"), (321_200, "19:30"), (371_700, "22:45")]
+    );
+    // The first check already says "low": Google's verdict is an alert of its own, with how far below normal.
+    let first = ok(w.db.alerts_feed());
+    assert_eq!(first.len(), 1);
+    assert_eq!(
+        (
+            first[0].kind.as_str(),
+            first[0].price,
+            first[0].previous_price
+        ),
+        ("verdict_low", Some(321_200), Some(11_600))
+    );
 
     assert!(
         !ok(w.watch.check_due_flight().await),
@@ -850,7 +871,12 @@ async fn a_flight_window_is_searched_date_by_date_and_the_early_pick_shown() {
     );
     ok(w.watch.check_flight(&id).await);
     let feed = ok(w.db.alerts_feed());
-    assert_eq!(feed.len(), 1);
+    assert_eq!(
+        feed.len(),
+        2,
+        "the verdict alert of the first check, and this new low"
+    );
+    assert_eq!(feed[0].kind, "new_low");
     assert_eq!(
         (
             feed[0].subject,
@@ -861,6 +887,7 @@ async fn a_flight_window_is_searched_date_by_date_and_the_early_pick_shown() {
         ("flight", "GRU → Calama", Some(312_000), Some(321_200))
     );
     let desktop = FakeNotifier::default();
+    // Both are pending for the same flight: one notification, the most important one (the new low).
     assert_eq!(ok(w.watch.deliver_alerts(&[&desktop], false).await), 1);
     assert_eq!(
         ok(w.watch.deliver_alerts(&[&desktop], false).await),
@@ -871,14 +898,15 @@ async fn a_flight_window_is_searched_date_by_date_and_the_early_pick_shown() {
     ok(w.watch.check_flight(&id).await);
     assert_eq!(
         ok(w.db.alerts_feed()).len(),
-        1,
+        2,
         "the same price again is not news"
     );
     let detail = ok(w.db.flight_detail(&id, T0)).unwrap_or_else(|| panic!("no detail"));
     assert_eq!(detail.checks.len(), 3, "the offline run left no check");
     assert_eq!(detail.checks[0].days.len(), 2);
     assert_eq!(detail.checks[0].verdict.as_deref(), Some("low"));
-    assert_eq!((detail.alerts.len(), detail.alerts[0].price), (1, 312_000));
+    assert_eq!((detail.alerts.len(), detail.alerts[0].price), (2, 312_000));
+    assert_eq!(detail.alerts[1].kind, "verdict_low");
 
     ok(w.watch.archive_flight(&id));
     assert!(
