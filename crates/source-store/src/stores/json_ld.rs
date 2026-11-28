@@ -14,6 +14,7 @@ pub struct JsonLdStore {
     hosts: &'static [&'static str],
     manual_search: Option<(&'static str, &'static str)>,
     search_host: Option<&'static str>,
+    search_template: Option<&'static str>,
 }
 
 impl JsonLdStore {
@@ -25,6 +26,7 @@ impl JsonLdStore {
             hosts,
             manual_search: None,
             search_host: None,
+            search_template: None,
         }
     }
 
@@ -32,6 +34,15 @@ impl JsonLdStore {
     #[must_use]
     pub const fn searched_at(mut self, host: &'static str) -> Self {
         self.search_host = Some(host);
+        self
+    }
+
+    /// Searched generically at this host with a known address (`{q}` for the text): for a store whose home page does
+    /// not say where its search is, or to skip the home request.
+    #[must_use]
+    pub const fn searched_with(mut self, host: &'static str, template: &'static str) -> Self {
+        self.search_host = Some(host);
+        self.search_template = Some(template);
         self
     }
 
@@ -50,6 +61,7 @@ impl JsonLdStore {
             hosts: &[],
             manual_search: None,
             search_host: None,
+            search_template: None,
         }
     }
 }
@@ -65,6 +77,10 @@ impl StoreAdapter for JsonLdStore {
 
     fn search_host(&self) -> Option<&str> {
         self.search_host
+    }
+
+    fn search_template(&self) -> Option<&str> {
+        self.search_template
     }
 
     /// Unless the person searches this store by hand (it blocks the app).

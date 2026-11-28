@@ -41,6 +41,12 @@ pub trait StoreAdapter: Send + Sync {
         false
     }
     /// The host Baixou searches this store at, when it can read its search (Phase 6; docs/spikes.md, S6).
+    /// The store's search address with `{q}` for the text, when it is known and the home page does not say (a search
+    /// built by script). Saves the home request of the generic search.
+    fn search_template(&self) -> Option<&str> {
+        None
+    }
+
     fn search_host(&self) -> Option<&str> {
         None
     }
@@ -156,7 +162,10 @@ impl Default for StoreRegistry {
                 JsonLdStore::new("Casas Bahia", &["casasbahia.com.br"])
                     .with_manual_search("casasbahia.com.br", "https://www.casasbahia.com.br/{q}/b"),
             ),
-            Box::new(JsonLdStore::new("Pichau", &["pichau.com.br"])),
+            Box::new(
+                JsonLdStore::new("Pichau", &["pichau.com.br"])
+                    .searched_with("pichau.com.br", "https://www.pichau.com.br/search?q={q}"),
+            ),
             Box::new(
                 JsonLdStore::new("Terabyte", &["terabyteshop.com.br"])
                     .searched_at("terabyteshop.com.br"),
@@ -189,6 +198,19 @@ pub(crate) fn is_host(host: &str, domain: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_store_with_a_known_search_address_skips_the_home_page() {
+        let registry = StoreRegistry::default();
+        assert_eq!(
+            registry.for_host("pichau.com.br").search_template(),
+            Some("https://www.pichau.com.br/search?q={q}")
+        );
+        assert_eq!(
+            registry.for_host("terabyteshop.com.br").search_template(),
+            None
+        );
+    }
 
     #[test]
     fn hosts_resolve_to_their_store_and_unknown_ones_to_the_catch_all() {

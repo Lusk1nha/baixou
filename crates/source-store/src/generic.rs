@@ -134,20 +134,17 @@ fn has_long_number(text: &str) -> bool {
 pub(crate) fn product_links(results: &str, origin: &str, words: &[String]) -> Vec<String> {
     let mut seen: Vec<String> = Vec::new();
     let mut scored: Vec<(usize, String)> = Vec::new();
-    for part in results.split("href=\"").skip(1) {
-        let Some(href) = part.split('"').next() else {
-            continue;
-        };
-        let Some(url) = absolute(&html::decode(href), origin) else {
-            continue;
-        };
+    for url in hrefs(results, origin)
+        .into_iter()
+        .chain(payload_slugs(results, origin, words))
+    {
         let clean = url.split(['?', '#']).next().unwrap_or(&url).to_owned();
+        if seen.contains(&clean) {
+            continue;
+        }
         let path = clean
             .split_once("://")
             .map_or("", |(_, r)| r.find('/').map_or("/", |i| &r[i..]));
-        if !looks_like_product(path) || seen.contains(&clean) {
-            continue;
-        }
         let compact: String = path
             .to_lowercase()
             .chars()
@@ -168,6 +165,44 @@ pub(crate) fn product_links(results: &str, origin: &str, words: &[String]) -> Ve
         .into_iter()
         .take(MAX_PRODUCTS)
         .map(|(_, url)| url)
+        .collect()
+}
+
+/// Links in the markup that look like one product's page, on the store's own host.
+fn hrefs(results: &str, origin: &str) -> Vec<String> {
+    results
+        .split("href=\"")
+        .skip(1)
+        .filter_map(|part| absolute(&html::decode(part.split('"').next()?), origin))
+        .filter(|url| {
+            let path = url
+                .split_once("://")
+                .map_or("", |(_, r)| r.find('/').map_or("/", |i| &r[i..]));
+            looks_like_product(path.split(['?', '#']).next().unwrap_or(path))
+        })
+        .collect()
+}
+
+/// Stores that render results in script (Pichau) keep the product pages as quoted root paths, a bare long slug like
+/// `"/ssd-kingston-nv3-1tb-m-2-2280"`, with no `href`. Only taken when there are words to match them against: a slug
+/// with nothing in common with the query is anything the page mentions. The product page itself is read afterwards,
+/// so a wrong guess costs a request, not a wrong offer.
+fn payload_slugs(results: &str, origin: &str, words: &[String]) -> Vec<String> {
+    if words.is_empty() {
+        return Vec::new();
+    }
+    results
+        .split("\"/")
+        .skip(1)
+        .filter_map(|part| part.split('"').next())
+        .filter(|slug| {
+            slug.len() >= 20
+                && slug.matches('-').count() >= 3
+                && slug
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        })
+        .map(|slug| format!("{origin}/{slug}"))
         .collect()
 }
 
@@ -224,6 +259,21 @@ mod tests {
         );
         // No words (a barcode search): page order, nothing dropped for not matching.
         assert_eq!(product_links(page, ORIGIN, &[]).len(), 3);
+    }
+
+    #[test]
+    fn product_pages_quoted_in_a_script_payload_count_when_there_are_no_links() {
+        let page = r#"{"items":[{"url_key":"/ssd-kingston-nv3-1tb-m-2-2280-pcie-nvme-snv3s-1000g"},
+          {"url_key":"/ssd-kingston-nv3-2tb-m-2-2280-pcie-nvme-snv3s-2000g"},{"u":"/gabinete-gamer-rgb-atx-vidro-temperado"},
+          {"u":"/institucional"}]}"#;
+        assert_eq!(
+            product_links(page, ORIGIN, &tokens("ssd kingston nv3 1tb")),
+            vec![
+                format!("{ORIGIN}/ssd-kingston-nv3-1tb-m-2-2280-pcie-nvme-snv3s-1000g"),
+                format!("{ORIGIN}/ssd-kingston-nv3-2tb-m-2-2280-pcie-nvme-snv3s-2000g"),
+            ]
+        );
+        assert!(product_links(page, ORIGIN, &[]).is_empty());
     }
 
     #[test]

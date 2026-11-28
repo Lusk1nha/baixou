@@ -198,6 +198,15 @@ extractor; (4) store the working recipe per host like `host_profile`, or mark th
 needs one more spike on Pichau and on a small Nuvemshop/WooCommerce store before it is trusted. **Revisit when:** a store the
 users need answers a search only with a real browser (rung 3).
 
+**Follow-up (2026-11-28, ~12 requests, 11 s apart, `ssd kingston nv3 1tb`).** Pichau's results (1.4 MB, Next.js) list the
+products as quoted root paths in a script payload, no `href`, no `ItemList`: the generic search now takes those slugs when
+the query has words, and the four pages read with price (R$ 1.352,93 for the 1 TB). Its search address is fixed
+(`/search?q={q}`), so no home request. **Kalunga**: search at `/busca/1?q=`, product links `/prod/<slug>/<id>` are fine,
+but its home has no form (the search is built by script) and **its product pages carry no JSON-LD** (price only in an
+inline JSON), so it needs its own adapter; not registered. **Americanas** answered 200 this time (`/s?q=`) with no
+product links in the HTML (rendered by script); **Fast Shop** 404 at the guessed VTEX path; **Girafa** timed out. None
+of those three is searched.
+
 ## Journey on real stores (2026-11-28)
 
 `cargo test -p baixou --test journey -- --ignored` walked a user's path through the app's use cases on four real

@@ -115,7 +115,18 @@ impl StoreSource {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .get(host)
             .cloned();
-        let recipe = if let Some(recipe) = cached {
+        let known = self
+            .registry
+            .for_host(host)
+            .search_template()
+            .and_then(|t| {
+                let (scheme, rest) = t.split_once("://")?;
+                let origin = format!("{scheme}://{}", rest.split('/').next()?);
+                Some((origin, t.to_owned()))
+            });
+        let recipe = if known.is_some() {
+            known
+        } else if let Some(recipe) = cached {
             recipe
         } else {
             let Some(home) = fetcher.get(&format!("https://{host}/")).await else {

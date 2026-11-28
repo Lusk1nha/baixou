@@ -163,8 +163,8 @@ Each store's adapter knows its search (built in Phase 6), cheapest and most exac
   page gives product links (`/produto/`, `/p`, long numbers) ranked by the words they share with the query, and the best
   four are read like pasted links (JSON-LD). A barcode or model-code query keeps only the pages that show it, so a
   generic hit can be `same`. One search is up to six polite requests (the host gap between each). Searched: the stores the
-  person already watches (any host) and Terabyte and Carrefour. Not searched: stores with a manual search (below).
-  Pichau's results carry no readable product links yet; the recipe is kept in memory per host.
+  person already watches (any host) and Terabyte, Carrefour and Pichau. Not searched: stores with a manual search (below).
+  Pichau renders its results in script: the product pages are quoted root paths (`"/ssd-kingston-nv3-1tb-…"`) with no `href`, taken when the query has words to match them against, and its search address is known (`searched_with`), so no home request. The recipe of the others is kept in memory per host.
 - **Stores that block the app (manual search):** Amazon, Mercado Livre, Magazine Luiza and Casas Bahia get a button that
   opens the store's own search page for the product in the browser; the person pastes the link, or types the price.
 - **Aggregator (optional, later):** Google Shopping through SerpAPI covers stores without an adapter, at ~100 free
