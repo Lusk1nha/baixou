@@ -55,9 +55,19 @@ function Login({ onEnter }: { onEnter: () => void }) {
   }, [seen, onEnter]);
   const text = welcomeStrings.login;
 
+  // Enter works without the button holding the focus (which would draw its focus ring as soon as the screen opens).
+  useEffect(() => {
+    if (!ready) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) onEnter();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [ready, onEnter]);
+
   return (
     <motion.main
-      exit={{ opacity: 0, scale: 1.04, filter: 'blur(6px)' }}
+      exit={{ opacity: 0 }}
       transition={{ duration: 0.4, ease }}
       className="relative flex h-full flex-col items-center justify-center gap-6 px-6 text-center"
     >
@@ -72,7 +82,7 @@ function Login({ onEnter }: { onEnter: () => void }) {
           draggable={false}
           animate={{ y: [0, -10, 0] }}
           transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-          className="size-28 shadow-2xl select-none"
+          className="size-28 select-none"
         />
       </motion.div>
 
@@ -105,7 +115,7 @@ function Login({ onEnter }: { onEnter: () => void }) {
             transition={{ duration: 0.5, ease }}
             className="flex flex-col items-center gap-4"
           >
-            <Button size="lg" autoFocus onClick={onEnter} className="h-11 gap-2 px-8 text-base">
+            <Button size="lg" onClick={onEnter} className="h-11 gap-2 px-8 text-base">
               {text.enter}
               <ArrowRight aria-hidden />
             </Button>
