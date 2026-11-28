@@ -39,7 +39,7 @@ export function PriceDelta({
       <Icon className="size-3.5" aria-hidden />
       <span className="sr-only">{down ? 'caiu' : 'subiu'}</span>
       {formatMoney(Math.abs(change.amount))}
-      {showPercent ? <span className="opacity-80">({formatPercent(change.ratio)})</span> : null}
+      {showPercent ? <span className="font-normal">({formatPercent(change.ratio)})</span> : null}
     </span>
   );
 }

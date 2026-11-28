@@ -247,7 +247,7 @@ export function ItemPage({ id }: { id: string }) {
               <view.icon className="mt-0.5 size-4 shrink-0" aria-hidden />
               <div>
                 <p className="font-medium">{view.label}</p>
-                <p className="opacity-90">{view.hint}</p>
+                <p>{view.hint}</p>
               </div>
             </div>
           </Rise>
