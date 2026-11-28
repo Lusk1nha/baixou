@@ -7,7 +7,7 @@ the finding written here is what lasts. Each entry: date, what was tried, result
 | --- | ------------------------------------------------- | ------- |
 | S1  | JSON-LD price on the users' real stores           | 2026-11-27: 2 of 4 stores at rung 1 (Kabum, Samsung); Amazon needs rung 2 + its own extractor; ML blocks |
 | S2  | Rust impersonating client against blocking stores | 2026-11-27: `wreq` (Chrome emulation) passes Amazon; ML still asks for login |
-| S3  | Reading Google Flights for one real route         | pending |
+| S3  | Reading Google Flights for one real route         | 2026-11-28: yes at rung 1; 18/18 fares of GRU→SSA parsed from the accessibility labels, equal to what a browser shows |
 | S4  | Mercado Livre API: endpoints, auth, user setup    | partial: every endpoint tried needs an OAuth token; app setup not done yet |
 | S5  | Tray + autostart on the author's desktop and Windows | partial: on Manjaro GNOME/Wayland the tray registers with AppIndicator and desktop notifications arrive (D-Bus captured, 2026-11-27); autostart and Windows not tried yet |
 | S6  | Same product in other stores: search + matching   | 2026-11-27: Amazon finds by EAN (6/6), Kabum only by model code or title; the policy made 0 false "same" on 59 candidates |
@@ -73,4 +73,34 @@ a regional suffix (`SM-R420` ≈ `SM-R420N`) and must conflict on the family (`S
 title (it has no EAN), VTEX stores by EAN. Never search Amazon by model code alone (accessories). The policy as designed
 holds; build it in `watch/domain/matching` with this fixture as its first test. Not tried: Magazine Luiza, Casas Bahia,
 Mercado Livre (blocked, S4), and the author's own items (none saved yet): rerun on them when there are some.
+
+## S3 — Google Flights
+
+2026-11-28, from the author's residential IP, 4 requests at least 10 s apart (3 with `curl` and Chrome headers, one in a
+browser to compare). Route GRU → SSA, 27 Jan 2027, 1 adult, economy; the users' own routes not tried yet.
+
+- **URL:** `https://www.google.com/travel/flights?q=Flights to SSA from GRU on 2027-01-27 oneway&hl=pt-BR&gl=BR&curr=BRL`
+  (round trip: `… on 2027-01-27 through 2027-02-03`). The natural-language `q` is undocumented but needs no protobuf
+  `tfs` parameter.
+- **Rung 1 works:** 200, 2.5 MB, 0.6–1.5 s, no consent page from a Brazilian IP, three reads in a row all passed. The
+  results are server-rendered: no JavaScript needed. (The browser was sent through a `sgsync` "Verifying…" step first;
+  plain requests were not.)
+- **Where the fares are:** each flight has an accessibility label in plain pt-BR: `A partir de 315 Reais brasileiros. Voo
+  direto da Gol. Sai do aeroporto … às 22:05 … chega … às 00:25 …` (round trip: `Preço total a partir de 650 Reais
+  brasileiros, ida e volta. …`; some add `Operado por …`). A throwaway parser read price, airline, stops and times of all
+  18 one-way flights (17 round trip) with nothing left unparsed. Cheapest R$ 315 (Gol), the same as the browser showed;
+  a second read 30 s later gave identical results.
+- **Second signal:** each flight also has a `data-gs` base64 blob (a protobuf) holding its flight numbers (`G31486|G31951`,
+  `LA3548`) and the currency: a stable identity for a flight, and a fallback if the labels' wording changes.
+- **Google's own verdict:** the page says `Os preços estão baixos no momento (R$ 116 mais barato que o normal para a
+  pesquisa)` when it has one (shown for the one-way search, not for the round trip). A free trend signal for alerts.
+- **Fragility:** the labels are UI text (wording or language can change, so `hl=pt-BR` is fixed and the parser fails
+  loud on a label it cannot read, as `PriceNotFound`); the `q` parameter is undocumented; Google may start answering plain
+  requests with the verify step the browser got. No date grid in the HTML: a window of N days costs N requests.
+
+**Decision for Phase 7.** Read Google Flights directly at rung 1 through the same `Polite` gap and circuit breaker as
+stores: one request per date in the window, a window capped at 7 days, 12 h between checks. Parse the accessibility
+labels, keep `data-gs` flight numbers as identity, store Google's "baixos/típicos/altos" verdict with the read. The
+Travelpayouts fallback is not built until Google blocks plain requests for a real route (trigger, to go into DECISIONS
+when the flights source is built). Next: the users' real routes, then a saved page as a fixture for the parser tests.
 
