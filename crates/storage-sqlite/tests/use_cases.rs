@@ -6,7 +6,7 @@ use kernel::{FixedClock, HOUR_MS};
 use storage_sqlite::Database;
 use watch::{
     CheckOutcome, NewItem, Ports, Watch, WatchError, WatchEvent,
-    testing::{FakeJudge, FakeNotifier, FakeProbe, FakeSource, RecordingEvents, read},
+    testing::{FakeFlights, FakeJudge, FakeNotifier, FakeProbe, FakeSource, RecordingEvents, read},
 };
 
 const T0: i64 = 1_800_000_000_000;
@@ -19,6 +19,7 @@ struct World {
     probe: Arc<FakeProbe>,
     events: Arc<RecordingEvents>,
     judge: Arc<FakeJudge>,
+    flights: Arc<FakeFlights>,
     watch: Watch,
 }
 
@@ -29,6 +30,7 @@ fn world() -> World {
     let probe = Arc::new(FakeProbe::default());
     let events = Arc::new(RecordingEvents::default());
     let judge = Arc::new(FakeJudge::default());
+    let flights = Arc::new(FakeFlights::default());
     let watch = Watch::new(Ports {
         storage: db.clone(),
         source: source.clone(),
@@ -36,6 +38,7 @@ fn world() -> World {
         probe: probe.clone(),
         events: events.clone(),
         judge: judge.clone(),
+        flights: flights.clone(),
     });
     World {
         db,
@@ -44,6 +47,7 @@ fn world() -> World {
         probe,
         events,
         judge,
+        flights,
         watch,
     }
 }
@@ -655,4 +659,85 @@ async fn the_ai_judge_sees_only_probable_candidates_and_each_link_once() {
         .map(|o| (o.verdict.as_str(), o.reason.as_str()));
     assert_eq!(opinion, Some(("same", "Mesmo console, mesma edição.")));
     assert!(detail.candidates[1].opinion.is_none());
+}
+
+#[tokio::test]
+async fn a_flight_window_is_searched_date_by_date_and_the_early_pick_shown() {
+    use watch::{Fare, FlightOutcome, FlightVerdict, NewFlight};
+    let fare = |price, departs: &str| Fare {
+        price_minor: price,
+        airline: "LATAM".into(),
+        stops: 1,
+        departs: departs.into(),
+        arrives: "06:39".into(),
+    };
+    let w = world();
+    // 2027-02-04: the 08:40 fare is cheaper but leaves before 19h; 2027-02-05: nothing found
+    w.flights.script(
+        "2027-02-04",
+        FlightOutcome::Fares {
+            fares: vec![
+                fare(320_600, "08:40"),
+                fare(321_200, "19:30"),
+                fare(371_700, "22:45"),
+            ],
+            verdict: Some(FlightVerdict::Low(Some(11_600))),
+        },
+    );
+    w.flights.script("2027-02-05", FlightOutcome::NotFound);
+    let id = ok(w.watch.add_flight(NewFlight {
+        origin: "GRU".into(),
+        destination: "Calama".into(),
+        window_start: "2027-02-04".into(),
+        window_end: "2027-02-05".into(),
+        trip_days: Some(6),
+        depart_after: Some("19:00".into()),
+        passengers: 1,
+    }));
+    assert!(
+        ok(w.db.flights(T0))[0].last_checked_at.is_none(),
+        "saved before any search"
+    );
+
+    ok(w.watch.check_flight(&id).await);
+    let searched = w.flights.searched();
+    assert_eq!(searched.len(), 2);
+    assert_eq!(searched[1].return_date.as_deref(), Some("2027-02-11"));
+    let view = ok(w.db.flights(T0)).remove(0);
+    assert_eq!(view.health, "healthy");
+    assert_eq!(
+        view.days[0].fare.as_ref().map(|f| f.price),
+        Some(321_200),
+        "the time filter applies"
+    );
+    assert!(view.days[1].fare.is_none());
+    assert_eq!(
+        (view.verdict.as_deref(), view.verdict_amount),
+        (Some("low"), Some(11_600))
+    );
+    assert_eq!(view.history.len(), 1);
+
+    assert!(
+        !ok(w.watch.check_due_flight().await),
+        "next check is 12 h away"
+    );
+    w.clock.advance(13 * HOUR_MS);
+    w.flights.script("2027-02-04", FlightOutcome::Network);
+    w.flights.script("2027-02-05", FlightOutcome::Network);
+    assert!(ok(w.watch.check_due_flight().await));
+    assert_eq!(
+        ok(w.db.flights(T0))[0].history.len(),
+        1,
+        "offline: nothing recorded"
+    );
+    assert!(
+        !ok(w.watch.check_due_flight().await),
+        "retried in an hour, not every minute"
+    );
+
+    ok(w.watch.archive_flight(&id));
+    assert!(
+        ok(w.db.flights(T0)).is_empty(),
+        "archived: out of the list, history kept"
+    );
 }

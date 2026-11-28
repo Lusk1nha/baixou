@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type {
   Alert,
+  FlightWatch,
   AlertRule,
   Diagnostics,
   JudgeSetup,
@@ -159,6 +160,34 @@ export const storeHealth = z.object({
   rung: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   state: z.enum(['ok', 'blocked', 'paused']),
 }) satisfies z.ZodType<StoreHealth>;
+
+const fare = z.object({
+  price: money,
+  airline: z.string(),
+  stops: z.number(),
+  departs: z.string(),
+  arrives: z.string(),
+});
+
+/** `FlightView` from `storage-sqlite`'s flights query. */
+export const flight = z.object({
+  id: z.string(),
+  origin: z.string(),
+  destination: z.string(),
+  windowStart: z.string(),
+  windowEnd: z.string(),
+  tripDays: z.number().nullable(),
+  departAfter: z.string().nullable(),
+  passengers: z.number(),
+  health,
+  lastCheckedAt: iso.nullable(),
+  verdict: z.enum(['low', 'normal', 'high']).nullable(),
+  verdictAmount: money.nullable(),
+  days: z.array(
+    z.object({ departDate: z.string(), returnDate: z.string().nullable(), fare: fare.nullable() }),
+  ),
+  history: z.array(z.object({ at: iso, price: money.nullable() })),
+}) satisfies z.ZodType<FlightWatch>;
 
 export const telegramSetup = z.object({
   bot: z.string().nullable(),

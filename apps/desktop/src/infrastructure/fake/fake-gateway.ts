@@ -54,6 +54,8 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
   let items: WatchItemDetail[] = scenario === 'empty' ? [] : seedItems(now);
   let alerts: Alert[] = scenario === 'empty' ? [] : seedAlerts(items, now);
   let flights = scenario === 'empty' ? [] : seedFlights(rand, now);
+  /** What `subscribe` registered: told when something changes on its own (a background search). */
+  const listeners = new Set<() => void>();
   if (scenario === 'healthy') {
     items = items.map((i) =>
       i.health === 'healthy' ? i : { ...i, health: 'healthy', status: 'active' },
@@ -365,12 +367,23 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
 
     listFlights: () => wait(flights.toSorted((a, b) => a.windowStart.localeCompare(b.windowStart))),
 
-    // Searching every date of the window takes a while: two waits.
+    // Like the real one: saved at once, searched in the background, then the screen is told to refresh.
     addFlight: async (input) => {
-      await wait(undefined);
-      const flight = searchFlight(rand, Date.now(), input);
-      flights = [...flights, flight];
-      return wait(flight);
+      const searched = searchFlight(rand, Date.now(), input);
+      const pending = {
+        ...searched,
+        health: 'stale' as const,
+        lastCheckedAt: null,
+        verdict: null,
+        days: [],
+        history: [],
+      };
+      flights = [...flights, pending];
+      setTimeout(() => {
+        flights = flights.map((f) => (f.id === searched.id ? searched : f));
+        for (const listener of listeners) listener();
+      }, 4000);
+      return wait(pending);
     },
 
     archiveFlight: async (id) => {
@@ -479,7 +492,10 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
     },
 
     // The fake backend never changes on its own.
-    subscribe: () => () => {},
+    subscribe: (onChange) => {
+      listeners.add(onChange);
+      return () => void listeners.delete(onChange);
+    },
 
     demo: demoControls(scenario),
   };

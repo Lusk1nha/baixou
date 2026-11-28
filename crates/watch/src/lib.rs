@@ -13,6 +13,10 @@ pub use application::{
     polite::{HOST_GAP, HOST_JITTER, Polite},
 };
 pub use domain::{
+    flight::{
+        FLIGHT_EVERY_MS, Fare, FlightDayResult, FlightOutcome, FlightQuery, FlightStatus,
+        FlightVerdict, FlightWatch, MAX_WINDOW_DAYS, NewFlight, pick_day,
+    },
     health::{Health, is_fresh, item_health, offer_health},
     host::{BREAKER_AFTER, BREAKER_COOLDOWN_MS, HostProfile, STORE_PAUSE_MS},
     identity::{ProductIdentity, valid_gtin},
@@ -26,8 +30,8 @@ pub use domain::{
     offer::{BROKEN_AFTER, Observation, Offer, OfferStatus, PriceAt},
     outcome::{CheckOutcome, Listing, OutcomeKind},
     ports::{
-        CheckRecord, DueOffer, EventSink, MatchJudge, NetworkProbe, Notifier, PriceSource, Storage,
-        UnitOfWork, WatchEvent,
+        CheckRecord, DueOffer, EventSink, FlightSource, MatchJudge, NetworkProbe, Notifier,
+        PriceSource, Storage, UnitOfWork, WatchEvent,
     },
     rules::{AlertKind, AlertRule, Policy, PriceWindow},
 };

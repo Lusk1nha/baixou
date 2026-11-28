@@ -1,5 +1,6 @@
 //! Domain: the rules of watching prices. No I/O.
 
+pub mod flight;
 pub mod health;
 pub mod host;
 pub mod identity;

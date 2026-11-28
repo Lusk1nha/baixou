@@ -14,7 +14,14 @@ export function useLiveUpdates() {
   useEffect(
     () =>
       gateway.subscribe(() => {
-        for (const key of [keys.items, ['item'], keys.alerts, keys.stores, keys.diagnostics]) {
+        for (const key of [
+          keys.items,
+          ['item'],
+          keys.flights,
+          keys.alerts,
+          keys.stores,
+          keys.diagnostics,
+        ]) {
           void client.invalidateQueries({ queryKey: key });
         }
       }),

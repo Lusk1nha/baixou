@@ -11,8 +11,9 @@ use std::{
 use kernel::{BoxFuture, Money};
 
 use crate::{
-    AlertNotice, Candidate, CheckOutcome, EventSink, Listing, MatchJudge, NetworkProbe, Notifier,
-    Opinion, PriceSource, ProductLink, SearchOutcome, SearchQuery, Seed, WatchEvent,
+    AlertNotice, Candidate, CheckOutcome, EventSink, FlightOutcome, FlightQuery, FlightSource,
+    Listing, MatchJudge, NetworkProbe, Notifier, Opinion, PriceSource, ProductLink, SearchOutcome,
+    SearchQuery, Seed, WatchEvent,
 };
 
 /// Scripted outcomes and whether the last one was already served.
@@ -273,5 +274,47 @@ impl MatchJudge for FakeJudge {
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
         Box::pin(async move { answer })
+    }
+}
+
+/// Flight searches answered per departure date (`Network` for a date not scripted), recording each search.
+#[derive(Default)]
+pub struct FakeFlights {
+    answers: Mutex<HashMap<String, FlightOutcome>>,
+    searched: Mutex<Vec<FlightQuery>>,
+}
+
+impl FakeFlights {
+    /// Answers searches leaving on `date`.
+    pub fn script(&self, date: &str, outcome: FlightOutcome) {
+        self.answers
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(date.to_owned(), outcome);
+    }
+
+    /// Every search, in order.
+    pub fn searched(&self) -> Vec<FlightQuery> {
+        self.searched
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+}
+
+impl FlightSource for FakeFlights {
+    fn search_flight<'a>(&'a self, query: &'a FlightQuery) -> BoxFuture<'a, FlightOutcome> {
+        self.searched
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(query.clone());
+        let outcome = self
+            .answers
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&query.depart_date)
+            .cloned()
+            .unwrap_or(FlightOutcome::Network);
+        Box::pin(async move { outcome })
     }
 }

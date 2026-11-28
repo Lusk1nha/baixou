@@ -21,6 +21,11 @@ export const flightsStrings = {
   leaves: (time: string) => `sai ${time}`,
   earlier: (cheapest: string, amount: string) =>
     `Em ${cheapest} sai ${amount} mais barato; preferimos a data mais cedo.`,
+  searching: 'Procurando voos…',
+  searchingHint: (dates: number) =>
+    dates === 1
+      ? 'Uma busca no Google Voos. Leva alguns segundos.'
+      : `Uma busca por data de ida, com intervalo entre elas: cerca de ${Math.ceil((dates * 11) / 60)} min.`,
   noFare: 'Nenhum voo encontrado nessas datas',
   noFareHint: 'Confira se a cidade está escrita como no Google Voos, ou tire o filtro de horário.',
   verdict: {

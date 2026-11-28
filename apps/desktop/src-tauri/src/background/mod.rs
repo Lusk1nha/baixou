@@ -100,6 +100,13 @@ pub fn spawn(
                 }
                 Err(e) => tracing::error!(code = e.code(), message = %e, "scheduler run failed"),
             }
+            // Flights: at most one due watch per tick (a window is up to 7 searches), online only.
+            if status.online()
+                && !status.is_stopping()
+                && let Err(e) = watch.check_due_flight().await
+            {
+                tracing::warn!(code = e.code(), "flight check failed");
+            }
             // The weekly re-search in other stores: at most one item per tick, online only.
             if status.online()
                 && !status.is_stopping()

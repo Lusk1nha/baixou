@@ -7,10 +7,12 @@ use std::{sync::Arc, time::Duration};
 
 use judge_llm::LlmJudge;
 use kernel::{BoxFuture, Clock, SystemClock};
+use source_flights::GoogleFlights;
 use source_store::{StoreSource, TcpProbe};
 use storage_sqlite::Database;
 use watch::{
-    Candidate, EventSink, MatchJudge, NewItem, Opinion, Polite, Ports, Seed, Watch, WatchEvent,
+    Candidate, EventSink, MatchJudge, NewFlight, NewItem, Opinion, Polite, Ports, Seed, Watch,
+    WatchEvent,
 };
 
 struct Quiet;
@@ -60,6 +62,9 @@ async fn fake_store_and_a_real_store_end_to_end() {
             ),
             Err(_) => Arc::new(NoJudge),
         },
+        flights: Arc::new(Polite::new(
+            GoogleFlights::new().unwrap_or_else(|e| panic!("{e}")),
+        )),
     });
     let ok = |r: watch::Result<String>| r.unwrap_or_else(|e| panic!("{e}"));
 
@@ -116,8 +121,26 @@ async fn fake_store_and_a_real_store_end_to_end() {
         .unwrap_or_else(|e| panic!("{e}"));
     println!("SEARCH {report:?}");
 
+    // Flights (Phase 7): one real search on Google Flights, a single date (S3's route).
+    let flight = watch
+        .add_flight(NewFlight {
+            origin: "São Paulo (GRU)".into(),
+            destination: "Salvador".into(),
+            window_start: "2027-01-27".into(),
+            window_end: "2027-01-27".into(),
+            trip_days: None,
+            depart_after: Some("18:00".into()),
+            passengers: 1,
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    watch
+        .check_flight(&flight)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+
     let now = clock.now_ms();
     let json = |v: &dyn erased::Json| v.json();
+    println!("FLIGHTS {}", json(&db.flights(now).unwrap_or_default()));
     println!("WATCHLIST {}", json(&db.watchlist(now).unwrap_or_default()));
     println!(
         "DETAIL {}",

@@ -1,11 +1,13 @@
 //! SQLite adapter for the watch context: migrations, the unit of work and the read-side queries (docs/DATA.md).
 
 mod database;
+mod flights;
 mod queries;
 mod settings;
 mod uow;
 
 pub use database::Database;
+pub use flights::{FareView, FlightDayView, FlightPricePoint, FlightView};
 pub use queries::{
     AlertView, CandidateView, CheckEntry, Diagnostics, ItemDetail, ItemSummary, OfferView,
     OpinionView, PricePoint, StoreView,

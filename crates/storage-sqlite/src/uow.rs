@@ -5,10 +5,10 @@ use std::sync::MutexGuard;
 use kernel::{DAY_MS, Money, new_id};
 use rusqlite::{Connection, OptionalExtension, params};
 use watch::{
-    AlertKind, AlertNotice, AlertRule, Bought, Candidate, CheckRecord, DueOffer, HostProfile,
-    ItemStatus, Match, NewAlert, Offer, OfferStatus, Opinion, OpinionVerdict, OutcomeKind, Policy,
-    PriceAt, PriceWindow, ProductIdentity, ProductLink, Result, Storage, UnitOfWork, WatchError,
-    WatchItem,
+    AlertKind, AlertNotice, AlertRule, Bought, Candidate, CheckRecord, DueOffer, FlightDayResult,
+    FlightStatus, FlightVerdict, FlightWatch, HostProfile, ItemStatus, Match, NewAlert, NewFlight,
+    Offer, OfferStatus, Opinion, OpinionVerdict, OutcomeKind, Policy, PriceAt, PriceWindow,
+    ProductIdentity, ProductLink, Result, Storage, UnitOfWork, WatchError, WatchItem,
 };
 
 use crate::database::{Database, storage};
@@ -464,6 +464,111 @@ impl UnitOfWork for Uow<'_> {
                 "SELECT id FROM watch_items WHERE status = 'active' AND COALESCE(searched_at, 0) < ?1
                  ORDER BY COALESCE(searched_at, 0), created_at LIMIT 1",
                 [before],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(storage)
+    }
+
+    fn flight(&mut self, id: &str) -> Result<Option<FlightWatch>> {
+        self.conn
+            .query_row(
+                "SELECT origin, destination, window_start, window_end, trip_days, depart_after, passengers, status,
+                        created_at, next_check_at
+                 FROM flight_watches WHERE id = ?1",
+                [id],
+                |r| {
+                    Ok(FlightWatch {
+                        id: id.to_owned(),
+                        route: NewFlight {
+                            origin: r.get(0)?,
+                            destination: r.get(1)?,
+                            window_start: r.get(2)?,
+                            window_end: r.get(3)?,
+                            trip_days: r.get(4)?,
+                            depart_after: r.get(5)?,
+                            passengers: r.get(6)?,
+                        },
+                        status: FlightStatus::parse(&r.get::<_, String>(7)?),
+                        created_at: r.get(8)?,
+                        next_check_at: r.get(9)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(storage)
+    }
+
+    fn save_flight(&mut self, f: &FlightWatch) -> Result<()> {
+        self.conn
+            .execute(
+                "INSERT INTO flight_watches (id, origin, destination, window_start, window_end, trip_days,
+                                             depart_after, passengers, status, created_at, next_check_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+                 ON CONFLICT (id) DO UPDATE SET status = ?9, next_check_at = ?11",
+                params![
+                    f.id,
+                    f.route.origin,
+                    f.route.destination,
+                    f.route.window_start,
+                    f.route.window_end,
+                    f.route.trip_days,
+                    f.route.depart_after,
+                    f.route.passengers,
+                    f.status.as_str(),
+                    f.created_at,
+                    f.next_check_at
+                ],
+            )
+            .map(drop)
+            .map_err(storage)
+    }
+
+    fn insert_flight_results(
+        &mut self,
+        flight_id: &str,
+        checked_at: i64,
+        days: &[FlightDayResult],
+    ) -> Result<()> {
+        let mut stmt = self
+            .conn
+            .prepare_cached(
+                "INSERT INTO flight_fares (id, flight_id, checked_at, depart_date, return_date, outcome, price_minor,
+                                           airline, stops, departs, arrives, verdict, verdict_minor)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+            )
+            .map_err(storage)?;
+        for d in days {
+            let fare = d.fare.as_ref();
+            stmt.execute(params![
+                new_id(),
+                flight_id,
+                checked_at,
+                d.query.depart_date,
+                d.query.return_date,
+                d.outcome,
+                fare.map(|f| f.price_minor),
+                fare.map(|f| f.airline.as_str()),
+                fare.map(|f| f.stops),
+                fare.map(|f| f.departs.as_str()),
+                fare.map(|f| f.arrives.as_str()),
+                d.verdict.map(FlightVerdict::as_str),
+                match d.verdict {
+                    Some(FlightVerdict::Low(amount)) => amount,
+                    _ => None,
+                },
+            ])
+            .map_err(storage)?;
+        }
+        Ok(())
+    }
+
+    fn due_flight(&mut self, now: i64) -> Result<Option<String>> {
+        self.conn
+            .query_row(
+                "SELECT id FROM flight_watches WHERE status = 'active' AND next_check_at <= ?1
+                 ORDER BY next_check_at LIMIT 1",
+                [now],
                 |r| r.get(0),
             )
             .optional()

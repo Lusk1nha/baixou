@@ -9,11 +9,12 @@ use rusqlite::Connection;
 use watch::{Result, WatchError};
 
 /// Embedded migrations, in order. Never edit an applied one: add the next.
-const MIGRATIONS: [&str; 4] = [
+const MIGRATIONS: [&str; 5] = [
     include_str!("../migrations/0001_init.sql"),
     include_str!("../migrations/0002_offer_store_name.sql"),
     include_str!("../migrations/0003_candidates.sql"),
     include_str!("../migrations/0004_candidate_opinion.sql"),
+    include_str!("../migrations/0005_flights.sql"),
 ];
 
 /// The one SQLite connection of the app.

@@ -1,0 +1,119 @@
+//! AddFlight, CheckFlight, CheckDueFlight, ArchiveFlight (Phase 7). A check is one search per departure date, outside
+//! any transaction, through the same `Polite` gap as stores; then one transaction writes a row per date.
+
+use kernel::new_id;
+
+use crate::{
+    FlightDayResult, FlightOutcome, FlightStatus, FlightWatch, NewFlight, Result, WatchError,
+    WatchEvent,
+    domain::flight::{FLIGHT_EVERY_MS, FLIGHT_RETRY_MS},
+};
+
+use super::super::Watch;
+
+impl Watch {
+    /// Saves a new flight watch and returns its id. The caller runs its first check (it takes a request per date, so
+    /// it does not hold up the answer).
+    ///
+    /// # Errors
+    /// `InvalidInput`, `Storage`.
+    pub fn add_flight(&self, route: NewFlight) -> Result<String> {
+        let flight = FlightWatch::new(new_id(), route, self.clock.now_ms())?;
+        let mut uow = self.storage.begin()?;
+        uow.save_flight(&flight)?;
+        uow.commit()?;
+        Ok(flight.id)
+    }
+
+    /// Searches every date of the window and records the results. A block stops the window there: the remaining
+    /// dates wait for the next check. When nothing answered at all (offline), nothing is recorded and it retries soon.
+    ///
+    /// # Errors
+    /// `NotFound`, `InvalidTransition` for an archived flight, `Storage`.
+    pub async fn check_flight(&self, id: &str) -> Result<()> {
+        let mut flight = {
+            let mut uow = self.storage.begin()?;
+            uow.flight(id)?.ok_or(WatchError::NotFound)?
+        };
+        if flight.status != FlightStatus::Active {
+            return Err(WatchError::InvalidTransition);
+        }
+        let mut days = Vec::new();
+        for query in flight.searches() {
+            let outcome = self.flights.search_flight(&query).await;
+            let blocked = matches!(outcome, FlightOutcome::Blocked { .. });
+            let (fare, verdict) = match &outcome {
+                FlightOutcome::Fares { fares, verdict } => {
+                    (flight.best_fare(fares).cloned(), *verdict)
+                }
+                _ => (None, None),
+            };
+            days.push(FlightDayResult {
+                outcome: outcome.kind(),
+                query,
+                fare,
+                verdict,
+            });
+            if blocked {
+                // ponytail: stop the window on a block; a breaker like the stores' if Google starts blocking for real.
+                tracing::info!(
+                    flight_id = id,
+                    "flight search blocked; rest of the window skipped"
+                );
+                break;
+            }
+        }
+        let now = self.clock.now_ms();
+        let offline = days.iter().all(|d| d.outcome == "network");
+        flight.next_check_at = now
+            + if offline {
+                FLIGHT_RETRY_MS
+            } else {
+                FLIGHT_EVERY_MS
+            };
+        let mut uow = self.storage.begin()?;
+        if !offline {
+            uow.insert_flight_results(id, now, &days)?;
+        }
+        uow.save_flight(&flight)?;
+        uow.commit()?;
+        tracing::info!(
+            flight_id = id,
+            dates = days.len(),
+            read = days.iter().filter(|d| d.fare.is_some()).count(),
+            offline,
+            "flight checked"
+        );
+        self.events.publish(WatchEvent::ItemChecked {
+            item_id: id.to_owned(),
+        });
+        Ok(())
+    }
+
+    /// The scheduler's flight step: checks at most one due flight. Returns whether one was checked.
+    ///
+    /// # Errors
+    /// `Storage`.
+    pub async fn check_due_flight(&self) -> Result<bool> {
+        let due = {
+            let mut uow = self.storage.begin()?;
+            uow.due_flight(self.clock.now_ms())?
+        };
+        match due {
+            Some(id) => self.check_flight(&id).await.map(|()| true),
+            None => Ok(false),
+        }
+    }
+
+    /// Stops watching a flight; its history stays.
+    ///
+    /// # Errors
+    /// `NotFound`, `Storage`.
+    pub fn archive_flight(&self, id: &str) -> Result<()> {
+        let mut uow = self.storage.begin()?;
+        let mut flight = uow.flight(id)?.ok_or(WatchError::NotFound)?;
+        flight.status = FlightStatus::Archived;
+        uow.save_flight(&flight)?;
+        uow.commit()
+    }
+}

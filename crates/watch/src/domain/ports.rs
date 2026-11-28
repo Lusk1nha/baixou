@@ -3,6 +3,7 @@
 use kernel::BoxFuture;
 
 use super::{
+    flight::{FlightDayResult, FlightOutcome, FlightQuery, FlightWatch},
     host::HostProfile,
     item::{NewAlert, WatchItem},
     link::ProductLink,
@@ -31,6 +32,12 @@ pub trait PriceSource: Send + Sync {
         query: &'a SearchQuery,
         rung: u8,
     ) -> BoxFuture<'a, SearchOutcome>;
+}
+
+/// Searches flights (Phase 7): one route on one date. Never errors for an expected situation.
+pub trait FlightSource: Send + Sync {
+    /// Reads the results of one search.
+    fn search_flight<'a>(&'a self, query: &'a FlightQuery) -> BoxFuture<'a, FlightOutcome>;
 }
 
 /// An optional second opinion on `Probable` candidates: an LLM the user turned on (D16, D22). Only product listings
@@ -172,6 +179,19 @@ pub trait UnitOfWork {
     fn mark_searched(&mut self, item_id: &str, now: i64) -> Result<()>;
     /// The active item searched longest ago (or never), if that was before `before`.
     fn due_search(&mut self, before: i64) -> Result<Option<String>>;
+    /// A flight watch.
+    fn flight(&mut self, id: &str) -> Result<Option<FlightWatch>>;
+    /// Inserts or updates a flight watch.
+    fn save_flight(&mut self, flight: &FlightWatch) -> Result<()>;
+    /// Appends one check of a flight: a row per date searched.
+    fn insert_flight_results(
+        &mut self,
+        flight_id: &str,
+        checked_at: i64,
+        days: &[FlightDayResult],
+    ) -> Result<()>;
+    /// The active flight most overdue, if any is due at `now`.
+    fn due_flight(&mut self, now: i64) -> Result<Option<String>>;
     /// Sets the check interval of every live offer (Settings → interval).
     fn set_interval_all(&mut self, minutes: i64) -> Result<()>;
     /// Commits.

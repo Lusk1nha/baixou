@@ -9,7 +9,10 @@ use std::{
 
 use kernel::BoxFuture;
 
-use crate::{CheckOutcome, PriceSource, ProductLink, SearchOutcome, SearchQuery};
+use crate::{
+    CheckOutcome, FlightOutcome, FlightQuery, FlightSource, PriceSource, ProductLink,
+    SearchOutcome, SearchQuery,
+};
 
 /// Minimum gap between two requests to one host.
 pub const HOST_GAP: Duration = Duration::from_secs(8);
@@ -90,6 +93,13 @@ impl<S: PriceSource> PriceSource for Polite<S> {
         rung: u8,
     ) -> BoxFuture<'a, SearchOutcome> {
         Box::pin(self.paced(host.to_owned(), self.inner.search(host, query, rung)))
+    }
+}
+
+/// Flight searches share one slot: they all go to Google Flights.
+impl<S: FlightSource> FlightSource for Polite<S> {
+    fn search_flight<'a>(&'a self, query: &'a FlightQuery) -> BoxFuture<'a, FlightOutcome> {
+        Box::pin(self.paced("flights".to_owned(), self.inner.search_flight(query)))
     }
 }
 

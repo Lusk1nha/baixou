@@ -1,0 +1,21 @@
+[package]
+name = "source-flights"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "FlightSource over Google Flights' results page (spike S3): a plain request, fares from the accessibility labels"
+
+[dependencies]
+kernel = { workspace = true }
+watch = { workspace = true }
+source-store = { workspace = true }
+tracing = { workspace = true }
+url = { workspace = true }
+wreq = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

@@ -68,7 +68,7 @@ baixou/
 │   ├── kernel/                  # ids (uuidv7), AppError, Money, Clock, EventPublisher, cancellation
 │   ├── watch/                   # bounded context: domain + application (below)
 │   ├── source-store/            # PriceSource for stores: fetchers/ (one per rung), stores/ (one adapter per store + registry), page pipeline
-│   ├── source-flights/          # PriceSource adapters for flights (Phase 7)
+│   ├── source-flights/          # FlightSource over Google Flights (Phase 7, S3)
 │   ├── storage-sqlite/          # Storage + UnitOfWork (repository), read-side queries, migrations (DATA.md)
 │   ├── notify-telegram/         # Notifier over the Telegram Bot API
 │   └── judge-llm/               # MatchJudge over any OpenAI-compatible chat endpoint (Ollama first, D22)
@@ -108,8 +108,7 @@ would talk to `watch` through that facade or through events, never through its `
 
 ## Domain
 
-- **`WatchItem`** (aggregate root) is **the thing the user wants**, not a link (D15). Kind is a sum type:
-  `Product { identity }` or `Flight { origin, destination, depart_window, return_window?, passengers }`. A
+- **`WatchItem`** (aggregate root) is **the product the user wants**, not a link (D15). A
   `ProductIdentity` holds the name and whatever identifiers the pages gave: validated GTIN/EAN, brand, MPN (model code), key
   attributes (SOURCES.md, "Same product, other stores"). The item holds its rules, its **offers** and a state machine:
 
@@ -119,8 +118,7 @@ would talk to `watch` through that facade or through events, never through its `
   Active | Paused → Bought { price_paid, at, offer }
   ```
 
-- **`Offer`** (entity inside `WatchItem`) is **one place the price is read**: a store link, or for a flight the route on one
-  source. It is the unit that gets checked: interval, `next_check_at`, consecutive-failure counter and its own states:
+- **`Offer`** (entity inside `WatchItem`) is **one place the price is read**: a store link. It is the unit that gets checked: interval, `next_check_at`, consecutive-failure counter and its own states:
 
   ```
   Active → Broken (N consecutive failures) → Active (next good read)
@@ -218,12 +216,22 @@ Commands go through aggregates and repositories. **Screens never hydrate aggrega
 per screen returning the DTO the screen needs (`watchlist`, `item_detail`, `alerts_feed`, `store_health`). The watchlist query
 returns best price (and its store), offer count, change, sparkline points and health for all items in one SQL round trip.
 
+- **`FlightWatch`** (aggregate root, Phase 7, D23) is a route over a window of departure dates: origin and destination as
+  typed, `window_start..window_end` (at most 7 dates), trip length (`None` for one way), a leave-after time, adults, and
+  `Active → Archived`. A check is one `FlightSource::search_flight` per date (`FlightQuery`), each answered by a
+  `FlightOutcome` (`Fares { fares, verdict } | NotFound | Blocked | Network`); `best_fare` applies the time filter and
+  `pick_day` chooses the earliest date within 3% of the cheapest. Use cases: `AddFlight` (saved at once; the shell runs
+  the first check in the background), `CheckFlight` (a block stops the window; all-network records nothing and retries
+  in an hour), `CheckDueFlight` (one per scheduler tick, every 12 h), `ArchiveFlight`. The adapter is `source-flights`
+  (`GoogleFlights`, rung 1, accessibility labels, S3), behind `Polite` with one slot for every flight search.
+
 ## Background execution
 
 Two tokio tasks started by the shell (`apps/desktop/src-tauri/src/background/`):
 
 ```
 scheduler (every minute, or woken)
+  ├─▶ CheckDueFlight (online only): the most overdue flight watch, one per tick (a window is up to 7 searches)
   ├─▶ SearchDue (online only): the active item searched longest ago, if a week has passed (one per tick)
   └─▶ RunDueChecks: offers of active items with next_check_at <= now, most overdue first, alternating stores
         └─▶ one offer at a time: breaker → ladder → Polite → fetch (no transaction open)

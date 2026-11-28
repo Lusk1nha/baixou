@@ -43,6 +43,7 @@ storage-sqlite = { path = "crates/storage-sqlite" }
 source-store = { path = "crates/source-store" }
 notify-telegram = { path = "crates/notify-telegram" }
 judge-llm = { path = "crates/judge-llm" }
+source-flights = { path = "crates/source-flights" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

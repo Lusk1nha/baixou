@@ -140,3 +140,14 @@ model is bundled: it would add gigabytes to the AppImage and a new dependency. T
 candidates and its opinion only ticks or unticks them (D16). **Revisit when:** a provider the users want does not speak
 this format, or a few months of opinions show the judge is wrong often enough that the users untick its picks (then
 drop it, or try a bigger model).
+
+## D23 — Flights are their own aggregate, read from Google Flights directly
+
+The design had a flight as a kind of `WatchItem` with an offer per source. A flight has no store offers, product identity
+or goals, and a check is one search per departure date, so it is its own small aggregate (`FlightWatch`) with its own
+port (`FlightSource`), tables and screen, sharing the scheduler, `Polite` and the event bridge. Spike S3 showed Google
+Flights' results page is server-rendered and readable with a plain request, so it is the only source (`source-flights`);
+alerts for flights come in the next step, through the same outbox. **Revisit when:** Google blocks plain requests for a
+real route (then Travelpayouts as the fallback), or flights need goals and alerts shaped like a product's (then share
+the rules).
+

@@ -19,6 +19,7 @@ describe('tauri gateway', () => {
       list_alerts: fixture.alerts,
       list_stores: fixture.stores,
       get_diagnostics: fixture.diagnostics,
+      list_flights: fixture.flights,
     };
     invokeMock.mockImplementation((command) => Promise.resolve(replies[command]));
     const gateway = createTauriGateway();
@@ -35,14 +36,17 @@ describe('tauri gateway', () => {
     invokeMock.mockResolvedValueOnce(fixture.detailReal);
     const real = await gateway.findOffers(fixture.detailReal.id);
     expect(real.candidates.map((c) => c.match)).toContain('probable');
-    // judged by a local model in that run: only probable ones carry an opinion
+    // opinions come only from the AI judge, and only on probable ones (none when the run had it off)
     expect(real.candidates.filter((c) => c.opinion).every((c) => c.match === 'probable')).toBe(
       true,
     );
-    expect(real.candidates.some((c) => c.opinion?.reason)).toBe(true);
     expect(real.searchedAt).not.toBeNull();
     expect((await gateway.listAlerts()).every((a) => a.store === '127.0.0.1')).toBe(true);
     expect((await gateway.listStores()).map((s) => s.store)).toEqual(['127.0.0.1', 'Kabum']);
+    // a real Google Flights search (GRU→Salvador, leaving after 18h)
+    const [flight] = await gateway.listFlights();
+    expect((flight?.days[0]?.fare?.departs ?? '') >= '18:00').toBe(true);
+    expect(flight?.history).toHaveLength(1);
     // the second store was cheaper: a new low on top of the goal alerts
     expect((await gateway.getDiagnostics()).pendingAlerts).toBe(4);
   });

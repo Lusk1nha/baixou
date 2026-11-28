@@ -1,0 +1,428 @@
+//! Flights (Phase 7, docs/SOURCES.md "Flights"; spike S3): a route watched over a window of departure dates. Its own
+//! aggregate, not a kind of `WatchItem`: a flight has no store offers, identity or goals, and each check is one search
+//! per date. Prices are BRL minor units.
+
+use kernel::{DAY_MS, HOUR_MS};
+
+use crate::{Result, WatchError};
+
+/// Each date is one search, so the window is capped (S3).
+pub const MAX_WINDOW_DAYS: i64 = 7;
+/// Flights are checked less often than products: a window costs one request per date.
+pub const FLIGHT_EVERY_MS: i64 = 12 * HOUR_MS;
+/// When every search failed on the network, try again sooner than the full interval.
+pub const FLIGHT_RETRY_MS: i64 = HOUR_MS;
+/// An earlier date is worth up to this share more than the window's cheapest, in percent (S3: Rome, 1 vs 4 Oct).
+// ponytail: one rule for everyone, mirrored in the frontend's `pickDay`; a per-flight preference if someone asks.
+pub const PREFER_EARLY_PERCENT: i64 = 3;
+
+/// What the user asked to watch.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewFlight {
+    /// City or airport, as typed (Google understands city names best).
+    pub origin: String,
+    /// City or airport.
+    pub destination: String,
+    /// First departure date, `YYYY-MM-DD`.
+    pub window_start: String,
+    /// Last departure date.
+    pub window_end: String,
+    /// Days between going and coming back; `None` for one way.
+    pub trip_days: Option<u16>,
+    /// Only flights leaving at or after this local time, `HH:MM`.
+    pub depart_after: Option<String>,
+    /// Adults.
+    pub passengers: u8,
+}
+
+/// Active or archived (never deleted).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FlightStatus {
+    /// Checked on schedule.
+    Active,
+    /// Out of the list; its history stays.
+    Archived,
+}
+
+impl FlightStatus {
+    /// Stable string (`flight_watches.status`).
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Active => "active",
+            Self::Archived => "archived",
+        }
+    }
+
+    /// Inverse of [`Self::as_str`].
+    #[must_use]
+    pub fn parse(text: &str) -> Self {
+        if text == "archived" {
+            Self::Archived
+        } else {
+            Self::Active
+        }
+    }
+}
+
+/// The aggregate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FlightWatch {
+    /// Id.
+    pub id: String,
+    /// What was asked.
+    pub route: NewFlight,
+    /// Active or archived.
+    pub status: FlightStatus,
+    /// Unix ms.
+    pub created_at: i64,
+    /// Unix ms of the next scheduled check.
+    pub next_check_at: i64,
+}
+
+impl FlightWatch {
+    /// Factory: checks the request. The first check is run right away by the caller, so the next one is a full
+    /// interval later.
+    ///
+    /// # Errors
+    /// `InvalidInput` naming the field.
+    pub fn new(id: String, route: NewFlight, now: i64) -> Result<Self> {
+        let route = NewFlight {
+            origin: route.origin.trim().to_owned(),
+            destination: route.destination.trim().to_owned(),
+            ..route
+        };
+        if route.origin.is_empty() || route.destination.is_empty() {
+            return Err(WatchError::InvalidInput("place"));
+        }
+        if route.origin.to_lowercase() == route.destination.to_lowercase() {
+            return Err(WatchError::InvalidInput("same_place"));
+        }
+        let (Some(start), Some(end)) = (
+            day_number(&route.window_start),
+            day_number(&route.window_end),
+        ) else {
+            return Err(WatchError::InvalidInput("date"));
+        };
+        if start < now.div_euclid(DAY_MS) {
+            return Err(WatchError::InvalidInput("date_past"));
+        }
+        if !(0..MAX_WINDOW_DAYS).contains(&(end - start)) {
+            return Err(WatchError::InvalidInput("window"));
+        }
+        if route.trip_days.is_some_and(|d| !(1..=60).contains(&d)) {
+            return Err(WatchError::InvalidInput("trip_days"));
+        }
+        if route.depart_after.as_deref().is_some_and(|t| !is_time(t)) {
+            return Err(WatchError::InvalidInput("depart_after"));
+        }
+        if !(1..=9).contains(&route.passengers) {
+            return Err(WatchError::InvalidInput("passengers"));
+        }
+        Ok(Self {
+            id,
+            route,
+            status: FlightStatus::Active,
+            created_at: now,
+            next_check_at: now + FLIGHT_EVERY_MS,
+        })
+    }
+
+    /// One search per departure date of the window, with its return date.
+    #[must_use]
+    pub fn searches(&self) -> Vec<FlightQuery> {
+        let (Some(start), Some(end)) = (
+            day_number(&self.route.window_start),
+            day_number(&self.route.window_end),
+        ) else {
+            return Vec::new();
+        };
+        (start..=end)
+            .map(|day| FlightQuery {
+                origin: self.route.origin.clone(),
+                destination: self.route.destination.clone(),
+                depart_date: date_of(day),
+                return_date: self.route.trip_days.map(|d| date_of(day + i64::from(d))),
+                passengers: self.route.passengers,
+            })
+            .collect()
+    }
+
+    /// The cheapest fare that respects the time filter.
+    #[must_use]
+    pub fn best_fare<'a>(&self, fares: &'a [Fare]) -> Option<&'a Fare> {
+        fares
+            .iter()
+            .filter(|f| {
+                self.route
+                    .depart_after
+                    .as_deref()
+                    .is_none_or(|after| f.departs.as_str() >= after)
+            })
+            .min_by_key(|f| f.price_minor)
+    }
+}
+
+/// One search: a route on one date.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FlightQuery {
+    /// From.
+    pub origin: String,
+    /// To.
+    pub destination: String,
+    /// `YYYY-MM-DD`.
+    pub depart_date: String,
+    /// `None` for one way.
+    pub return_date: Option<String>,
+    /// Adults.
+    pub passengers: u8,
+}
+
+/// One flight in the results.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fare {
+    /// Total for the trip (round trip when there is a return), BRL minor units.
+    pub price_minor: i64,
+    /// "Gol", "LATAM e Vueling".
+    pub airline: String,
+    /// 0 for direct.
+    pub stops: u8,
+    /// Local `HH:MM`.
+    pub departs: String,
+    /// Local `HH:MM`, maybe the next day.
+    pub arrives: String,
+}
+
+/// Google's read of the price for the search (S3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FlightVerdict {
+    /// "Os preços estão baixos", with how much below normal when it says.
+    Low(Option<i64>),
+    /// "normais".
+    Normal,
+    /// "altos".
+    High,
+}
+
+impl FlightVerdict {
+    /// Stable string.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Low(_) => "low",
+            Self::Normal => "normal",
+            Self::High => "high",
+        }
+    }
+}
+
+/// What one search returned. Expected situations are values, like [`crate::CheckOutcome`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FlightOutcome {
+    /// The results page, read.
+    Fares {
+        /// Every flight listed.
+        fares: Vec<Fare>,
+        /// Google's verdict, when shown.
+        verdict: Option<FlightVerdict>,
+    },
+    /// A page without results (an unknown place, or no flights that day).
+    NotFound,
+    /// A block or a challenge page.
+    Blocked {
+        /// Short code, never page text.
+        signal: String,
+    },
+    /// Timeout or connection error.
+    Network,
+}
+
+impl FlightOutcome {
+    /// Stable string (`flight_fares.outcome`).
+    #[must_use]
+    pub const fn kind(&self) -> &'static str {
+        match self {
+            Self::Fares { .. } => "read",
+            Self::NotFound => "not_found",
+            Self::Blocked { .. } => "blocked",
+            Self::Network => "network",
+        }
+    }
+}
+
+/// One date's result in a check, as stored.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FlightDayResult {
+    /// The search.
+    pub query: FlightQuery,
+    /// `read`, `not_found`, `blocked` or `network`.
+    pub outcome: &'static str,
+    /// The cheapest fare passing the filters, on a read.
+    pub fare: Option<Fare>,
+    /// Google's verdict, on a read.
+    pub verdict: Option<FlightVerdict>,
+}
+
+/// The fare to show and alert on: the earliest date within [`PREFER_EARLY_PERCENT`] of the cheapest. `days` are in
+/// date order; returns the index.
+#[must_use]
+pub fn pick_day(prices: &[Option<i64>]) -> Option<usize> {
+    let cheapest = prices.iter().flatten().min()?;
+    prices
+        .iter()
+        .position(|p| p.is_some_and(|p| p * 100 <= cheapest * (100 + PREFER_EARLY_PERCENT)))
+}
+
+fn is_time(text: &str) -> bool {
+    let b = text.as_bytes();
+    b.len() == 5
+        && b[2] == b':'
+        && text[..2].parse::<u8>().is_ok_and(|h| h < 24)
+        && text[3..].parse::<u8>().is_ok_and(|m| m < 60)
+}
+
+/// `YYYY-MM-DD` to days since 1970-01-01 (Howard Hinnant's days-from-civil); `None` if it is not a real date.
+#[must_use]
+pub fn day_number(date: &str) -> Option<i64> {
+    let mut parts = date.splitn(3, '-');
+    let (y, m, d) = (
+        parts.next()?.parse::<i64>().ok()?,
+        parts.next()?.parse::<i64>().ok()?,
+        parts.next()?.parse::<i64>().ok()?,
+    );
+    if date.len() != 10 || !(1..=12).contains(&m) || !(1..=31).contains(&d) {
+        return None;
+    }
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let mp = (m + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146_097 + doe - 719_468;
+    (date_of(days) == date).then_some(days)
+}
+
+/// Days since 1970-01-01 to `YYYY-MM-DD`.
+#[must_use]
+pub fn date_of(day: i64) -> String {
+    kernel::iso_utc(day * DAY_MS)[..10].to_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const NOW: i64 = 1_795_819_704_123; // 2026-11-27
+
+    fn rome() -> NewFlight {
+        NewFlight {
+            origin: "São Paulo (GRU)".into(),
+            destination: "Roma".into(),
+            window_start: "2027-10-01".into(),
+            window_end: "2027-10-07".into(),
+            trip_days: Some(10),
+            depart_after: None,
+            passengers: 1,
+        }
+    }
+
+    #[test]
+    fn a_window_is_one_search_per_date_with_its_return() {
+        let flight = FlightWatch::new("f".into(), rome(), NOW).unwrap_or_else(|e| panic!("{e}"));
+        let searches = flight.searches();
+        assert_eq!(searches.len(), 7);
+        assert_eq!(searches[0].depart_date, "2027-10-01");
+        assert_eq!(searches[6].return_date.as_deref(), Some("2027-10-17"));
+        assert_eq!(flight.next_check_at, NOW + FLIGHT_EVERY_MS);
+    }
+
+    #[test]
+    fn bad_requests_are_refused() {
+        let bad = |f: NewFlight| match FlightWatch::new("f".into(), f, NOW) {
+            Err(WatchError::InvalidInput(field)) => Some(field),
+            _ => None,
+        };
+        assert_eq!(
+            bad(NewFlight {
+                window_end: "2027-10-08".into(),
+                ..rome()
+            }),
+            Some("window")
+        );
+        assert_eq!(
+            bad(NewFlight {
+                window_start: "2026-11-01".into(),
+                ..rome()
+            }),
+            Some("date_past")
+        );
+        assert_eq!(
+            bad(NewFlight {
+                window_end: "2027-02-30".into(),
+                ..rome()
+            }),
+            Some("date")
+        );
+        assert_eq!(
+            bad(NewFlight {
+                destination: " são paulo (gru) ".into(),
+                ..rome()
+            }),
+            Some("same_place")
+        );
+        assert_eq!(
+            bad(NewFlight {
+                depart_after: Some("7pm".into()),
+                ..rome()
+            }),
+            Some("depart_after")
+        );
+    }
+
+    #[test]
+    fn dates_cross_months_and_leap_days() {
+        assert_eq!(day_number("1970-01-01"), Some(0));
+        assert_eq!(
+            day_number("2028-02-29").map(|d| date_of(d + 1)),
+            Some("2028-03-01".into())
+        );
+        assert_eq!(day_number("2027-02-29"), None);
+    }
+
+    #[test]
+    fn the_time_filter_and_the_early_pick() {
+        let flight = FlightWatch::new(
+            "f".into(),
+            NewFlight {
+                depart_after: Some("19:00".into()),
+                ..rome()
+            },
+            NOW,
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        let fare = |price, departs: &str| Fare {
+            price_minor: price,
+            airline: "LATAM".into(),
+            stops: 1,
+            departs: departs.into(),
+            arrives: "06:39".into(),
+        };
+        let fares = [
+            fare(320_600, "08:40"),
+            fare(371_700, "22:45"),
+            fare(321_200, "19:30"),
+        ];
+        assert_eq!(
+            flight.best_fare(&fares).map(|f| f.price_minor),
+            Some(321_200)
+        );
+        // S3 Rome: 1 Oct at 5.364 beats 4 Oct at 5.314; 10% more would not
+        assert_eq!(
+            pick_day(&[Some(536_400), Some(568_000), None, Some(531_400)]),
+            Some(0)
+        );
+        assert_eq!(pick_day(&[Some(600_000), Some(531_400)]), Some(1));
+        assert_eq!(pick_day(&[None, None]), None);
+    }
+}

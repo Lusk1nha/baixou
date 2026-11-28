@@ -15,6 +15,7 @@ use std::{
 };
 
 use kernel::{Clock, SystemClock};
+use source_flights::GoogleFlights;
 use source_store::{StoreSource, TcpProbe};
 use storage_sqlite::Database;
 use tauri::{Manager, WindowEvent};
@@ -22,7 +23,7 @@ use tauri_plugin_autostart::MacosLauncher;
 use watch::{Polite, Ports, Watch};
 
 use background::{Status, TauriEvents};
-use commands::{alerts, items, pages, settings, settings::SavedJudge, stores};
+use commands::{alerts, flights, items, pages, settings, settings::SavedJudge, stores};
 use state::AppState;
 
 /// Started by the OS at login: stay in the tray.
@@ -54,6 +55,7 @@ fn compose(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         probe: Arc::new(TcpProbe),
         events: Arc::new(TauriEvents::new(app.handle().clone(), status.clone())),
         judge: Arc::new(SavedJudge(db.clone())),
+        flights: Arc::new(Polite::new(GoogleFlights::new()?)),
     }));
     let scheduler_clock = clock.clone();
     let scheduler = background::spawn(
@@ -121,6 +123,9 @@ pub fn run() -> tauri::Result<()> {
             stores::list_stores,
             stores::retry_store,
             stores::pause_store,
+            flights::list_flights,
+            flights::add_flight,
+            flights::archive_flight,
             settings::get_settings,
             settings::update_settings,
             settings::connect_telegram,

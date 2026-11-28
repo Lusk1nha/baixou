@@ -1,8 +1,8 @@
-import { Archive, Minus, Plane, TrendingDown, TrendingUp } from 'lucide-react';
+import { Archive, Loader2, Minus, Plane, TrendingDown, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { pickDay, type FlightVerdict, type FlightWatch } from '@/domain';
+import { pickDay, windowLength, type FlightVerdict, type FlightWatch } from '@/domain';
 import {
   formatCalendarDay,
   formatCalendarWeekday,
@@ -89,7 +89,17 @@ export function FlightCard({ flight, onArchive }: { flight: FlightWatch; onArchi
         </Tooltip>
       </header>
 
-      {fare && chosen ? (
+      {flight.lastCheckedAt === null ? (
+        <div role="status" className="flex items-start gap-2.5 rounded-xl bg-muted/60 p-3">
+          <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-primary" aria-hidden />
+          <div>
+            <p className="text-sm font-medium">{s.searching}</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              {s.searchingHint(windowLength(flight.windowStart, flight.windowEnd))}
+            </p>
+          </div>
+        </div>
+      ) : fare && chosen ? (
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
             <p className="text-xs font-medium text-muted-foreground">{s.best}</p>
@@ -137,13 +147,15 @@ export function FlightCard({ flight, onArchive }: { flight: FlightWatch; onArchi
         />
       ) : null}
 
-      <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-        <Verdict flight={flight} />
-        <span className="flex items-center gap-3 text-xs text-muted-foreground">
-          <HealthBadge health={flight.health} />
-          {flight.lastCheckedAt ? s.checked(formatRelative(flight.lastCheckedAt)) : null}
-        </span>
-      </footer>
+      {flight.lastCheckedAt ? (
+        <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+          <Verdict flight={flight} />
+          <span className="flex items-center gap-3 text-xs text-muted-foreground">
+            <HealthBadge health={flight.health} />
+            {s.checked(formatRelative(flight.lastCheckedAt))}
+          </span>
+        </footer>
+      ) : null}
     </article>
   );
 }

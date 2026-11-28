@@ -39,10 +39,9 @@ export function createTauriGateway(): Gateway {
     markBought: async (id, pricePaid) =>
       void (await call(wire.unit, 'mark_bought', { id, pricePaid })),
     updateRules: async (id, rules) => void (await call(wire.unit, 'update_rules', { id, rules })),
-    // The flights engine is the next step of Phase 7; until then the desktop app says so instead of guessing.
-    listFlights: () => Promise.reject(new Error('flights.not_ready')),
-    addFlight: () => Promise.reject(new Error('flights.not_ready')),
-    archiveFlight: () => Promise.reject(new Error('flights.not_ready')),
+    listFlights: () => call(z.array(wire.flight), 'list_flights'),
+    addFlight: (input) => call(wire.flight, 'add_flight', { input }),
+    archiveFlight: async (id) => void (await call(wire.unit, 'archive_flight', { id })),
     listAlerts: () => call(z.array(wire.alert), 'list_alerts'),
     markAlertsSeen: async () => void (await call(wire.unit, 'mark_alerts_seen')),
     listStores: () => call(z.array(wire.storeHealth), 'list_stores'),

@@ -5,6 +5,7 @@ pub mod alerts;
 pub mod check_item;
 pub mod deliver_alerts;
 pub mod discovery;
+pub mod flights;
 pub mod item_lifecycle;
 pub mod offers;
 pub mod preview_link;

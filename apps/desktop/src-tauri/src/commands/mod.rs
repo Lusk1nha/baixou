@@ -3,6 +3,7 @@
 //! results live next to the command that uses them.
 
 pub mod alerts;
+pub mod flights;
 pub mod items;
 pub mod pages;
 pub mod settings;

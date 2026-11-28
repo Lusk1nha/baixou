@@ -264,6 +264,7 @@ dependencies = [
  "notify-telegram",
  "serde",
  "serde_json",
+ "source-flights",
  "source-store",
  "storage-sqlite",
  "tauri",
@@ -3960,6 +3961,19 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps",
+]
+
+[[package]]
+name = "source-flights"
+version = "0.1.0"
+dependencies = [
+ "kernel",
+ "source-store",
+ "tokio",
+ "tracing",
+ "url",
+ "watch",
+ "wreq",
 ]
 
 [[package]]
