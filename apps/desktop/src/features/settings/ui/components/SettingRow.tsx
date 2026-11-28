@@ -6,14 +6,14 @@ type SettingRowProps = { title: string; hint?: string; children: ReactNode; html
 
 export function SettingRow({ title, hint, children, htmlFor }: SettingRowProps) {
   return (
-    <div className="flex items-center justify-between gap-6 py-3.5">
+    <div className="flex flex-col items-start gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
       <div className="min-w-0">
         <label htmlFor={htmlFor} className="text-sm font-medium">
           {title}
         </label>
         {hint ? <p className="mt-0.5 text-sm text-muted-foreground">{hint}</p> : null}
       </div>
-      <div className="shrink-0">{children}</div>
+      <div className="max-w-full shrink-0">{children}</div>
     </div>
   );
 }

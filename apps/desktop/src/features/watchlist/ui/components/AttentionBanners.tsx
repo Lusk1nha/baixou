@@ -18,7 +18,7 @@ export function AttentionBanners({ items }: { items: WatchItemSummary[] }) {
   return (
     <>
       {diagnostics && !diagnostics.online ? (
-        <div className="flex items-start gap-3 tile !rounded-xl px-4 py-3">
+        <div className="flex shrink-0 items-start gap-3 tile !rounded-xl px-4 py-3">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-status-warn-bg text-status-warn">
             <WifiOff className="size-4" aria-hidden />
           </span>
@@ -35,7 +35,7 @@ export function AttentionBanners({ items }: { items: WatchItemSummary[] }) {
         return (
           <div
             key={store.host}
-            className="flex flex-wrap items-center gap-3 tile !rounded-xl px-4 py-3"
+            className="flex shrink-0 flex-wrap items-center gap-3 tile !rounded-xl px-4 py-3"
           >
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-status-warn-bg text-status-warn">
               <ShieldAlert className="size-4" aria-hidden />

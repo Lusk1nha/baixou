@@ -42,7 +42,7 @@ function AlertRow({ alert }: { alert: Alert }) {
     <li className="relative flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-muted/50">
       <div
         className={cn(
-          'flex size-9 shrink-0 items-center justify-center rounded-xl',
+          'flex size-9 shrink-0 items-center justify-center rounded-lg',
           view.className,
         )}
       >
@@ -56,21 +56,18 @@ function AlertRow({ alert }: { alert: Alert }) {
         >
           {alert.itemName}
         </Link>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          {message(alert)}
-          {alert.previousPrice !== null && alert.kind !== 'item_broken' ? (
-            <span className="text-muted-foreground/70">
-              {' '}
-              · {s.fromPrice(formatMoney(alert.previousPrice))}
-            </span>
-          ) : null}
-        </p>
+        <p className="mt-0.5 text-sm text-muted-foreground">{message(alert)}</p>
+        {alert.previousPrice !== null && alert.kind !== 'item_broken' ? (
+          <p className="mt-0.5 text-xs text-muted-foreground/80 tabular-nums">
+            {s.fromPrice(formatMoney(alert.previousPrice))}
+          </p>
+        ) : null}
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         <span className="text-xs text-muted-foreground">{formatRelative(alert.createdAt)}</span>
         {!alert.seen ? (
-          <span className="rounded-full bg-primary px-1.5 text-[10px] leading-4 font-medium text-primary-foreground">
-            {s.unseen}
+          <span className="size-2 rounded-full bg-primary">
+            <span className="sr-only">{s.unseen}</span>
           </span>
         ) : null}
       </div>

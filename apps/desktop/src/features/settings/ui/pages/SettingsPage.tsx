@@ -44,7 +44,7 @@ function ThemePicker() {
     <div
       role="radiogroup"
       aria-label={strings.theme.label}
-      className="inline-flex gap-1 rounded-xl bg-muted p-1"
+      className="inline-flex max-w-full flex-wrap gap-1 rounded-xl bg-muted p-1"
     >
       {themeOptions.map(({ value, label, icon: Icon }) => (
         <Button
@@ -77,7 +77,7 @@ function PalettePicker() {
     <div
       role="radiogroup"
       aria-label={s.appearance.palette}
-      className="inline-flex gap-1 rounded-xl bg-muted p-1"
+      className="inline-flex max-w-full flex-wrap gap-1 rounded-xl bg-muted p-1"
     >
       {palettes.map((name) => (
         <Button
@@ -159,7 +159,7 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader title={s.title} description={s.description} />
-      <div className="grid gap-8 lg:grid-cols-[11rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[11rem_minmax(0,1fr)]">
         <SectionNav />
         <div className="space-y-6">
           <SettingsSection title={s.appearance.title} description={s.appearance.body}>

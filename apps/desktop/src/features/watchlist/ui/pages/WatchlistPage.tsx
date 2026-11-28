@@ -24,7 +24,7 @@ import { watchlistStrings as s } from '../../strings';
 
 function Toolbar({ count }: { count?: number }) {
   return (
-    <header className="flex items-center gap-4">
+    <header className="flex shrink-0 items-center gap-4">
       <div className="mr-auto">
         <h1 className="text-[26px] leading-none font-medium tracking-tight">{s.title}</h1>
         {count !== undefined ? (

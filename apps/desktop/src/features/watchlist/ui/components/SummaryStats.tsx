@@ -47,7 +47,7 @@ export function SummaryStats({ items }: { items: WatchItemSummary[] }) {
   const summary = summaryOf(items);
   const attention = countByFilter(items).attention;
   return (
-    <Stagger className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border lg:grid-cols-4">
+    <Stagger className="grid shrink-0 grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border lg:grid-cols-4">
       <Stat icon={Eye} label={s.stats.watching} unit={s.units.watching} value={summary.watching} />
       <Stat
         icon={TrendingDown}

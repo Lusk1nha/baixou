@@ -17,7 +17,7 @@ type WatchFiltersProps = {
 export function WatchFilters({ value, counts, onChange, id }: WatchFiltersProps) {
   return (
     <div
-      className="flex min-w-0 items-stretch gap-1 overflow-x-auto"
+      className="flex min-w-0 [scrollbar-width:none] items-stretch gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden"
       role="radiogroup"
       aria-label="Filtrar lista"
     >
