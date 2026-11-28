@@ -80,12 +80,7 @@ function Logo() {
       to="/"
       className="flex shrink-0 items-center gap-2.5 rounded-xl font-heading text-xl font-extrabold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <img
-        src={capivaraLogo}
-        alt=""
-        className="size-9 rounded-[10px] select-none"
-        draggable={false}
-      />
+      <img src={capivaraLogo} alt="" className="size-9 select-none" draggable={false} />
       {strings.appName}
     </Link>
   );
