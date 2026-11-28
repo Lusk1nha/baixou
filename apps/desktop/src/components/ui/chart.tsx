@@ -264,13 +264,7 @@ function ChartLegendContent({
   }
 
   return (
-    <div
-      className={cn(
-        'flex items-center justify-center gap-4',
-        'pt-3',
-        className,
-      )}
-    >
+    <div className={cn('flex items-center justify-center gap-4', 'pt-3', className)}>
       {payload
         .filter((item) => item.type !== 'none')
         .map((item, index) => {
