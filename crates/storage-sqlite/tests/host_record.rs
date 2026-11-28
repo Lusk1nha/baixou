@@ -46,4 +46,9 @@ fn a_pending_candidate_carries_the_record_of_its_store() {
     };
     assert_eq!(record("kabum.com.br"), (3, 1));
     assert_eq!(record("amazon.com.br"), (0, 2));
+    // The same verdicts teach the AI judge (D30): probable ones only, never the pending or the proven ones.
+    let examples = db.judge_examples(2).unwrap();
+    let sides: Vec<bool> = examples.iter().map(|e| e.2).collect();
+    assert_eq!(sides, [true, true, false, false]);
+    assert!(examples.iter().all(|e| e.0 == "x" && e.1 == "t"));
 }

@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use judge_llm::{JudgeError, LlmJudge};
+use judge_llm::{Example, JudgeError, LlmJudge};
 use kernel::BoxFuture;
 use notify_telegram::{Bot, TelegramError, TelegramNotifier};
 use serde::Serialize;
@@ -141,6 +141,10 @@ pub fn disable_judge(state: State<'_, AppState>) -> CmdResult<JudgeSetup> {
 /// to the next search without a restart.
 pub struct SavedJudge(pub Arc<Database>);
 
+/// How many of the person's accepts and discards the judge sees as examples (D30): enough to learn their taste, few
+/// enough for a small local model's context and speed.
+const JUDGE_EXAMPLES_PER_SIDE: usize = 3;
+
 impl MatchJudge for SavedJudge {
     fn opinion<'a>(
         &'a self,
@@ -149,8 +153,20 @@ impl MatchJudge for SavedJudge {
     ) -> BoxFuture<'a, Option<Opinion>> {
         Box::pin(async move {
             let target = self.0.judge_target().ok().flatten()?;
-            let judge =
-                LlmJudge::new(&target.endpoint, &target.model, target.key.as_deref()).ok()?;
+            let examples = self
+                .0
+                .judge_examples(JUDGE_EXAMPLES_PER_SIDE)
+                .unwrap_or_default()
+                .into_iter()
+                .map(|(watched, result, same)| Example {
+                    watched,
+                    result,
+                    same,
+                })
+                .collect();
+            let judge = LlmJudge::new(&target.endpoint, &target.model, target.key.as_deref())
+                .ok()?
+                .with_examples(examples);
             judge.opinion(seed, candidate).await
         })
     }

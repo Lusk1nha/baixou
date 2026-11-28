@@ -216,7 +216,11 @@ model code, a regional variant). An LLM reads the two titles, the brand, model c
   Settings suggests (~5 GB, ~8 GB of free memory, ~1 s per pair on this CPU after loading). **Prices are left out of the
   question**: the policy already judged them, and with prices the 7B model called most true matches different (2 of 10).
   Small models still invent differences (a colour only one title states). The set is small (one true "different"):
-  every wrong opinion seen in use becomes a case in it.
+  every wrong opinion seen in use becomes a case in it. Rerun on 2026-11-28 with the owner's own products (21 probable
+  pairs, 4 truly different): 12 of 17 same, no false same (spikes.md).
+- **It learns the person's taste (D30):** each question carries the person's 3 latest accepts and 3 latest discards of
+  probable results (`candidates`, nothing new stored) as a reference list in the instructions, never as earlier answers
+  (a small model copies those). Measured: 13 of 17 instead of 12, still no false same.
 - The second use, later: rewriting a noisy title into a good search query when GTIN and MPN are missing.
 
 ### Learning from accepted offers

@@ -220,3 +220,13 @@ another product" is already a policy veto, D16), because a store's habits (varia
 person's verdicts actually measure. **Revisit when:** a trusted store produces a wrong tick the person has to undo (then a
 higher bar or per-reason counts), or the person wants to see and reset what was learned.
 
+## D30 — The AI judge reads the person's own verdicts as reference
+
+The same accepts and discards D28 counts also teach the AI judge (D16): each question carries the person's 3 latest
+accepted and 3 latest discarded probable results (item name and result title) as a reference list in the instructions.
+Not as earlier chat answers: measured on the S6 gray zone, `qwen2.5:7b` copied the last one (5 of 17 true pairs right
+and a false "same"), while the reference list gave 13 of 17 with no false "same" (12 without examples). Nothing new is
+stored and nothing leaves the machine with Ollama; with a hosted endpoint those titles are sent too (only product
+listings, as before). The judge still only ticks or unticks probable ones. **Revisit when:** a wrong tick follows from an
+example (then examples only from the same store or category), or a larger model makes the examples useless.
+
