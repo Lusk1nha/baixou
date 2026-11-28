@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import {
   Area,
@@ -65,6 +65,7 @@ type PriceChartProps = {
 };
 
 export function PriceChart({ history, target, offers, className }: PriceChartProps) {
+  const still = useReducedMotion();
   const [period, setPeriod] = useState<Period>(90);
   const [byStore, setByStore] = useState(offers.length > 1);
   const stores = offers.length > 1 && byStore ? offers : [];
@@ -180,7 +181,7 @@ export function PriceChart({ history, target, offers, className }: PriceChartPro
       {stats ? (
         <motion.div
           key={`${period}-${stores.length}`}
-          initial={{ clipPath: 'inset(0 100% 0 0)' }}
+          initial={still ? false : { clipPath: 'inset(0 100% 0 0)' }}
           animate={{ clipPath: 'inset(0 0% 0 0)' }}
           transition={{ duration: 1, ease }}
         >
