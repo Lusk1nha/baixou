@@ -58,10 +58,10 @@
   --secondary: oklch(0.955 0.005 var(--hue));
   --secondary-foreground: var(--foreground);
   --muted: oklch(0.955 0.005 var(--hue));
-  --muted-foreground: oklch(0.52 0.015 var(--hue));
+  --muted-foreground: oklch(0.48 0.015 var(--hue));
   --accent: var(--brand-50);
   --accent-foreground: var(--brand-900);
-  --destructive: var(--up-600);
+  --destructive: oklch(0.51 0.22 27);
   --border: oklch(0.905 0.005 var(--hue));
   --input: oklch(0.91 0.006 var(--hue));
   --ring: var(--brand-400);
@@ -79,17 +79,17 @@
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
 
-  --price-down: var(--down-600);
+  --price-down: oklch(0.48 0.12 160);
   --price-down-bg: oklch(0.962 0.04 166);
-  --price-up: var(--up-600);
+  --price-up: oklch(0.51 0.22 27);
   --price-up-bg: oklch(0.971 0.013 17.38);
-  --status-ok: var(--down-600);
+  --status-ok: oklch(0.48 0.12 160);
   --status-ok-bg: oklch(0.962 0.04 166);
   --status-warn: var(--warn-700);
   --status-warn-bg: oklch(0.973 0.071 103.193);
-  --status-bad: var(--up-600);
+  --status-bad: oklch(0.51 0.22 27);
   --status-bad-bg: oklch(0.971 0.013 17.38);
-  --status-idle: oklch(0.52 0.015 var(--hue));
+  --status-idle: oklch(0.48 0.015 var(--hue));
   --status-idle-bg: oklch(0.955 0.005 var(--hue));
   --goal: var(--brand-600);
 
@@ -117,7 +117,7 @@
   --muted-foreground: oklch(0.7 0.012 var(--hue));
   --accent: oklch(0.27 0.04 var(--hue));
   --accent-foreground: var(--brand-100);
-  --destructive: var(--up-500);
+  --destructive: oklch(0.76 0.17 25);
   --border: oklch(1 0 0 / 8%);
   --input: oklch(1 0 0 / 14%);
   --ring: var(--brand-400);
@@ -137,13 +137,13 @@
 
   --price-down: var(--down-500);
   --price-down-bg: oklch(0.3 0.06 168);
-  --price-up: var(--up-500);
+  --price-up: oklch(0.76 0.17 25);
   --price-up-bg: oklch(0.3 0.08 25);
   --status-ok: var(--down-500);
   --status-ok-bg: oklch(0.3 0.06 168);
   --status-warn: var(--warn-500);
   --status-warn-bg: oklch(0.32 0.07 60);
-  --status-bad: var(--up-500);
+  --status-bad: oklch(0.76 0.17 25);
   --status-bad-bg: oklch(0.3 0.08 25);
   --status-idle: oklch(0.7 0.012 var(--hue));
   --status-idle-bg: oklch(0.26 0.006 var(--hue));

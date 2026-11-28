@@ -141,6 +141,13 @@ fn extract(page: &str) -> Option<CheckOutcome> {
             .take_while(|c| c.is_ascii_digit() || *c == '.')
             .collect();
         money_text(&raw, currency)
+    })
+    .or_else(|| {
+        // Kindle editions have no add-to-cart form: the price to pay is in an accessibility label,
+        // "R$ 34,91 com 18 por cento de desconto".
+        let label = html::text_after(page, "apex-pricetopay-accessibility-label\"")?;
+        let label = html::decode(label);
+        money_text(label.split(" com ").next()?, currency)
     });
     Some(match price {
         Some(price) => CheckOutcome::Read {

@@ -63,7 +63,7 @@ function AlertRow({ alert }: { alert: Alert }) {
         )}
         <p className="mt-0.5 text-sm text-muted-foreground">{message(alert)}</p>
         {alert.previousPrice !== null && alert.kind !== 'item_broken' ? (
-          <p className="mt-0.5 text-xs text-muted-foreground/80 tabular-nums">
+          <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
             {s.fromPrice(formatMoney(alert.previousPrice))}
           </p>
         ) : null}

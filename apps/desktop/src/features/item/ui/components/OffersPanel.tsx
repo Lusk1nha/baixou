@@ -1,5 +1,5 @@
 import { ExternalLink, Loader2, Pencil, Plus, Search, Trophy, X } from 'lucide-react';
-import { useState, type SubmitEvent } from 'react';
+import { useRef, useState, type SubmitEvent } from 'react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
@@ -125,6 +125,7 @@ function SearchButton({ item }: { item: WatchItemDetail }) {
 function OfferRow({ offer, index, bestPrice, itemId, only, busy, onDrop }: OfferRowProps) {
   const openPage = useOpenPage();
   const [typing, setTyping] = useState(false);
+  const pencil = useRef<HTMLButtonElement>(null);
   const fresh = offer.health === 'healthy';
 
   const color = storeColors[index % storeColors.length];
@@ -191,6 +192,7 @@ function OfferRow({ offer, index, bestPrice, itemId, only, busy, onDrop }: Offer
                 size="icon"
                 aria-label={t.setPrice(offer.store)}
                 aria-expanded={typing}
+                ref={pencil}
                 onClick={() => setTyping((v) => !v)}
               />
             }
@@ -233,7 +235,14 @@ function OfferRow({ offer, index, bestPrice, itemId, only, busy, onDrop }: Offer
         </Tooltip>
       </div>
       {typing ? (
-        <ManualPrice itemId={itemId} offer={offer} onDone={() => setTyping(false)} />
+        <ManualPrice
+          itemId={itemId}
+          offer={offer}
+          onDone={() => {
+            setTyping(false);
+            pencil.current?.focus();
+          }}
+        />
       ) : null}
     </li>
   );
@@ -282,7 +291,13 @@ function ManualPrice({
   const warning = far && offer.price !== null ? t.priceFar(formatMoney(offer.price)) : null;
 
   return (
-    <form onSubmit={onSubmit} className="basis-full rounded-xl bg-muted/60 p-3">
+    <form
+      onSubmit={onSubmit}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onDone();
+      }}
+      className="basis-full rounded-xl bg-muted/60 p-3"
+    >
       <label htmlFor={inputId} className="text-sm font-medium">
         {t.priceLabel(offer.store)}
       </label>

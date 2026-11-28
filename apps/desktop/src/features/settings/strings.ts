@@ -115,6 +115,7 @@ export const settingsStrings = {
   stores: {
     title: 'Lojas',
     body: 'Como cada loja respondeu nos últimos 7 dias. Quando uma loja bloqueia, o Baixou sobe de nível sozinho: começa lendo a página como qualquer visitante e, se precisar, passa a usar um navegador de verdade.',
+    empty: 'Quando você adicionar o primeiro produto, as lojas aparecem aqui.',
     items: (n: number) => (n === 1 ? '1 item' : `${n} itens`),
     success: (pct: string) => `${pct} das checagens ok`,
     rung: {

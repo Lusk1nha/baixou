@@ -37,6 +37,7 @@ export const watchlistStrings = {
   attentionLabel: 'Precisam de atenção',
   attentionUnit: 'itens',
   units: { watching: 'produtos', dropped: 'itens', onGoal: 'metas' },
+  filtersLabel: 'Filtrar lista',
   filters: {
     all: 'Todos',
     dropping: 'Em queda',

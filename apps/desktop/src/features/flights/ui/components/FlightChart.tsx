@@ -75,7 +75,12 @@ export function FlightChart({ checks, dates, picked }: FlightChartProps) {
       {data.length < 2 ? (
         <p className="py-10 text-center text-sm text-muted-foreground">{s.chartEmpty}</p>
       ) : (
-        <ChartContainer config={config} className="aspect-auto h-60 w-full">
+        <ChartContainer
+          config={config}
+          role="img"
+          aria-label={s.chartAria}
+          className="aspect-auto h-60 w-full"
+        >
           <AreaChart data={data} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
             <defs>
               <linearGradient id="flight-fill" x1="0" y1="0" x2="0" y2="1">

@@ -1,6 +1,6 @@
 //! The parser on Google Flights pages saved in spike S3 (2026-11-28, docs/spikes.md).
 
-use source_flights::{read_results, search_url};
+use source_flights::{for_passengers, read_results, search_url};
 use watch::{FlightOutcome, FlightQuery, FlightVerdict};
 
 fn page(name: &str) -> String {
@@ -87,5 +87,35 @@ fn the_search_is_the_natural_language_query_of_s3() {
         search_url(&q),
         "https://www.google.com/travel/flights?q=Flights+to+Calama+from+GRU+on+2027-02-04+through+2027-02-10\
          &hl=pt-BR&gl=BR&curr=BRL"
+    );
+}
+
+#[test]
+fn a_party_of_two_pays_twice_the_one_adult_fare_and_the_verdict_amount_follows() {
+    let one = read_results(200, "", &page("google-gru-ssa-oneway.html"));
+    let FlightOutcome::Fares {
+        fares: base,
+        verdict: Some(FlightVerdict::Low(Some(low))),
+    } = one.clone()
+    else {
+        panic!("no fares with a low verdict");
+    };
+    let FlightOutcome::Fares { fares, verdict } = for_passengers(one.clone(), 2) else {
+        panic!("no fares");
+    };
+    assert!(
+        base.iter()
+            .zip(&fares)
+            .all(|(a, b)| b.price_minor == a.price_minor * 2)
+    );
+    assert_eq!(verdict, Some(FlightVerdict::Low(Some(low * 2))));
+    assert_eq!(
+        for_passengers(one.clone(), 1),
+        one,
+        "one adult changes nothing"
+    );
+    assert_eq!(
+        for_passengers(FlightOutcome::NotFound, 3),
+        FlightOutcome::NotFound
     );
 }

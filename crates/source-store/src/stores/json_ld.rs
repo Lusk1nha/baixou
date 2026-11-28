@@ -87,6 +87,10 @@ pub fn extract(page: &str) -> Option<CheckOutcome> {
         .into_iter()
         .filter_map(|script| serde_json::from_str(script).ok())
         .collect();
+    // A category or search page lists many products; none of them is "the" product of the link.
+    if values.iter().any(is_listing_page) {
+        return None;
+    }
     let mut products = Vec::new();
     for value in &values {
         collect_products(value, &mut products);
@@ -124,6 +128,19 @@ pub fn extract(page: &str) -> Option<CheckOutcome> {
         _ if !prices.is_empty() => CheckOutcome::OutOfStock(listing),
         _ => CheckOutcome::PriceNotFound(listing),
     })
+}
+
+fn is_listing_page(value: &Value) -> bool {
+    match value {
+        Value::Array(items) => items.iter().any(is_listing_page),
+        Value::Object(map) => {
+            ["CollectionPage", "SearchResultsPage"]
+                .iter()
+                .any(|t| is_type(value, t))
+                || map.get("@graph").is_some_and(is_listing_page)
+        }
+        _ => false,
+    }
 }
 
 fn collect_products<'a>(value: &'a Value, out: &mut Vec<&'a Value>) {

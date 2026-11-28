@@ -420,3 +420,53 @@ mod generic {
         assert!(!source.can_search("magazineluiza.com.br"));
     }
 }
+
+#[test]
+fn a_category_page_is_not_a_product() {
+    // Its JSON-LD lists the products on the page; the first one's price must not become the item's.
+    let out = read(
+        "kabum-category.html",
+        "https://www.kabum.com.br/gamer/nintendo",
+    );
+    assert!(matches!(out, CheckOutcome::PriceNotFound(_)), "got {out:?}");
+}
+
+#[test]
+fn a_product_page_that_sends_you_to_the_offers_page_is_gone() {
+    let page = |final_url| Page {
+        status: 200,
+        requested: "https://shop.samsung.com/br/galaxy-s25-512gb/p",
+        final_url,
+        body: "<html><head><title>Ofertas</title></head><body></body></html>",
+    };
+    let registry = StoreRegistry::default();
+    assert!(matches!(
+        read_page(&registry, &page("https://www.samsung.com/br/offer/deals/")),
+        CheckOutcome::Gone
+    ));
+    // the same page, even with another query, without a price is not "gone"
+    assert!(matches!(
+        read_page(
+            &registry,
+            &page("https://shop.samsung.com/br/galaxy-s25-512gb/p?skuId=1")
+        ),
+        CheckOutcome::PriceNotFound(_)
+    ));
+}
+
+#[test]
+fn a_kindle_edition_is_read_from_its_price_label() {
+    // 2026-11-28: the page showed R$ 34,91 and the form-based read said "price not found".
+    let CheckOutcome::Read { price, listing, .. } = read(
+        "amazon-kindle.html",
+        "https://www.amazon.com.br/dp/B07V8LHWZ5",
+    ) else {
+        panic!("not read")
+    };
+    assert_eq!(price, brl(3_491));
+    assert!(
+        listing
+            .title
+            .is_some_and(|t| t.starts_with("Hábitos Atômicos"))
+    );
+}

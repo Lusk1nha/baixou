@@ -16,6 +16,9 @@ export const itemStrings = {
   lastSeen: 'Última leitura',
   never: 'nunca',
   chartTitle: 'Histórico de preço',
+  chartPeriod: 'Período do gráfico',
+  chartAria: (min: string, max: string) =>
+    `Gráfico do histórico de preço: de ${min} a ${max} no período.`,
   chartEmpty: 'Ainda não há leituras neste período.',
   stats: { min: 'Mínimo', avg: 'Média', max: 'Máximo', change: 'Variação' },
   chartNow: 'Agora',

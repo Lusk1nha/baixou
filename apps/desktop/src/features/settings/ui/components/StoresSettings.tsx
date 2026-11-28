@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ErrorState } from '@/shared/ui/states/ErrorState';
 import { cn } from '@/lib/utils';
 import { toneClasses, type Tone } from '@/shared/ui/health-view';
 import { formatPercent } from '@/shared/format/format';
@@ -25,8 +26,12 @@ export function StoresSettings() {
           <Skeleton className="h-10" />
           <Skeleton className="h-10" />
         </div>
+      ) : stores.isError ? (
+        <ErrorState onRetry={() => void stores.refetch()} />
+      ) : stores.data.length === 0 ? (
+        <p className="py-4 text-sm text-muted-foreground">{s.stores.empty}</p>
       ) : (
-        (stores.data ?? []).map((store) => (
+        stores.data.map((store) => (
           <div key={store.host} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-2 text-sm font-medium">

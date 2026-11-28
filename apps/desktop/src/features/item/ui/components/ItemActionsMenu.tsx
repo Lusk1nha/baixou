@@ -68,7 +68,7 @@ export function ItemActionsMenu({ item, scope = 'all', outlined, className }: Pr
         <Button
           variant={outlined ? 'outline' : 'ghost'}
           size={outlined ? 'icon-lg' : 'icon-sm'}
-          aria-label={`Ações para ${item.name}`}
+          aria-label={strings.common.actionsFor(item.name)}
           className={trigger(outlined ? '' : 'relative after:absolute after:-inset-2.5')}
           onClick={() => setOpen(true)}
         >
@@ -109,7 +109,7 @@ export function ItemActionsMenu({ item, scope = 'all', outlined, className }: Pr
           <Button
             variant={outlined ? 'outline' : 'ghost'}
             size={outlined ? 'icon-lg' : 'icon-sm'}
-            aria-label={`Ações para ${item.name}`}
+            aria-label={strings.common.actionsFor(item.name)}
             className={trigger()}
           >
             <MoreHorizontal />

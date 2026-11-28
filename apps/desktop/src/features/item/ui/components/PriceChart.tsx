@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import {
   Area,
@@ -65,6 +65,7 @@ type PriceChartProps = {
 };
 
 export function PriceChart({ history, target, offers, className }: PriceChartProps) {
+  const still = useReducedMotion();
   const [period, setPeriod] = useState<Period>(90);
   const [byStore, setByStore] = useState(offers.length > 1);
   const stores = offers.length > 1 && byStore ? offers : [];
@@ -128,7 +129,7 @@ export function PriceChart({ history, target, offers, className }: PriceChartPro
             </button>
           ) : null}
           <ToggleGroup
-            aria-label={s.chartTitle}
+            aria-label={s.chartPeriod}
             className="rounded-xl bg-muted p-1"
             spacing={1}
             value={[String(period)]}
@@ -180,11 +181,16 @@ export function PriceChart({ history, target, offers, className }: PriceChartPro
       {stats ? (
         <motion.div
           key={`${period}-${stores.length}`}
-          initial={{ clipPath: 'inset(0 100% 0 0)' }}
+          initial={still ? false : { clipPath: 'inset(0 100% 0 0)' }}
           animate={{ clipPath: 'inset(0 0% 0 0)' }}
           transition={{ duration: 1, ease }}
         >
-          <ChartContainer config={config} className="aspect-auto h-64 w-full sm:h-72">
+          <ChartContainer
+            config={config}
+            role="img"
+            aria-label={s.chartAria(reais(stats.min), reais(stats.max))}
+            className="aspect-auto h-64 w-full sm:h-72"
+          >
             <AreaChart data={data} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
               <defs>
                 <linearGradient id="price-fill" x1="0" y1="0" x2="0" y2="1">

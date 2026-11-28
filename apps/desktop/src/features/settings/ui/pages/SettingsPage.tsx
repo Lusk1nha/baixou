@@ -178,7 +178,8 @@ function SectionNav() {
 }
 
 function Diagnostics() {
-  const { data } = useDiagnostics();
+  const { data, isError, refetch } = useDiagnostics();
+  if (isError) return <ErrorState onRetry={() => void refetch()} />;
   if (!data) return <Skeleton className="my-3 h-24" />;
   const rows: [string, string][] = [
     [s.diagnostics.connection, data.online ? s.diagnostics.online : s.diagnostics.offline],
