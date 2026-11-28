@@ -35,20 +35,26 @@ impl Watch {
     /// `NotFound`, `InvalidTransition` for an archived or bought item, `Storage`.
     pub async fn find_offers(&self, item_id: &str) -> Result<SearchReport> {
         let now = self.clock.now_ms();
-        let (item, hosts) = {
+        // The source is never asked while a unit of work is open: an adapter may read storage itself (the Pelando
+        // switch reads Settings) and the connection lock is not reentrant, so that froze the app (v0.2.0 draft).
+        let mut candidates = self.source.search_hosts();
+        let (item, offer_hosts) = {
             let mut uow = self.storage.begin()?;
             let item = uow.item(item_id)?.ok_or(WatchError::NotFound)?;
             if !matches!(item.status, ItemStatus::Active | ItemStatus::Paused) {
                 return Err(WatchError::InvalidTransition);
             }
-            let mut hosts = Vec::new();
-            // The stores Baixou searches itself, plus every store the person watches that it can search generically.
-            let mut candidates = self.source.search_hosts();
-            for host in uow.offer_hosts()? {
-                if !candidates.contains(&host) && self.source.can_search(&host) {
-                    candidates.push(host);
-                }
+            (item, uow.offer_hosts()?)
+        };
+        // The stores Baixou searches itself, plus every store the person watches that it can search generically.
+        for host in offer_hosts {
+            if !candidates.contains(&host) && self.source.can_search(&host) {
+                candidates.push(host);
             }
+        }
+        let hosts = {
+            let mut uow = self.storage.begin()?;
+            let mut hosts = Vec::new();
             for host in candidates {
                 let already = item
                     .offers
@@ -59,7 +65,7 @@ impl Watch {
                     hosts.push((host, profile.rung));
                 }
             }
-            (item, hosts)
+            hosts
         };
         let seed = Seed {
             name: &item.name,
@@ -102,8 +108,11 @@ impl Watch {
     /// # Errors
     /// `NotFound`, `Storage`.
     pub fn manual_searches(&self, item_id: &str) -> Result<Vec<ManualSearch>> {
-        let mut uow = self.storage.begin()?;
-        let item = uow.item(item_id)?.ok_or(WatchError::NotFound)?;
+        // Closed before the source is asked (see `find_offers`).
+        let item = {
+            let mut uow = self.storage.begin()?;
+            uow.item(item_id)?.ok_or(WatchError::NotFound)?
+        };
         let seed = Seed {
             name: &item.name,
             identity: &item.identity,

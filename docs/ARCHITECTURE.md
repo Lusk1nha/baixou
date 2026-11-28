@@ -172,7 +172,9 @@ scheduler tick). Screens read through queries (below), not use cases.
 
 **Unit of Work.** `Storage::begin()` opens a SQLite transaction (`BEGIN IMMEDIATE`) and returns a `UnitOfWork` exposing the
 item repository and what is written with it (checks, observations, alerts, host profiles); dropping it without `commit()`
-rolls back. Use cases only touch the database through it, and always close it before any network call. One repository per
+rolls back. Use cases only touch the database through it, and always close it before any network call **and before
+asking any other port**, even a cheap one (`search_hosts`): an adapter may read storage itself (the Pelando switch reads
+Settings), the connection lock is not reentrant, and the v0.2.0 draft froze right after adding an item. One repository per
 aggregate root, no `find_all`. Use-case tests run on an in-memory SQLite (`storage-sqlite/tests`) with `FakeSource`.
 
 **Outbox for alerts.** `DeliverAlerts` (run by the notifier task) reads undelivered alerts, sends them through every enabled

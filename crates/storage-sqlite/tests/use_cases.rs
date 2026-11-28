@@ -971,3 +971,98 @@ async fn an_aggregators_link_into_a_store_the_item_already_has_is_not_another_of
     assert_eq!(report.found, 1);
     assert_eq!(found, ["https://www.amazon.com.br/dp/B0FPGF9J2J"]);
 }
+
+/// A source that reads storage itself, as the shell's Pelando switch reads Settings on every call. The use cases must
+/// not ask it while a unit of work holds the connection: the lock is not reentrant and the v0.2.0 draft froze right
+/// after adding an item (the search after it never started, and every screen waited on the database).
+struct ReadsSettings {
+    inner: Arc<FakeSource>,
+    db: Arc<Database>,
+}
+
+impl ReadsSettings {
+    fn touch(&self) {
+        drop(self.db.settings());
+    }
+}
+
+impl watch::PriceSource for ReadsSettings {
+    fn max_rung(&self) -> u8 {
+        self.inner.max_rung()
+    }
+    fn store_name(&self, link: &watch::ProductLink) -> String {
+        self.inner.store_name(link)
+    }
+    fn fetch<'a>(&'a self, url: &'a str, rung: u8) -> kernel::BoxFuture<'a, CheckOutcome> {
+        self.inner.fetch(url, rung)
+    }
+    fn search_hosts(&self) -> Vec<String> {
+        self.touch();
+        self.inner.search_hosts()
+    }
+    fn can_search(&self, host: &str) -> bool {
+        self.touch();
+        self.inner.can_search(host)
+    }
+    fn manual_searches(&self, text: &str) -> Vec<watch::ManualSearch> {
+        self.touch();
+        self.inner.manual_searches(text)
+    }
+    fn search<'a>(
+        &'a self,
+        host: &'a str,
+        query: &'a watch::SearchQuery,
+        rung: u8,
+    ) -> kernel::BoxFuture<'a, watch::SearchOutcome> {
+        self.inner.search(host, query, rung)
+    }
+}
+
+#[test]
+fn searching_never_asks_the_source_while_the_database_is_held() {
+    let w = world();
+    w.source.script(URL, 1, [read(428_900)]);
+    let watch = Arc::new(Watch::new(Ports {
+        storage: w.db.clone(),
+        source: Arc::new(ReadsSettings {
+            inner: w.source.clone(),
+            db: w.db.clone(),
+        }),
+        clock: w.clock.clone(),
+        probe: w.probe.clone(),
+        events: w.events.clone(),
+        judge: w.judge.clone(),
+        flights: w.flights.clone(),
+    }));
+    // A deadlock blocks its thread for good, so the use cases run on their own thread and the test waits a while.
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap_or_else(|e| panic!("{e}"));
+        runtime.block_on(async {
+            let id = ok(watch.add_item(new_item(None), None).await);
+            let _report = ok(watch.find_offers(&id).await);
+            drop(ok(watch.manual_searches(&id)));
+        });
+        tx.send(()).ok();
+    });
+    assert!(
+        rx.recv_timeout(std::time::Duration::from_secs(10)).is_ok(),
+        "a use case waited on the database it was holding"
+    );
+}
+
+#[tokio::test]
+async fn a_new_item_is_not_due_for_the_weekly_search_it_just_had() {
+    use kernel::DAY_MS;
+    let w = world();
+    w.source.script(URL, 1, [read(428_900)]);
+    // Adding searches the other stores at once (the shell spawns it); the scheduler must not search it a second time
+    // while that runs, which doubled every store request after adding.
+    ok(w.watch.add_item(new_item(None), None).await);
+    assert_eq!(ok(w.watch.search_due().await), None, "added today");
+    w.clock.advance(8 * DAY_MS);
+    assert!(ok(w.watch.search_due().await).is_some(), "a week later");
+}

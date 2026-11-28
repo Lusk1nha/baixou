@@ -500,8 +500,8 @@ impl UnitOfWork for Uow<'_> {
     fn due_search(&mut self, before: i64) -> Result<Option<String>> {
         self.conn
             .query_row(
-                "SELECT id FROM watch_items WHERE status = 'active' AND COALESCE(searched_at, 0) < ?1
-                 ORDER BY COALESCE(searched_at, 0), created_at LIMIT 1",
+                "SELECT id FROM watch_items WHERE status = 'active' AND COALESCE(searched_at, created_at) < ?1
+                 ORDER BY COALESCE(searched_at, created_at), created_at LIMIT 1",
                 [before],
                 |r| r.get(0),
             )
