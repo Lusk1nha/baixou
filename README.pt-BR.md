@@ -38,9 +38,6 @@ Brasil e as lojas que ele conhece melhor são brasileiras.
 
 Escolha o que combina com o seu sistema. Todos os arquivos estão na [página de Releases](https://github.com/Lusk1nha/baixou/releases/latest).
 
-> [!NOTE]
-> O `.deb`, o `.rpm` e o pacote do AUR chegam com a primeira versão gerada pelo pipeline novo. Até lá, o AppImage é a opção.
-
 **Arch, CachyOS, Manjaro, EndeavourOS** (AUR, ainda não publicado: o cadastro de novas contas no AUR está fechado por
 enquanto, então use o AppImage abaixo até lá):
 

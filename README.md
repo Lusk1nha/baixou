@@ -38,10 +38,6 @@ stores it knows best are Brazilian.
 
 Pick what matches your system. All files are on the [Releases page](https://github.com/Lusk1nha/baixou/releases/latest).
 
-> [!NOTE]
-> The `.deb`, the `.rpm` and the AUR package come with the first release built by the new pipeline. Until then, the AppImage
-> is the build to use.
-
 **Arch, CachyOS, Manjaro, EndeavourOS** (AUR, not published yet: new AUR registrations are closed for now, so use the
 AppImage below until it is):
 
