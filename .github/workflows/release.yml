@@ -1,0 +1,47 @@
+name: Release
+
+# Push a tag like v0.1.0 (the same version as apps/desktop/src-tauri/tauri.conf.json). The AppImage is built and attached
+# to a DRAFT release: read the notes, then publish it by hand.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  CARGO_INCREMENTAL: 0
+  APPIMAGE_EXTRACT_AND_RUN: 1
+
+jobs:
+  appimage:
+    # The oldest runner Tauri supports: an AppImage runs on distros as new as its build machine's glibc, or newer.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag must match the app version
+        run: |
+          version=$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)
+          test "v$version" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != app version v$version"; exit 1; }
+      - name: System libraries for Tauri
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.95.0'
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Checksums and draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd target/release/bundle/appimage
+          sha256sum Baixou_*.AppImage > SHA256SUMS
+          gh release create "${GITHUB_REF_NAME}" Baixou_*.AppImage SHA256SUMS --draft --generate-notes --title "Baixou ${GITHUB_REF_NAME}"
