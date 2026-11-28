@@ -10,7 +10,7 @@ use kernel::Clock;
 use storage_sqlite::Database;
 use watch::{Preview, Watch};
 
-use crate::background::Status;
+use crate::{background::Status, commands::update::AppUpdate};
 
 /// A preview is reused by "add" for this long, so adding right after previewing costs no second request.
 const PREVIEW_TTL_MS: i64 = 10 * 60 * 1000;
@@ -25,6 +25,8 @@ pub struct AppState {
     pub status: Arc<Status>,
     clock: Arc<dyn Clock>,
     previews: Mutex<HashMap<String, Preview>>,
+    /// The last answer of the daily update check: when it was asked and what it found.
+    pub update: tokio::sync::Mutex<Option<(i64, Option<AppUpdate>)>>,
 }
 
 impl AppState {
@@ -40,6 +42,7 @@ impl AppState {
             status,
             clock,
             previews: Mutex::new(HashMap::new()),
+            update: tokio::sync::Mutex::new(None),
         }
     }
 
