@@ -56,5 +56,7 @@ fn a_backup_restores_the_data_and_leaves_the_secrets_alone() {
     assert!(b.import_backup(&junk).is_err());
     assert!(b.import_backup(&dir.join("missing.sqlite")).is_err());
     assert_eq!(names(&b), ["fone", "ps5"]);
+    // Windows will not delete a file that is still open.
+    drop((a, b));
     std::fs::remove_dir_all(&dir).unwrap();
 }
