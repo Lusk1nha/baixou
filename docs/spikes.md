@@ -10,7 +10,7 @@ the finding written here is what lasts. Each entry: date, what was tried, result
 | S3  | Reading Google Flights for one real route         | pending |
 | S4  | Mercado Livre API: endpoints, auth, user setup    | partial: every endpoint tried needs an OAuth token; app setup not done yet |
 | S5  | Tray + autostart on the author's desktop and Windows | partial: on Manjaro GNOME/Wayland the tray registers with AppIndicator and desktop notifications arrive (D-Bus captured, 2026-11-27); autostart and Windows not tried yet |
-| S6  | Same product in other stores: search + matching   | started: VTEX EAN search works (Samsung, 2026-11-27) |
+| S6  | Same product in other stores: search + matching   | 2026-11-27: Amazon finds by EAN (6/6), Kabum only by model code or title; the policy made 0 false "same" on 59 candidates |
 
 ## Store table (S1/S2)
 
@@ -34,3 +34,43 @@ for these stores. Mercado Livre waits for S4 (API app) or a later rung-3 spike w
 2026-11-27, no token: `GET /items/MLB8017054180` → 403 `PA_UNAUTHORIZED_RESULT_FROM_POLICIES`; `GET /items?ids=…` → 401;
 `GET /user-products/MLBU5910099497` → 401 "Missing access token". So an app token is required for reads. Still open: create
 an app, confirm which endpoint gives the price for an `MLBU` (user product) link, and what each user must set up.
+
+## S6 — Same product in other stores
+
+2026-11-27, from the author's residential IP, one request every 10 s (36 in all), rung 1 for Kabum and Samsung, rung 2
+for Amazon. The author's database had no items yet, so the set is **6 real products with a known identity** taken from
+Samsung's VTEX catalog (3 Galaxy Buds, the HW-Q600H soundbar, 2 monitors), searched at Kabum and Amazon by EAN, by model
+code (MPN) and by title. Candidates (top 6 non-ad results per search) were labelled by hand and saved as
+`crates/watch/tests/fixtures/s6-candidates.json`, the test set for the matching policy (Phase 6, step 3).
+
+**Identity at the seed.** Samsung (VTEX) gives an EAN for every product, but its `productReference` is often the EAN
+again, not the model code, and **bundles have their own EAN** ("S26 + Buds Core"). The same product exists with a Korean
+(880…) and a Brazilian (789…) EAN. Kabum's product page has **no GTIN and no MPN** in JSON-LD (only its own `sku`); the
+model is only in the free-text spec ("Modelo: CFI 2114B"). Amazon's page has neither in the buy-box data.
+
+| Store | By EAN | By model code | By title |
+| ----- | ------ | ------------- | -------- |
+| Samsung (VTEX API) | exact (`fq=alternateIds_Ean:`) | - | `ft=` works, returns bundles too |
+| Kabum (`/busca/<q>`, `__NEXT_DATA__` list) | **0 of 6** (not indexed) | 4 of 5 found; also returns neighbours (Q800H for Q600H, Buds4 Pro for SM-R630) | first result right on both monitors, then variants (32", 34", OLED, 100 Hz) |
+| Amazon (`/s?k=`, rung 2, no bot page) | **6 of 6**, exact product first | mostly accessories ("estojo para SM-R630", ear tips) and ads | right product among ads and variants |
+
+**Matching policy (SOURCES.md, rules 1–5) on the 59 candidates**, a throwaway implementation: identifiers (model code in
+the title, or a hit from an EAN search), vetoes (accessory words, bundle, conflicting inches / Hz / resolution / channels /
+OLED, a conflicting model code), price sanity (outside 50–160% of the seed → at most `probable`), title score.
+
+| Truth \ verdict   | same | probable | different |
+| ----------------- | ---- | -------- | --------- |
+| same product (20) | 10   | 10       | 0         |
+| different (39)    | 0    | 1        | 38        |
+
+No false `same`, no true product lost. The one wrong `probable` is "Odyssey G5 32," where the title has no inch unit.
+Lessons for the real normaliser: synonyms (`full hd` = `fhd`) cost one miss in the first run; a model code matches with
+a regional suffix (`SM-R420` ≈ `SM-R420N`) and must conflict on the family (`SM-R640` ≠ `SM-R630`); a missing unit
+(`G5 32`) is a gap. Kabum results are often **marketplace sellers** (TRUEX, GIGANTEC, Fast Shop, Magalu) with prices up to
+2× the seed: price sanity caught them as `probable`, and the offer must show the seller.
+
+**Decision for step 3.** Search order per store: Amazon by EAN first (precise), Kabum by model code then by cleaned
+title (it has no EAN), VTEX stores by EAN. Never search Amazon by model code alone (accessories). The policy as designed
+holds; build it in `watch/domain/matching` with this fixture as its first test. Not tried: Magazine Luiza, Casas Bahia,
+Mercado Livre (blocked, S4), and the author's own items (none saved yet): rerun on them when there are some.
+

@@ -148,7 +148,9 @@ grátis", "lançamento", "promoção", "original", "lacrado", "com nf").
   `GET shop.samsung.com/br/api/catalog_system/pub/products/search?fq=alternateIds_Ean:8806099027193` → 200, exactly the
   soundbar, with price and stock. One adapter serves every VTEX store; adding a store is adding its host.
 - **Stores with their own search page** (Kabum, Amazon): the search results page, read like a product page (same fetch
-  ladder and rung per host), with a per-store parser for the result list. Query by GTIN first; many stores index it.
+  ladder and rung per host), with a per-store parser for the result list. S6 measured it: Amazon finds the exact product
+  by EAN; Kabum does not index EAN, so it is searched by model code, then by cleaned title. Searching Amazon by model code
+  returns mostly accessories.
 - **Mercado Livre:** the API's search, if S4 gives a token.
 - **Aggregator (optional, later):** Google Shopping through SerpAPI covers stores without an adapter, at ~100 free
   searches/month. Only if per-store search leaves real gaps.
