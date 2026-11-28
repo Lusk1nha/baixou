@@ -162,10 +162,21 @@ export const settingsStrings = {
     hint: 'Apaga produtos, histórico, alertas e configurações, inclusive o Telegram e a chave da IA, e abre o Baixou como na primeira vez.',
     button: 'Apagar tudo…',
     dialogTitle: 'Apagar tudo e começar do zero?',
-    dialogBody:
-      'Isso apaga os seus produtos e voos, todo o histórico de preços, os alertas, as configurações, o Telegram, a chave da IA e as suas preferências (tema, cor e nome). O Baixou reinicia e mostra a apresentação de novo.',
-    safety:
-      'Uma cópia dos dados, sem o token do Telegram nem a chave da IA, fica ao lado do banco como before-reset.sqlite. Para desfazer, use "Restaurar de um arquivo".',
+    dialogBody: 'O Baixou volta a ficar como recém-instalado e reinicia em seguida.',
+    goesTitle: 'Vai embora',
+    products: (n: number | undefined) =>
+      n === undefined
+        ? 'Seus produtos acompanhados'
+        : n === 1
+          ? '1 produto acompanhado'
+          : `${n} produtos acompanhados`,
+    flights: (n: number) => (n === 1 ? '1 voo acompanhado' : `${n} voos acompanhados`),
+    history: 'Todo o histórico de preços e os alertas',
+    secrets: 'Telegram e chave da IA',
+    preferences: 'Tema, cor e o seu nome',
+    staysTitle: 'Fica guardado',
+    safety: 'Uma cópia dos dados, sem o Telegram e a chave da IA, em before-reset.sqlite',
+    undo: 'Dá para voltar atrás em "Restaurar de um arquivo"',
     cancel: 'Cancelar',
     confirm: 'Apagar tudo',
     working: 'Apagando…',
