@@ -111,6 +111,15 @@ export const settingsStrings = {
     startHint: 'O Baixou começa minimizado na bandeja quando você liga o computador.',
     tray: 'Fechar para a bandeja',
     trayHint: 'Fechar a janela mantém as checagens rodando. Para sair, use o ícone da bandeja.',
+    images: 'Fotos dos produtos',
+    imagesHint:
+      'O Baixou guarda uma foto pequena de cada produto para mostrar na lista, uma por minuto. Desligado, ele usa só os ícones.',
+    imagesUsed: (count: number, size: string) =>
+      count === 0
+        ? 'Nenhuma foto guardada'
+        : `${count === 1 ? '1 foto' : `${count} fotos`} · ${size}`,
+    imagesClear: 'Limpar fotos',
+    imagesCleared: 'Fotos apagadas',
   },
   stores: {
     title: 'Lojas',

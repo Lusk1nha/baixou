@@ -26,6 +26,8 @@ export type Settings = {
   startWithSystem: boolean;
   closeToTray: boolean;
   quietHours: boolean;
+  /** Download the product pictures to show them in the list. */
+  productImages: boolean;
 };
 
 /** "Is it working?" without logs (docs/ARCHITECTURE.md, Observability). */
@@ -35,4 +37,7 @@ export type Diagnostics = {
   nextRunAt: string | null;
   pendingAlerts: number;
   databaseBytes: number;
+  /** Cached product pictures and the bytes they take (a part of the data). */
+  imageCount: number;
+  imageBytes: number;
 };

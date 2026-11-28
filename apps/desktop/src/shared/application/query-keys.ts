@@ -10,4 +10,5 @@ export const keys = {
   settings: ['settings'] as const,
   diagnostics: ['diagnostics'] as const,
   update: ['update'] as const,
+  image: (id: string) => ['image', id] as const,
 };

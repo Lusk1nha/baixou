@@ -140,6 +140,8 @@ pub fn run() -> tauri::Result<()> {
             settings::disable_judge,
             settings::send_test_notification,
             settings::get_diagnostics,
+            settings::clear_image_cache,
+            settings::product_image,
             pages::open_page,
             update::check_update,
             update::open_update_page,

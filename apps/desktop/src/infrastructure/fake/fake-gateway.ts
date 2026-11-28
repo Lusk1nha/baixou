@@ -71,6 +71,7 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
     startWithSystem: true,
     closeToTray: true,
     quietHours: true,
+    productImages: true,
   };
 
   let telegramLooks = 0;
@@ -534,6 +535,10 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
 
     sendTestNotification: () => wait(undefined),
 
+    // The fake backend has no pictures: the category icons stay.
+    clearImageCache: () => wait(undefined),
+    loadImage: () => wait(null),
+
     getDiagnostics: () =>
       wait<Diagnostics>({
         online: scenario !== 'offline',
@@ -541,6 +546,8 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
         nextRunAt: iso(now + 4 * HOUR),
         pendingAlerts: 0,
         databaseBytes: 1_830_000 + items.length * 48_000,
+        imageCount: 0,
+        imageBytes: 0,
       }),
 
     // The demo scenario shows the notice so it can be designed and checked; the others are "up to date".

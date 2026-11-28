@@ -57,6 +57,7 @@ export const itemSummary = z.object({
   lastSeenAt: iso.nullable(),
   lastCheckedAt: iso.nullable(),
   offerCount: z.number(),
+  hasImage: z.boolean(),
 });
 export type ItemSummaryWire = z.infer<typeof itemSummary>;
 
@@ -227,6 +228,7 @@ export const settings = z.object({
   startWithSystem: z.boolean(),
   closeToTray: z.boolean(),
   quietHours: z.boolean(),
+  productImages: z.boolean(),
 }) satisfies z.ZodType<Settings>;
 
 export const diagnostics = z.object({
@@ -235,6 +237,8 @@ export const diagnostics = z.object({
   nextRunAt: iso.nullable(),
   pendingAlerts: z.number(),
   databaseBytes: z.number(),
+  imageCount: z.number(),
+  imageBytes: z.number(),
 }) satisfies z.ZodType<Diagnostics>;
 
 export const appUpdate = z.object({

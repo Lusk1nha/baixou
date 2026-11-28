@@ -66,7 +66,11 @@ export function ItemInspector({ id }: { id: string }) {
   return (
     <div className="space-y-4 p-5">
       <div className="flex items-start gap-3">
-        <ProductImage category={item.category} className="size-11 rounded-xl" />
+        <ProductImage
+          category={item.category}
+          imageId={item.hasImage ? item.id : null}
+          className="size-11 rounded-xl"
+        />
         <div className="min-w-0 flex-1">
           <h2 className="leading-snug font-semibold text-balance wrap-anywhere">{item.name}</h2>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">

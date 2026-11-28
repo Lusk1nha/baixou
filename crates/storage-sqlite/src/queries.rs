@@ -46,6 +46,8 @@ pub struct ItemSummary {
     pub last_checked_at: Option<String>,
     /// Stores watched for this item ("em 3 lojas").
     pub offer_count: usize,
+    /// A picture is cached (the shell serves it at `baixou-image://localhost/<id>`).
+    pub has_image: bool,
 }
 
 /// One store of the item page (dropped ones are not shown).
@@ -208,6 +210,9 @@ pub struct Diagnostics {
     pub pending_alerts: i64,
     /// Database file size.
     pub database_bytes: u64,
+    /// Cached product pictures and the bytes they take (a part of the database).
+    pub image_count: i64,
+    pub image_bytes: i64,
 }
 
 #[derive(Clone)]
@@ -417,6 +422,7 @@ impl Database {
     /// # Errors
     /// `Storage`.
     pub fn diagnostics(&self) -> Result<Diagnostics> {
+        let images = self.image_stats()?;
         let (last, next, pending) = self.read(|c| {
             c.query_row(
                 "SELECT (SELECT MAX(checked_at) FROM checks),
@@ -433,6 +439,8 @@ impl Database {
             next_run_at: next.map(iso_utc),
             pending_alerts: pending,
             database_bytes: self.size_bytes(),
+            image_count: images.0,
+            image_bytes: images.1,
         })
     }
 }
@@ -607,6 +615,11 @@ fn summary_and_offers(
             .max()
             .map(iso_utc),
         offer_count: offers.len(),
+        has_image: c.query_row(
+            "SELECT EXISTS (SELECT 1 FROM item_images WHERE item_id = ?1 AND length(bytes) > 0)",
+            [id],
+            |r| r.get(0),
+        )?,
     };
     Ok(Some((summary, in_order)))
 }

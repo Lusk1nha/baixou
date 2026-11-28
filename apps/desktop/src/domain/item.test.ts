@@ -28,6 +28,7 @@ const item = (over: Partial<WatchItemSummary>): WatchItemSummary => ({
   lastSeenAt: null,
   lastCheckedAt: null,
   offerCount: 1,
+  hasImage: false,
   ...over,
 });
 

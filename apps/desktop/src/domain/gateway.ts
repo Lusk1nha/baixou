@@ -82,6 +82,10 @@ export type Gateway = {
   /** Sends a sample alert through one channel. */
   sendTestNotification(channel: NotificationChannel): Promise<void>;
   getDiagnostics(): Promise<Diagnostics>;
+  /** Empties the product picture cache. */
+  clearImageCache(): Promise<void>;
+  /** The cached picture of an item as a URL an `<img>` can load, or `null` (only for items with `hasImage`). */
+  loadImage(itemId: string): Promise<string | null>;
   /** A release newer than the running app (GitHub, asked at most once a day); rejects when unreachable. */
   checkUpdate(): Promise<AppUpdate | null>;
   /** Opens the releases page in the default browser. */

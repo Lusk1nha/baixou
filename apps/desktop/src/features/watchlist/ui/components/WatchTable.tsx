@@ -91,7 +91,11 @@ export function WatchTable({ items, selectedId, onSelect, onOpen }: WatchTablePr
                 />
               ) : null}
               <div className="relative flex min-w-0 items-center gap-3">
-                <ProductImage category={item.category} className="size-9 rounded-lg" />
+                <ProductImage
+                  category={item.category}
+                  imageId={item.hasImage ? item.id : null}
+                  className="size-9 rounded-lg"
+                />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{item.name}</p>
                   <p className="truncate text-xs text-muted-foreground">

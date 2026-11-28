@@ -21,6 +21,13 @@ struct Changed<'a> {
     alerts: usize,
 }
 
+/// Tells the window something changed on its own for this item (a picture arrived), so it refreshes.
+pub fn notify_changed(app: &AppHandle, item_id: &str) {
+    if let Err(e) = app.emit(CHANGED, Changed { item_id, alerts: 0 }) {
+        tracing::warn!(message = %e, "event not delivered to the window");
+    }
+}
+
 pub struct TauriEvents {
     app: AppHandle,
     status: Arc<Status>,

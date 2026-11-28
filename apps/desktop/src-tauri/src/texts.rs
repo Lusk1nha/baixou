@@ -173,6 +173,7 @@ mod tests {
             last_seen_at: None,
             last_checked_at: None,
             offer_count: 1,
+            has_image: false,
         }
     }
 

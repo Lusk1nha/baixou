@@ -20,6 +20,8 @@ pub struct Settings {
     pub close_to_tray: bool,
     /// No notifications at night.
     pub quiet_hours: bool,
+    /// Download the product pictures to show them in the list.
+    pub product_images: bool,
 }
 
 /// Telegram as Settings shows it (`telegram` in `types.ts`).
@@ -64,6 +66,7 @@ impl Default for Settings {
             start_with_system: true,
             close_to_tray: true,
             quiet_hours: false,
+            product_images: true,
         }
     }
 }

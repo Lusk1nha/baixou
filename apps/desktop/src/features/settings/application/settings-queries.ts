@@ -107,6 +107,23 @@ export function useDiagnostics() {
   });
 }
 
+/** Empties the product picture cache; the list shows the icons again until the pictures come back (if still on). */
+export function useClearImages() {
+  const gateway = useGateway();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => gateway.clearImageCache(),
+    onSuccess: () => {
+      client.removeQueries({ queryKey: ['image'] });
+      return Promise.all([
+        client.invalidateQueries({ queryKey: keys.diagnostics }),
+        client.invalidateQueries({ queryKey: keys.items }),
+        client.invalidateQueries({ queryKey: ['item'] }),
+      ]);
+    },
+  });
+}
+
 /** Demo data controls, present only when the app runs on the fake backend. */
 export function useDemoControls() {
   return useGateway().demo;

@@ -34,6 +34,7 @@ import { cn } from '@/lib/utils';
 
 import { DemoSettings } from '../components/DemoSettings';
 import { DesktopTestButton } from '../components/DesktopTestButton';
+import { ImagesSetting } from '../components/ImagesSetting';
 import { JudgeSettings } from '../components/JudgeSettings';
 import { SettingRow, SettingsSection } from '../components/SettingRow';
 import { sectionId } from '../components/section-id';
@@ -309,6 +310,7 @@ export function SettingsPage() {
                     onCheckedChange={(checked) => update.mutate({ closeToTray: checked })}
                   />
                 </SettingRow>
+                <ImagesSetting enabled={settings.data.productImages} />
               </SettingsSection>
             </>
           )}

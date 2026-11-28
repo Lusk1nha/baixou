@@ -204,3 +204,21 @@ pub fn get_diagnostics(state: State<'_, AppState>) -> CmdResult<Diagnostics> {
     }
     Ok(diagnostics)
 }
+
+/// Empties the product picture cache (Settings → Sistema). They come back on their own unless the setting is off.
+#[tauri::command]
+pub fn clear_image_cache(state: State<'_, AppState>) -> CmdResult<()> {
+    Ok(state.db.clear_images()?)
+}
+
+/// The cached picture of an item as raw bytes (no JSON: a base64 round trip would cost a third more). Empty when
+/// there is none, and the list keeps its icon.
+#[tauri::command]
+pub fn product_image(state: State<'_, AppState>, id: String) -> CmdResult<tauri::ipc::Response> {
+    let bytes = state
+        .db
+        .image(&id)?
+        .map(|(_, bytes)| bytes)
+        .unwrap_or_default();
+    Ok(tauri::ipc::Response::new(bytes))
+}

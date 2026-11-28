@@ -72,6 +72,13 @@ export function createTauriGateway(): Gateway {
     disableJudge: () => call(wire.judgeSetup, 'disable_judge'),
     sendTestNotification: async (channel) =>
       void (await call(wire.unit, 'send_test_notification', { channel })),
+    clearImageCache: async () => void (await call(wire.unit, 'clear_image_cache')),
+    // Raw bytes over IPC, turned into a blob address; the caller caches it (a custom URL scheme never reached the
+    // handler in WebKitGTK).
+    loadImage: async (itemId) => {
+      const bytes = await invoke<ArrayBuffer>('product_image', { id: itemId });
+      return bytes.byteLength === 0 ? null : URL.createObjectURL(new Blob([bytes]));
+    },
     getDiagnostics: () => call(wire.diagnostics, 'get_diagnostics'),
     checkUpdate: () => call(wire.appUpdate.nullable(), 'check_update'),
     openUpdatePage: async () => void (await call(wire.unit, 'open_update_page')),

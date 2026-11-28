@@ -35,6 +35,8 @@ export type WatchItemSummary = {
   lastCheckedAt: string | null;
   /** Stores watched for this item ("em 3 lojas"). */
   offerCount: number;
+  /** A picture of the product is cached (show it with `Gateway.imageUrl`). */
+  hasImage: boolean;
 };
 
 export type PricePoint = { at: string; price: Money | null };

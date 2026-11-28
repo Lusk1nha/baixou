@@ -53,7 +53,11 @@ export function WatchCard({ item }: { item: WatchItemSummary }) {
       )}
     >
       <div className="flex items-start gap-3">
-        <ProductImage category={item.category} className="size-11 rounded-xl" />
+        <ProductImage
+          category={item.category}
+          imageId={item.hasImage ? item.id : null}
+          className="size-11 rounded-xl"
+        />
         <div className="min-w-0 flex-1">
           <Link
             to="/item/$id"

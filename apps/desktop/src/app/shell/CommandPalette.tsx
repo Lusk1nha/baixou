@@ -75,7 +75,11 @@ export function CommandPalette() {
                     run(() => void navigate({ to: '/item/$id', params: { id: item.id } }))
                   }
                 >
-                  <ProductImage category={item.category} className="size-7 rounded-lg" />
+                  <ProductImage
+                    category={item.category}
+                    imageId={item.hasImage ? item.id : null}
+                    className="size-7 rounded-lg"
+                  />
                   <span className="min-w-0 flex-1 truncate">{item.name}</span>
                   {item.health === 'healthy' ? (
                     <span className="text-xs text-muted-foreground tabular-nums">

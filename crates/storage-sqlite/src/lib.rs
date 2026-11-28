@@ -2,6 +2,7 @@
 
 mod database;
 mod flights;
+mod images;
 mod queries;
 mod settings;
 mod uow;

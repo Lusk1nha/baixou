@@ -282,6 +282,7 @@ export function summarise(base: Omit<WatchItemDetail, keyof DerivedFields>): Wat
     })),
     ...derive(base.history, base.checks, base.rules),
     offerCount: base.offers.length,
+    hasImage: false,
   };
 }
 
@@ -312,13 +313,14 @@ type DerivedFields = Pick<
   | 'lastSeenAt'
   | 'lastCheckedAt'
   | 'offerCount'
+  | 'hasImage'
 >;
 
 function derive(
   history: PricePoint[],
   checks: CheckEntry[],
   rules: AlertRule[],
-): Omit<DerivedFields, 'offerCount'> {
+): Omit<DerivedFields, 'offerCount' | 'hasImage'> {
   const seen = history.filter((p): p is { at: string; price: Money } => p.price !== null);
   const last = seen.at(-1);
   const weekAgoAt = Date.now() - 7 * DAY;
