@@ -145,9 +145,11 @@ function CandidateRow({ candidate: c, checked, disabled, onToggle, onDiscard }: 
             )}
           >
             <Sparkles className="mt-px size-3 shrink-0" aria-hidden />
-            <span>
+            {/* A "same" opinion only says the specs match: the label is enough, its reason stays on hover. "Variant" and
+                "different" say why the result is left unticked, so their reason shows. */}
+            <span title={c.opinion.reason}>
               <span className="font-medium">{t.opinion[c.opinion.verdict]}</span>
-              {` · ${c.opinion.reason}`}
+              {c.opinion.verdict === 'same' ? null : ` · ${c.opinion.reason}`}
             </span>
           </span>
         ) : null}

@@ -51,12 +51,24 @@ impl JudgeError {
     }
 }
 
+/// A verdict the person already gave on a probable result: what they call the same product (D30).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Example {
+    /// The watched item's name.
+    pub watched: String,
+    /// The result's title.
+    pub result: String,
+    /// Accepted (`true`) or discarded.
+    pub same: bool,
+}
+
 /// One endpoint and model.
 pub struct LlmJudge {
     client: wreq::Client,
     endpoint: String,
     model: String,
     key: Option<String>,
+    examples: Vec<Example>,
 }
 
 impl LlmJudge {
@@ -81,7 +93,15 @@ impl LlmJudge {
                 .map(str::trim)
                 .filter(|k| !k.is_empty())
                 .map(str::to_owned),
+            examples: Vec::new(),
         })
+    }
+
+    /// The person's own verdicts, shown to the model as earlier answers before each question.
+    #[must_use]
+    pub fn with_examples(mut self, examples: Vec<Example>) -> Self {
+        self.examples = examples;
+        self
     }
 
     /// The chat models the endpoint offers (`GET /models`), for Settings to pick from. Proves the address and the key.
@@ -113,10 +133,7 @@ impl LlmJudge {
             "model": self.model,
             "temperature": 0,
             "response_format": { "type": "json_object" },
-            "messages": [
-                { "role": "system", "content": INSTRUCTIONS },
-                { "role": "user", "content": question(seed, candidate) },
-            ],
+            "messages": messages(&self.examples, seed, candidate),
         });
         let request = self
             .client
@@ -190,6 +207,33 @@ fn question(seed: Seed<'_>, candidate: &Candidate) -> String {
     text
 }
 
+/// The instructions with the person's verdicts as reference (not as earlier answers: a small model copies the last
+/// one, measured in the S6 gray zone), then the question.
+fn messages(examples: &[Example], seed: Seed<'_>, candidate: &Candidate) -> Vec<Value> {
+    let mut system = INSTRUCTIONS.to_owned();
+    if !examples.is_empty() {
+        system.push_str(
+            "\n\nFor reference only, pairs this buyer already decided on other products. They show how strict \
+             the buyer is; never copy their answer, judge the new pair on its own attributes:",
+        );
+        for e in examples {
+            let decided = if e.same {
+                "accepted as the same"
+            } else {
+                "rejected"
+            };
+            system.push_str(&format!(
+                "\n- watched \"{}\", result \"{}\": {decided}",
+                e.watched, e.result
+            ));
+        }
+    }
+    vec![
+        json!({ "role": "system", "content": system }),
+        json!({ "role": "user", "content": question(seed, candidate) }),
+    ]
+}
+
 /// The model's JSON, tolerant of what small models add around it (a code fence, a sentence, capitals).
 fn opinion(content: &str) -> Option<Opinion> {
     let json = &content[content.find('{')?..=content.rfind('}')?];
@@ -250,6 +294,35 @@ mod tests {
             "Watched product: Console PS5 Slim Digital 825GB\nBrand: Sony\n\n\
              Search result (Amazon): PlayStation 5 Slim Edição Digital"
         );
+    }
+
+    #[test]
+    fn the_persons_verdicts_are_reference_in_the_instructions_not_earlier_answers() {
+        let identity = ProductIdentity::default();
+        let seed = Seed {
+            name: "Galaxy S26+",
+            identity: &identity,
+            price_minor: None,
+        };
+        let candidate = Candidate {
+            url: String::new(),
+            host: String::new(),
+            store: "Kabum".into(),
+            title: "Galaxy S26+ Preto".into(),
+            price_minor: None,
+            seller: None,
+        };
+        let examples = [Example {
+            watched: "PS5 Digital".into(),
+            result: "PS5 Slim Disk".into(),
+            same: false,
+        }];
+        let m = messages(&examples, seed, &candidate);
+        assert_eq!(m.len(), 2);
+        assert!(m[0]["content"].as_str().is_some_and(|c| {
+            c.ends_with("watched \"PS5 Digital\", result \"PS5 Slim Disk\": rejected")
+        }));
+        assert_eq!(messages(&[], seed, &candidate)[0]["content"], INSTRUCTIONS);
     }
 
     #[test]

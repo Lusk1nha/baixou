@@ -205,6 +205,31 @@ impl Database {
         })
     }
 
+    /// The person's latest verdicts on probable results, `per_side` accepted and `per_side` discarded, newest first:
+    /// (item name, result title, accepted). The AI judge reads them as examples of what this person calls the same
+    /// product (D30).
+    ///
+    /// # Errors
+    /// `Storage`.
+    pub fn judge_examples(&self, per_side: usize) -> Result<Vec<(String, String, bool)>> {
+        self.read(|c| {
+            let mut stmt = c.prepare_cached(
+                "SELECT w.name, c.title, c.status = 'accepted' FROM candidates c
+                 JOIN watch_items w ON w.id = c.item_id
+                 WHERE c.match = 'probable' AND c.status = ?1
+                 ORDER BY c.found_at DESC, c.rowid DESC LIMIT ?2",
+            )?;
+            let mut examples = Vec::new();
+            for status in ["accepted", "rejected"] {
+                let rows = stmt.query_map(rusqlite::params![status, per_side as i64], |r| {
+                    Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+                })?;
+                examples.extend(rows.collect::<rusqlite::Result<Vec<_>>>()?);
+            }
+            Ok(examples)
+        })
+    }
+
     /// Endpoint, model and key when the judge is on.
     ///
     /// # Errors

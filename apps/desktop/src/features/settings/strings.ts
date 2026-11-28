@@ -86,12 +86,12 @@ export const settingsStrings = {
       ],
       copy: (command: string) => `Copiar o comando ${command}`,
       pullTitle: 'Baixe o modelo que compara os produtos',
-      pullCommand: 'ollama pull qwen2.5:7b',
+      pullCommand: 'ollama pull qwen2.5:14b',
       pullNote:
-        'São uns 5 GB e precisa de uns 8 GB de memória livre. Pode demorar alguns minutos, dependendo da internet. Só se faz uma vez.',
+        'São uns 9 GB e precisa de uns 12 GB de memória livre. Com menos memória, use o qwen2.5:7b (5 GB), que acerta menos. Pode demorar alguns minutos, dependendo da internet. Só se faz uma vez.',
       turnOnTitle: 'Volte aqui e ligue',
       turnOnNote:
-        'Clique em "Buscar modelos", deixe o qwen2.5:7b escolhido e clique em "Ligar". Na próxima busca, os resultados que a IA achar iguais ao seu produto já vêm marcados, com o motivo. Você ainda confirma cada um.',
+        'Clique em "Buscar modelos", escolha o qwen2.5:14b e clique em "Ligar". Na próxima busca, os resultados que a IA achar iguais ao seu produto já vêm marcados. Ela aprende com o que você aceita e descarta. Você ainda confirma cada um.',
     },
     endpoint: 'Endereço',
     key: 'Chave (só para serviços na nuvem)',
@@ -101,9 +101,9 @@ export const settingsStrings = {
     listing: 'Procurando…',
     enable: 'Ligar',
     enabling: 'Ligando…',
-    noModels: 'Nenhum modelo instalado ainda. Rode ollama pull qwen2.5:7b e busque de novo.',
+    noModels: 'Nenhum modelo instalado ainda. Rode ollama pull qwen2.5:14b e busque de novo.',
     cloudHint:
-      'Prefere a nuvem? Qualquer serviço compatível com a API da OpenAI funciona (Groq, OpenRouter, Gemini): troque o endereço e cole a sua chave. Só os nomes e preços dos produtos são enviados.',
+      'Prefere a nuvem? Qualquer serviço compatível com a API da OpenAI funciona (Groq, OpenRouter, Gemini): troque o endereço e cole a sua chave. Só os nomes dos produtos são enviados, nunca nada sobre você.',
     enabled: (model: string) => `Ligado com ${model}`,
     enabledLocal: 'Roda no seu computador. Nada sai dele.',
     enabledCloud: (endpoint: string) => `Pela nuvem, em ${endpoint}`,

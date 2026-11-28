@@ -239,3 +239,14 @@ name goes to Pelando, like to any store searched. Politeness is unchanged (its o
 searches per item a week). **Revisit when:** Pelando answers a challenge (then only the button stays), the person wants
 "found via Pelando" or the temperature in the review card (a column on `candidates`), or "deals of the day" for
 products not watched yet (a feed, not a search).
+
+## D30 — The AI judge reads the person's own verdicts as reference
+
+The same accepts and discards D28 counts also teach the AI judge (D16): each question carries the person's 3 latest
+accepted and 3 latest discarded probable results (item name and result title) as a reference list in the instructions.
+Not as earlier chat answers: measured on the S6 gray zone, `qwen2.5:7b` copied the last one (5 of 17 true pairs right
+and a false "same"), while the reference list gave 13 of 17 with no false "same" (12 without examples). Nothing new is
+stored and nothing leaves the machine with Ollama; with a hosted endpoint those titles are sent too (only product
+listings, as before). The judge still only ticks or unticks probable ones. **Revisit when:** a wrong tick follows from an
+example (then examples only from the same store or category), or a larger model makes the examples useless. With
+`qwen2.5:14b` they help more, not less: 12 of 17 without, 16 of 17 with, no false "same" (now the suggested model).
