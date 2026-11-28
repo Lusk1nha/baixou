@@ -40,6 +40,7 @@ export const flightsStrings = {
   notFoundBody: 'Ele pode ter sido removido. O histórico continua salvo.',
   backToList: 'Ver os voos',
   chartTitle: 'Preço ao longo das checagens',
+  chartAria: 'Gráfico do preço da passagem a cada checagem.',
   chartBest: 'Melhor escolha',
   chartByDate: 'Ver por data',
   chartByDateHint: (picked: string | null) =>

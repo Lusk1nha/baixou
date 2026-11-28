@@ -128,7 +128,7 @@ export function PriceChart({ history, target, offers, className }: PriceChartPro
             </button>
           ) : null}
           <ToggleGroup
-            aria-label={s.chartTitle}
+            aria-label={s.chartPeriod}
             className="rounded-xl bg-muted p-1"
             spacing={1}
             value={[String(period)]}
@@ -184,7 +184,12 @@ export function PriceChart({ history, target, offers, className }: PriceChartPro
           animate={{ clipPath: 'inset(0 0% 0 0)' }}
           transition={{ duration: 1, ease }}
         >
-          <ChartContainer config={config} className="aspect-auto h-64 w-full sm:h-72">
+          <ChartContainer
+            config={config}
+            role="img"
+            aria-label={s.chartAria(reais(stats.min), reais(stats.max))}
+            className="aspect-auto h-64 w-full sm:h-72"
+          >
             <AreaChart data={data} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
               <defs>
                 <linearGradient id="price-fill" x1="0" y1="0" x2="0" y2="1">
