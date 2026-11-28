@@ -8,4 +8,7 @@ const names: Record<string, string> = {
   'shop.samsung.com': 'Samsung',
 };
 
-export const storeName = (host: string): string => names[host] ?? host;
+/** A subdomain (`produto.mercadolivre.com.br`) is the same store, like in the real registry. */
+export const storeName = (host: string): string =>
+  Object.entries(names).find(([domain]) => host === domain || host.endsWith(`.${domain}`))?.[1] ??
+  host;
