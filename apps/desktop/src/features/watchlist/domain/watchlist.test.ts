@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import type { WatchItemSummary } from '@/domain';
 
-import { countByFilter, matchesFilter, sortForList, summaryOf } from './watchlist';
+import {
+  countByFilter,
+  matchesFilter,
+  matchesQuery,
+  nextSort,
+  presetIdOf,
+  sortForList,
+  sortItems,
+  summaryOf,
+} from './watchlist';
 
 const item = (over: Partial<WatchItemSummary>): WatchItemSummary => ({
   id: 'x',
@@ -47,5 +56,63 @@ describe('filters', () => {
 
   it('does not count paused items as watching', () => {
     expect(summaryOf(list).watching).toBe(3);
+  });
+});
+
+describe('sorting by a column', () => {
+  const list = [
+    item({ id: 'b', name: 'Banana', price: 3_000, weekAgoPrice: 3_000 }),
+    item({ id: 'a', name: 'Água', price: 5_000, weekAgoPrice: 10_000 }),
+    item({ id: 'n', name: 'Nada', price: null, weekAgoPrice: null }),
+    item({ id: 'c', name: 'Caju', price: 4_000, weekAgoPrice: 2_000 }),
+  ];
+  const ids = (sort: Parameters<typeof sortItems>[1]) => sortItems(list, sort).map((i) => i.id);
+
+  it('orders names the Brazilian way (accents do not push a name to the end)', () => {
+    expect(ids({ key: 'name', dir: 'asc' })).toEqual(['a', 'b', 'c', 'n']);
+    expect(ids({ key: 'name', dir: 'desc' })).toEqual(['n', 'c', 'b', 'a']);
+  });
+
+  it('puts an item without a price last, ascending or descending', () => {
+    expect(ids({ key: 'price', dir: 'asc' })).toEqual(['b', 'c', 'a', 'n']);
+    expect(ids({ key: 'price', dir: 'desc' })).toEqual(['a', 'c', 'b', 'n']);
+  });
+
+  it('orders by the change against a week ago, biggest drop first when ascending', () => {
+    expect(ids({ key: 'week', dir: 'asc' })).toEqual(['a', 'b', 'c', 'n']);
+    expect(ids({ key: 'week', dir: 'desc' })).toEqual(['c', 'b', 'a', 'n']);
+  });
+
+  it('no sort is the default order, and a header click cycles asc, desc, default', () => {
+    expect(ids(null)).toEqual(sortForList(list).map((i) => i.id));
+    const asc = nextSort(null, 'price');
+    expect(asc).toEqual({ key: 'price', dir: 'asc' });
+    const desc = nextSort(asc, 'price');
+    expect(desc).toEqual({ key: 'price', dir: 'desc' });
+    expect(nextSort(desc, 'price')).toBeNull();
+    expect(nextSort(desc, 'name')).toEqual({ key: 'name', dir: 'asc' });
+  });
+
+  it('knows which phone preset a sort is', () => {
+    expect(presetIdOf(null)).toBe('default');
+    expect(presetIdOf({ key: 'price', dir: 'desc' })).toBe('dearest');
+    expect(presetIdOf({ key: 'state', dir: 'asc' })).toBeNull();
+  });
+});
+
+describe('search', () => {
+  const café = item({ name: 'Cafeteira Elétrica 220V', store: 'Amazon' });
+
+  it('ignores case and accents, and every word must match', () => {
+    expect(matchesQuery(café, 'ELETRICA')).toBe(true);
+    expect(matchesQuery(café, 'cafe')).toBe(true);
+    expect(matchesQuery(café, '220v cafeteira')).toBe(true);
+    expect(matchesQuery(café, 'cafeteira 110v')).toBe(false);
+  });
+
+  it('also looks at the store, and an empty search matches everything', () => {
+    expect(matchesQuery(café, 'amazon')).toBe(true);
+    expect(matchesQuery(café, 'kabum')).toBe(false);
+    expect(matchesQuery(café, '   ')).toBe(true);
   });
 });

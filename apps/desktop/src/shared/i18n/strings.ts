@@ -31,6 +31,12 @@ export const strings = {
     items: 'Seus produtos',
     screens: 'Telas',
     theme: 'Tema',
+    appearance: 'Aparência',
+    emptyTitle: 'Nada encontrado',
+    emptyHint: 'Tente o nome do produto ou a loja.',
+    newAlerts: (count: number) => (count === 1 ? '1 novo' : `${count} novos`),
+    needAttention: (count: number) => (count === 1 ? '1 pede atenção' : `${count} pedem atenção`),
+    hints: { navigate: 'navegar', open: 'abrir', close: 'fechar' },
   },
   palette: { label: 'Paleta', volt: 'Volt', ocean: 'Oceano', indigo: 'Índigo', aurora: 'Aurora' },
   health: {

@@ -25,7 +25,29 @@ export const watchlistStrings = {
   },
   add: 'Adicionar produto',
   addHint: 'Cole o link do produto na loja.',
-  searchPlaceholder: 'Filtrar produtos',
+  searchPlaceholder: 'Buscar por produto ou loja',
+  clearSearch: 'Limpar busca',
+  noResults: (query: string) => `Nada encontrado para “${query}”.`,
+  sort: {
+    group: 'Ordenar a lista',
+    label: 'Ordenar',
+    by: (column: string) => `Ordenar por ${column}`,
+    asc: (column: string) => `${column}, ordem crescente. Clique para inverter`,
+    desc: (column: string) => `${column}, ordem decrescente. Clique para voltar à ordem padrão`,
+    announce: {
+      default: 'Ordem padrão',
+      asc: (column: string) => `Ordenado por ${column}, crescente`,
+      desc: (column: string) => `Ordenado por ${column}, decrescente`,
+    },
+    presets: {
+      default: 'Padrão',
+      name: 'Nome (A–Z)',
+      cheapest: 'Menor preço',
+      dearest: 'Maior preço',
+      drops: 'Maiores quedas',
+      rises: 'Maiores altas',
+    },
+  },
   columns: {
     product: 'Produto',
     price: 'Preço',
@@ -88,5 +110,11 @@ export const watchlistStrings = {
     pauseStore: 'Pausar loja por 24 h',
     storePaused: (store: string) => `${store} pausada por 24 horas`,
     retrying: 'Vamos tentar de novo com um navegador na próxima checagem',
+    close: 'Fechar aviso',
+    storeBodyShort: (count: number) =>
+      count === 1 ? '1 item sem atualizar' : `${count} itens sem atualizar`,
+    tryShort: 'Tentar de novo',
+    pauseShort: 'Pausar 24 h',
+    moreStores: (count: number) => `+${count}`,
   },
 } as const;
