@@ -210,6 +210,21 @@ pub fn set_offer_price(
     get_item(state, id)
 }
 
+/// Keeps the shipping the person typed for one store (`None` clears it). Returns the item page.
+#[tauri::command]
+pub fn set_offer_shipping(
+    state: State<'_, AppState>,
+    id: String,
+    offer_id: String,
+    shipping_minor: Option<i64>,
+) -> CmdResult<ItemDetail> {
+    if shipping_minor.is_some_and(|s| s < 0) {
+        return Err(WatchError::InvalidInput("shipping").into());
+    }
+    state.db.set_offer_shipping(&offer_id, shipping_minor)?;
+    get_item(state, id)
+}
+
 /// A store to search by hand (`ManualSearch` in `types.ts`).
 #[derive(Debug, Serialize)]
 pub struct ManualSearchDto {

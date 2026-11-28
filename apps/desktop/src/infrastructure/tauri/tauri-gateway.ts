@@ -35,6 +35,10 @@ export function createTauriGateway(): Gateway {
       toItemDetail(
         await call(wire.itemDetail, 'set_offer_price', { id, offerId, priceMinor: price }),
       ),
+    setOfferShipping: async (id, offerId, shipping) =>
+      toItemDetail(
+        await call(wire.itemDetail, 'set_offer_shipping', { id, offerId, shippingMinor: shipping }),
+      ),
     manualSearches: async (id) => call(z.array(wire.manualSearch), 'manual_searches', { id }),
     openManualSearch: async (id, host) =>
       void (await call(wire.unit, 'open_manual_search', { id, host })),

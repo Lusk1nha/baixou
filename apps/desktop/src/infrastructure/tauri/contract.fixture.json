@@ -1,7 +1,7 @@
 {
   "watchlist": [
     {
-      "id": "01a22292-cfa8-709a-a226-517334e324d7",
+      "id": "01a222ad-8050-70f4-8f10-2b51d056391f",
       "name": "Console Sony PlayStation 5 Slim Digital 825GB",
       "host": "kabum.com.br",
       "store": "Kabum",
@@ -45,13 +45,13 @@
         null,
         429900
       ],
-      "lastSeenAt": "2026-11-28T14:32:56.488Z",
-      "lastCheckedAt": "2026-11-28T14:32:56.488Z",
+      "lastSeenAt": "2026-11-28T15:02:05.648Z",
+      "lastCheckedAt": "2026-11-28T15:02:05.648Z",
       "offerCount": 1,
       "hasImage": false
     },
     {
-      "id": "01a22292-a3b7-756e-ab5f-5f3e80b36b1d",
+      "id": "01a222ad-544b-71c0-8d1b-b217fc1b754d",
       "name": "Console de teste",
       "host": "127.0.0.1",
       "store": "127.0.0.1",
@@ -95,14 +95,14 @@
         null,
         89990
       ],
-      "lastSeenAt": "2026-11-28T14:32:49.249Z",
-      "lastCheckedAt": "2026-11-28T14:32:49.249Z",
+      "lastSeenAt": "2026-11-28T15:01:58.390Z",
+      "lastCheckedAt": "2026-11-28T15:01:58.390Z",
       "offerCount": 2,
       "hasImage": false
     }
   ],
   "detail": {
-    "id": "01a22292-a3b7-756e-ab5f-5f3e80b36b1d",
+    "id": "01a222ad-544b-71c0-8d1b-b217fc1b754d",
     "name": "Console de teste",
     "host": "127.0.0.1",
     "store": "127.0.0.1",
@@ -146,123 +146,125 @@
       null,
       89990
     ],
-    "lastSeenAt": "2026-11-28T14:32:49.249Z",
-    "lastCheckedAt": "2026-11-28T14:32:49.249Z",
+    "lastSeenAt": "2026-11-28T15:01:58.390Z",
+    "lastCheckedAt": "2026-11-28T15:01:58.390Z",
     "offerCount": 2,
     "hasImage": false,
-    "createdAt": "2026-11-28T14:32:45.239Z",
+    "createdAt": "2026-11-28T15:01:54.379Z",
     "history": [
       {
-        "at": "2026-11-28T14:32:45.239Z",
+        "at": "2026-11-28T15:01:54.379Z",
         "price": 499900
       },
       {
-        "at": "2026-11-28T14:32:46.242Z",
+        "at": "2026-11-28T15:01:55.383Z",
         "price": 479900
       },
       {
-        "at": "2026-11-28T14:32:47.245Z",
+        "at": "2026-11-28T15:01:56.385Z",
         "price": 479900
       },
       {
-        "at": "2026-11-28T14:32:48.247Z",
+        "at": "2026-11-28T15:01:57.387Z",
         "price": 429900
       },
       {
-        "at": "2026-11-28T14:32:49.249Z",
+        "at": "2026-11-28T15:01:58.390Z",
         "price": 89990
       }
     ],
     "checks": [
       {
-        "at": "2026-11-28T14:32:45.239Z",
+        "at": "2026-11-28T15:01:54.379Z",
         "outcome": "read"
       },
       {
-        "at": "2026-11-28T14:32:46.242Z",
+        "at": "2026-11-28T15:01:55.383Z",
         "outcome": "read"
       },
       {
-        "at": "2026-11-28T14:32:47.245Z",
+        "at": "2026-11-28T15:01:56.385Z",
         "outcome": "read"
       },
       {
-        "at": "2026-11-28T14:32:48.247Z",
+        "at": "2026-11-28T15:01:57.387Z",
         "outcome": "read"
       },
       {
-        "at": "2026-11-28T14:32:49.249Z",
+        "at": "2026-11-28T15:01:58.390Z",
         "outcome": "read"
       }
     ],
     "rules": [
       {
-        "id": "01a22292-a3b7-756e-ab5f-5f3ff668f739",
+        "id": "01a222ad-544b-71c0-8d1b-b2187af142f4",
         "enabled": true,
         "kind": "below_target",
         "target": 450000
       },
       {
-        "id": "01a22292-a3b7-756e-ab5f-5f4034891285",
+        "id": "01a222ad-544b-71c0-8d1b-b2194f8d072b",
         "enabled": true,
         "kind": "new_low"
       }
     ],
     "offers": [
       {
-        "id": "01a22292-a3b7-756e-ab5f-5f3d5292e7a0",
+        "id": "01a222ad-544b-71c0-8d1b-b2161f0890cc",
         "store": "127.0.0.1",
         "host": "127.0.0.1",
         "url": "http://127.0.0.1:4545/p/console",
         "status": "active",
         "health": "healthy",
         "price": 429900,
-        "lastSeenAt": "2026-11-28T14:32:48.247Z",
+        "lastSeenAt": "2026-11-28T15:01:57.387Z",
         "best": false,
         "history": [
           {
-            "at": "2026-11-28T14:32:45.239Z",
+            "at": "2026-11-28T15:01:54.379Z",
             "price": 499900
           },
           {
-            "at": "2026-11-28T14:32:46.242Z",
+            "at": "2026-11-28T15:01:55.383Z",
             "price": 479900
           },
           {
-            "at": "2026-11-28T14:32:47.245Z",
+            "at": "2026-11-28T15:01:56.385Z",
             "price": 479900
           },
           {
-            "at": "2026-11-28T14:32:48.247Z",
+            "at": "2026-11-28T15:01:57.387Z",
             "price": 429900
           }
         ],
-        "manual": false
+        "manual": false,
+        "shipping": null
       },
       {
-        "id": "01a22292-b361-717c-81b7-160a4097956b",
+        "id": "01a222ad-63f6-736a-ba09-56183690252f",
         "store": "127.0.0.1",
         "host": "127.0.0.1",
         "url": "http://127.0.0.1:4545/p/fone",
         "status": "active",
         "health": "healthy",
         "price": 89990,
-        "lastSeenAt": "2026-11-28T14:32:49.249Z",
+        "lastSeenAt": "2026-11-28T15:01:58.390Z",
         "best": true,
         "history": [
           {
-            "at": "2026-11-28T14:32:49.249Z",
+            "at": "2026-11-28T15:01:58.390Z",
             "price": 89990
           }
         ],
-        "manual": false
+        "manual": false,
+        "shipping": null
       }
     ],
     "candidates": [],
     "searchedAt": null
   },
   "detailReal": {
-    "id": "01a22292-cfa8-709a-a226-517334e324d7",
+    "id": "01a222ad-8050-70f4-8f10-2b51d056391f",
     "name": "Console Sony PlayStation 5 Slim Digital 825GB",
     "host": "kabum.com.br",
     "store": "Kabum",
@@ -306,53 +308,65 @@
       null,
       429900
     ],
-    "lastSeenAt": "2026-11-28T14:32:56.488Z",
-    "lastCheckedAt": "2026-11-28T14:32:56.488Z",
+    "lastSeenAt": "2026-11-28T15:02:05.648Z",
+    "lastCheckedAt": "2026-11-28T15:02:05.648Z",
     "offerCount": 1,
     "hasImage": false,
-    "createdAt": "2026-11-28T14:32:56.488Z",
+    "createdAt": "2026-11-28T15:02:05.648Z",
     "history": [
       {
-        "at": "2026-11-28T14:32:56.488Z",
+        "at": "2026-11-28T15:02:05.648Z",
         "price": 429900
       }
     ],
     "checks": [
       {
-        "at": "2026-11-28T14:32:56.488Z",
+        "at": "2026-11-28T15:02:05.648Z",
         "outcome": "read"
       }
     ],
     "rules": [
       {
-        "id": "01a22292-cfa8-709a-a226-5174992c598e",
+        "id": "01a222ad-8050-70f4-8f10-2b528598e639",
         "enabled": true,
         "kind": "new_low"
       }
     ],
     "offers": [
       {
-        "id": "01a22292-cfa8-709a-a226-517249388556",
+        "id": "01a222ad-8050-70f4-8f10-2b50feecdab7",
         "store": "Kabum",
         "host": "kabum.com.br",
         "url": "https://www.kabum.com.br/produto/989702/console-sony-playstation-5-ssd-825gb-controle-sem-fio-dualsense-2-jogos-digitais-edicao-digital",
         "status": "active",
         "health": "healthy",
         "price": 429900,
-        "lastSeenAt": "2026-11-28T14:32:56.488Z",
+        "lastSeenAt": "2026-11-28T15:02:05.648Z",
         "best": false,
         "history": [
           {
-            "at": "2026-11-28T14:32:56.488Z",
+            "at": "2026-11-28T15:02:05.648Z",
             "price": 429900
           }
         ],
-        "manual": false
+        "manual": false,
+        "shipping": null
       }
     ],
     "candidates": [
       {
-        "id": "01a22293-a2cf-7426-88a0-218ca1ac10ff",
+        "id": "01a222ae-5ca7-73af-a648-751efb040572",
+        "store": "Amazon",
+        "url": "https://www.amazon.com.br/dp/B0GWNKJDCZ",
+        "title": "Sony PlayStation 5 Edição Digital 825GB 1 Controle",
+        "price": null,
+        "seller": null,
+        "match": "probable",
+        "reasons": ["title_similar"],
+        "opinion": null
+      },
+      {
+        "id": "01a222ae-5ca7-73af-a648-75217b978319",
         "store": "Amazon",
         "url": "https://www.amazon.com.br/dp/B0CQKJN2C6",
         "title": "PlayStation®5 Slim Edição Digital",
@@ -363,29 +377,7 @@
         "opinion": null
       },
       {
-        "id": "01a22293-a2cf-7426-88a0-218a7ef9913b",
-        "store": "Amazon",
-        "url": "https://www.amazon.com.br/dp/B0GWNKJDCZ",
-        "title": "Sony PlayStation 5 Edição Digital 825GB 1 Controle",
-        "price": 433667,
-        "seller": null,
-        "match": "probable",
-        "reasons": ["title_similar"],
-        "opinion": null
-      },
-      {
-        "id": "01a22293-a2cf-7426-88a0-218b9e54fb53",
-        "store": "Amazon",
-        "url": "https://www.amazon.com.br/dp/B0GWNFMG5L",
-        "title": "PlayStation 5 Slim Disk 1TB 1 Controle Branco Sony",
-        "price": null,
-        "seller": null,
-        "match": "different",
-        "reasons": ["capacity_conflict"],
-        "opinion": null
-      },
-      {
-        "id": "01a22293-a2cf-7426-88a0-218ea23d8862",
+        "id": "01a222ae-5ca7-73af-a648-752267863df9",
         "store": "Amazon",
         "url": "https://www.amazon.com.br/dp/B0GL96NJL5",
         "title": "Controle sem fio PlayStation DualSense™ – Midnight Black + Cabo USB para PC",
@@ -396,7 +388,18 @@
         "opinion": null
       },
       {
-        "id": "01a22293-a2cf-7426-88a0-218fabff1567",
+        "id": "01a222ae-5ca7-73af-a648-7520d5b23692",
+        "store": "Amazon",
+        "url": "https://www.amazon.com.br/dp/B0GWNFMG5L",
+        "title": "PlayStation 5 Slim Disk 1TB 1 Controle Branco Sony",
+        "price": 509900,
+        "seller": null,
+        "match": "different",
+        "reasons": ["capacity_conflict"],
+        "opinion": null
+      },
+      {
+        "id": "01a222ae-5ca7-73af-a648-7523519c54c6",
         "store": "Amazon",
         "url": "https://www.amazon.com.br/dp/B0CKZGY5B6",
         "title": "Sony PlayStation 5 Slim 1TB Spider-Man 2",
@@ -407,7 +410,7 @@
         "opinion": null
       },
       {
-        "id": "01a22293-a2cf-7426-88a0-218d844e2225",
+        "id": "01a222ae-5ca7-73af-a648-751f0347d9b5",
         "store": "Amazon",
         "url": "https://www.amazon.com.br/dp/B0CSPNDPKG",
         "title": "PlayStation®5 Slim Disk + 2 Jogos",
@@ -418,54 +421,54 @@
         "opinion": null
       }
     ],
-    "searchedAt": "2026-11-28T14:33:50.543Z"
+    "searchedAt": "2026-11-28T15:03:02.055Z"
   },
   "alerts": [
     {
-      "id": "01a22292-b362-7748-aff6-39e566964b27",
-      "itemId": "01a22292-a3b7-756e-ab5f-5f3e80b36b1d",
+      "id": "01a222ad-63f7-7048-9377-a0d313bc91fa",
+      "itemId": "01a222ad-544b-71c0-8d1b-b217fc1b754d",
       "itemName": "Console de teste",
       "store": "127.0.0.1",
       "kind": "new_low",
       "price": 89990,
       "previousPrice": 429900,
-      "createdAt": "2026-11-28T14:32:49.249Z",
+      "createdAt": "2026-11-28T15:01:58.390Z",
       "seen": false,
       "subject": "item"
     },
     {
-      "id": "01a22292-af78-77a3-9c4d-bbf9cfe7588c",
-      "itemId": "01a22292-a3b7-756e-ab5f-5f3e80b36b1d",
+      "id": "01a222ad-600c-7700-aa72-7c044838b20d",
+      "itemId": "01a222ad-544b-71c0-8d1b-b217fc1b754d",
       "itemName": "Console de teste",
       "store": "127.0.0.1",
       "kind": "new_low",
       "price": 429900,
       "previousPrice": 479900,
-      "createdAt": "2026-11-28T14:32:48.247Z",
+      "createdAt": "2026-11-28T15:01:57.387Z",
       "seen": false,
       "subject": "item"
     },
     {
-      "id": "01a22292-af78-77a3-9c4d-bbf8046fb359",
-      "itemId": "01a22292-a3b7-756e-ab5f-5f3e80b36b1d",
+      "id": "01a222ad-600c-7700-aa72-7c035716ec67",
+      "itemId": "01a222ad-544b-71c0-8d1b-b217fc1b754d",
       "itemName": "Console de teste",
       "store": "127.0.0.1",
       "kind": "below_target",
       "price": 429900,
       "previousPrice": 479900,
-      "createdAt": "2026-11-28T14:32:48.247Z",
+      "createdAt": "2026-11-28T15:01:57.387Z",
       "seen": false,
       "subject": "item"
     },
     {
-      "id": "01a22292-a7a3-767b-a275-d6a4b8b47ebd",
-      "itemId": "01a22292-a3b7-756e-ab5f-5f3e80b36b1d",
+      "id": "01a222ad-5837-70f7-b3de-69c9a01a09c9",
+      "itemId": "01a222ad-544b-71c0-8d1b-b217fc1b754d",
       "itemName": "Console de teste",
       "store": "127.0.0.1",
       "kind": "new_low",
       "price": 479900,
       "previousPrice": 499900,
-      "createdAt": "2026-11-28T14:32:46.242Z",
+      "createdAt": "2026-11-28T15:01:55.383Z",
       "seen": false,
       "subject": "item"
     }
@@ -490,8 +493,8 @@
   ],
   "diagnostics": {
     "online": true,
-    "lastRunAt": "2026-11-28T14:32:56.488Z",
-    "nextRunAt": "2026-11-28T20:32:48.247Z",
+    "lastRunAt": "2026-11-28T15:02:05.648Z",
+    "nextRunAt": "2026-11-28T21:01:57.387Z",
     "pendingAlerts": 4,
     "databaseBytes": 4096,
     "imageCount": 0,
@@ -499,7 +502,7 @@
   },
   "flights": [
     {
-      "id": "01a22293-a2cf-7426-88a0-21902f37a926",
+      "id": "01a222ae-5ca7-73af-a648-7524b4d8e183",
       "origin": "São Paulo (GRU)",
       "destination": "Salvador",
       "windowStart": "2027-01-27",
@@ -508,7 +511,7 @@
       "departAfter": "18:00",
       "passengers": 1,
       "health": "healthy",
-      "lastCheckedAt": "2026-11-28T14:33:52.176Z",
+      "lastCheckedAt": "2026-11-28T15:03:02.723Z",
       "verdict": "low",
       "verdictAmount": 11600,
       "days": [
@@ -526,14 +529,14 @@
       ],
       "history": [
         {
-          "at": "2026-11-28T14:33:52.176Z",
+          "at": "2026-11-28T15:03:02.723Z",
           "price": 31500
         }
       ]
     }
   ],
   "flight": {
-    "id": "01a22293-a2cf-7426-88a0-21902f37a926",
+    "id": "01a222ae-5ca7-73af-a648-7524b4d8e183",
     "origin": "São Paulo (GRU)",
     "destination": "Salvador",
     "windowStart": "2027-01-27",
@@ -542,7 +545,7 @@
     "departAfter": "18:00",
     "passengers": 1,
     "health": "healthy",
-    "lastCheckedAt": "2026-11-28T14:33:52.176Z",
+    "lastCheckedAt": "2026-11-28T15:03:02.723Z",
     "verdict": "low",
     "verdictAmount": 11600,
     "days": [
@@ -560,13 +563,13 @@
     ],
     "history": [
       {
-        "at": "2026-11-28T14:33:52.176Z",
+        "at": "2026-11-28T15:03:02.723Z",
         "price": 31500
       }
     ],
     "checks": [
       {
-        "at": "2026-11-28T14:33:52.176Z",
+        "at": "2026-11-28T15:03:02.723Z",
         "verdict": "low",
         "days": [
           {

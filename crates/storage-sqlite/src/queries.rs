@@ -76,6 +76,8 @@ pub struct OfferView {
     pub history: Vec<PricePoint>,
     /// The price is typed by the user, not read from the store.
     pub manual: bool,
+    /// Shipping the person typed for this store (0 is free), `None` when not informed.
+    pub shipping: Option<i64>,
 }
 
 /// A search result waiting for the user's verdict (Phase 6 review card).
@@ -228,6 +230,7 @@ struct OfferRow {
     last_outcome: Option<OutcomeKind>,
     last_checked_at: Option<i64>,
     manual: bool,
+    shipping: Option<i64>,
 }
 
 impl Database {
@@ -277,6 +280,7 @@ impl Database {
                     price: o.last_price,
                     last_seen_at: o.last_read_at.map(iso_utc),
                     manual: o.manual,
+                    shipping: o.shipping,
                     best: rows.len() > 1 && best_url == Some(&o.url),
                     history: reads
                         .iter()
@@ -417,6 +421,24 @@ impl Database {
         })
     }
 
+    /// Keeps the shipping the person typed for one store (`None` clears it, 0 is free). Display only: it is not part
+    /// of the item's state, so it does not go through the aggregate.
+    ///
+    /// # Errors
+    /// `NotFound` for an unknown offer, `Storage`.
+    pub fn set_offer_shipping(&self, offer_id: &str, shipping: Option<i64>) -> Result<()> {
+        let changed = self.read(|c| {
+            c.execute(
+                "UPDATE offers SET shipping_minor = ?2 WHERE id = ?1",
+                params![offer_id, shipping],
+            )
+        })?;
+        if changed == 0 {
+            return Err(watch::WatchError::NotFound);
+        }
+        Ok(())
+    }
+
     /// Settings → Diagnóstico.
     ///
     /// # Errors
@@ -490,7 +512,7 @@ fn summary_and_offers(
         "SELECT o.url, o.host, o.status, o.interval_minutes, ob.price_minor, ob.observed_at,
                 (SELECT outcome FROM checks WHERE offer_id = o.id ORDER BY checked_at DESC, rowid DESC LIMIT 1),
                 (SELECT MAX(checked_at) FROM checks WHERE offer_id = o.id),
-                COALESCE(NULLIF(o.store, ''), o.host), o.id, o.manual
+                COALESCE(NULLIF(o.store, ''), o.host), o.id, o.manual, o.shipping_minor
          FROM offers o
          LEFT JOIN observations ob ON ob.rowid = (SELECT rowid FROM observations WHERE offer_id = o.id
                                                   ORDER BY observed_at DESC, rowid DESC LIMIT 1)
@@ -511,6 +533,7 @@ fn summary_and_offers(
                 last_outcome: outcome.as_deref().and_then(OutcomeKind::parse),
                 last_checked_at: r.get(7)?,
                 manual: r.get(10)?,
+                shipping: r.get(11)?,
             })
         })?
         .collect::<rusqlite::Result<_>>()?;

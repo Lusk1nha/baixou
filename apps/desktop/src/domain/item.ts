@@ -58,6 +58,8 @@ export type Offer = {
   best: boolean;
   /** The price is one the person typed: the app does not read this store. */
   manual: boolean;
+  /** Shipping the person typed for this store (0 is free); `null` when not informed. Only for comparing stores. */
+  shipping: Money | null;
   /** Every read of this store, oldest first. */
   history: PricePoint[];
 };

@@ -1,4 +1,4 @@
-import { ExternalLink, Loader2, Pencil, Plus, Search, Trophy, X } from 'lucide-react';
+import { ExternalLink, Loader2, Pencil, Plus, Search, Trophy, Truck, X } from 'lucide-react';
 import { useRef, useState, type SubmitEvent } from 'react';
 import { toast } from 'sonner';
 
@@ -19,7 +19,9 @@ import {
   useManualSearches,
   useOpenManualSearch,
   useSetOfferPrice,
+  useSetOfferShipping,
 } from '../../application/item-queries';
+import { bestOffer, totalPrice } from '../../domain/item';
 import { itemStrings as s } from '../../strings';
 import { FoundOffers } from './FoundOffers';
 import { storeColors } from './store-colors';
@@ -29,11 +31,8 @@ const t = s.offers;
 /** The item's stores (D15): each one's price and health, the best one marked, and "add another store". */
 export function OffersPanel({ item }: { item: WatchItemDetail }) {
   const only = item.offers.length === 1;
-  // The best fresh price: what every other store is compared with.
-  const fresh = item.offers.flatMap((o) =>
-    o.health === 'healthy' && o.price !== null ? [o.price] : [],
-  );
-  const bestPrice = fresh.length ? Math.min(...fresh) : null;
+  // What every other store is compared with: the best fresh price, with the shipping typed when there is any.
+  const best = bestOffer(item.offers);
   // Here, not in the row: the row unmounts when its store leaves, and its callbacks would not run.
   const drop = useDropOffer();
   const onDrop = (offer: Offer) => {
@@ -59,7 +58,7 @@ export function OffersPanel({ item }: { item: WatchItemDetail }) {
             key={offer.id}
             offer={offer}
             index={index}
-            bestPrice={bestPrice}
+            best={best}
             itemId={item.id}
             only={only}
             busy={drop.isPending}
@@ -77,7 +76,7 @@ export function OffersPanel({ item }: { item: WatchItemDetail }) {
 type OfferRowProps = {
   offer: Offer;
   index: number;
-  bestPrice: Money | null;
+  best: ReturnType<typeof bestOffer>;
   itemId: string;
   only: boolean;
   busy: boolean;
@@ -122,23 +121,26 @@ function SearchButton({ item }: { item: WatchItemDetail }) {
   );
 }
 
-function OfferRow({ offer, index, bestPrice, itemId, only, busy, onDrop }: OfferRowProps) {
+function OfferRow({ offer, index, best, itemId, only, busy, onDrop }: OfferRowProps) {
   const openPage = useOpenPage();
   const [typing, setTyping] = useState(false);
+  const [shipping, setShipping] = useState(false);
   const pencil = useRef<HTMLButtonElement>(null);
+  const truck = useRef<HTMLButtonElement>(null);
   const fresh = offer.health === 'healthy';
+  const isBest = best.id === offer.id;
+  const total = totalPrice(offer);
 
   const color = storeColors[index % storeColors.length];
+  const compared = best.byTotal ? total : offer.price;
   const more =
-    fresh && !offer.best && offer.price !== null && bestPrice !== null
-      ? offer.price - bestPrice
-      : 0;
+    fresh && !isBest && compared !== null && best.total !== null ? compared - best.total : 0;
 
   return (
     <li
       className={cn(
         'flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border p-4 transition-colors',
-        offer.best ? 'border-price-down/50 bg-price-down-bg/40' : 'hover:border-foreground/25',
+        isBest ? 'border-price-down/50 bg-price-down-bg/40' : 'hover:border-foreground/25',
       )}
     >
       <span
@@ -151,7 +153,7 @@ function OfferRow({ offer, index, bestPrice, itemId, only, busy, onDrop }: Offer
       <div className="min-w-0 flex-1 basis-40">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-base font-semibold">{offer.store}</span>
-          {offer.best ? (
+          {isBest ? (
             <span className="inline-flex h-6 items-center gap-1 rounded-full bg-price-down px-2.5 text-xs font-semibold text-background">
               <Trophy className="size-3" aria-hidden />
               {t.best}
@@ -171,15 +173,24 @@ function OfferRow({ offer, index, bestPrice, itemId, only, busy, onDrop }: Offer
         <p
           className={cn(
             'text-2xl leading-none font-bold tracking-tight tabular-nums',
-            offer.best && 'text-price-down',
+            isBest && 'text-price-down',
             !fresh && 'text-muted-foreground',
           )}
         >
           {offer.price === null ? t.noPrice : formatMoney(offer.price)}
         </p>
+        {offer.shipping !== null && total !== null ? (
+          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+            {offer.shipping === 0
+              ? t.shipping.lineFree
+              : t.shipping.line(formatMoney(offer.shipping), formatMoney(total))}
+          </p>
+        ) : null}
         {more > 0 ? (
           <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-            {t.moreThanBest(formatMoney(more))}
+            {best.byTotal
+              ? t.shipping.moreThanBest(formatMoney(more))
+              : t.moreThanBest(formatMoney(more))}
           </p>
         ) : null}
       </div>
@@ -200,6 +211,23 @@ function OfferRow({ offer, index, bestPrice, itemId, only, busy, onDrop }: Offer
             <Pencil />
           </TooltipTrigger>
           <TooltipContent>{t.setPrice(offer.store)}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t.shipping.set(offer.store)}
+                aria-expanded={shipping}
+                ref={truck}
+                onClick={() => setShipping((v) => !v)}
+              />
+            }
+          >
+            <Truck />
+          </TooltipTrigger>
+          <TooltipContent>{t.shipping.set(offer.store)}</TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger
@@ -234,6 +262,16 @@ function OfferRow({ offer, index, bestPrice, itemId, only, busy, onDrop }: Offer
           <TooltipContent>{only ? t.dropLast : t.drop(offer.store)}</TooltipContent>
         </Tooltip>
       </div>
+      {shipping ? (
+        <ShippingForm
+          itemId={itemId}
+          offer={offer}
+          onDone={() => {
+            setShipping(false);
+            truck.current?.focus();
+          }}
+        />
+      ) : null}
       {typing ? (
         <ManualPrice
           itemId={itemId}
@@ -245,6 +283,97 @@ function OfferRow({ offer, index, bestPrice, itemId, only, busy, onDrop }: Offer
         />
       ) : null}
     </li>
+  );
+}
+
+/** The shipping the store charges this person: typed, "free" or cleared. Only compares stores. */
+function ShippingForm({
+  itemId,
+  offer,
+  onDone,
+}: {
+  itemId: string;
+  offer: Offer;
+  onDone: () => void;
+}) {
+  const save = useSetOfferShipping();
+  const [text, setText] = useState('');
+  const [invalid, setInvalid] = useState(false);
+  const inputId = `shipping-${offer.id}`;
+  const keep = (shipping: Money | null) =>
+    save.mutate(
+      { id: itemId, offerId: offer.id, shipping },
+      {
+        onSuccess: () => {
+          toast.success(t.shipping.saved(offer.store));
+          onDone();
+        },
+      },
+    );
+  const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const value = parseMoney(text);
+    if (value === null) setInvalid(true);
+    else keep(value);
+  };
+  const error = invalid ? t.shipping.invalid : save.error ? errorText(save.error) : null;
+
+  return (
+    <form
+      onSubmit={onSubmit}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onDone();
+      }}
+      className="basis-full rounded-xl bg-muted/60 p-3"
+    >
+      <label htmlFor={inputId} className="text-sm font-medium">
+        {t.shipping.label(offer.store)}
+      </label>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Input
+          id={inputId}
+          autoFocus
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="R$ 0,00"
+          value={text}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={`${inputId}-hint`}
+          onChange={(e) => {
+            setText(e.target.value);
+            setInvalid(false);
+            save.reset();
+          }}
+          className="min-w-0 flex-1 basis-40 bg-card"
+        />
+        <Button type="submit" disabled={save.isPending}>
+          {t.shipping.save}
+        </Button>
+        <Button type="button" variant="outline" disabled={save.isPending} onClick={() => keep(0)}>
+          {t.shipping.free}
+        </Button>
+        {offer.shipping !== null ? (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={save.isPending}
+            onClick={() => keep(null)}
+          >
+            {t.shipping.clear}
+          </Button>
+        ) : null}
+        <Button type="button" variant="ghost" onClick={onDone}>
+          {t.cancel}
+        </Button>
+      </div>
+      <p
+        id={`${inputId}-hint`}
+        role={error ? 'alert' : undefined}
+        className={cn('mt-2 text-xs', error ? 'text-destructive' : 'text-muted-foreground')}
+      >
+        {error ?? t.shipping.hint}
+      </p>
+    </form>
   );
 }
 

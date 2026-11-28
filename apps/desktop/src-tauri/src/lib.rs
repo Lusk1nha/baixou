@@ -113,6 +113,7 @@ pub fn run() -> tauri::Result<()> {
             items::manual_searches,
             items::open_manual_search,
             items::set_offer_price,
+            items::set_offer_shipping,
             items::find_offers,
             items::accept_candidate,
             items::reject_candidate,

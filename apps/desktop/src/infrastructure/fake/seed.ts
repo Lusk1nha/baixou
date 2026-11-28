@@ -362,6 +362,7 @@ export function seedItems(now: number): WatchItemDetail[] {
         lastSeenAt: seen?.at ?? null,
         best: false,
         manual: false,
+        shipping: null,
         history,
       };
     });

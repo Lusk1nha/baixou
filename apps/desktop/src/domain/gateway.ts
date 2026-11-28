@@ -39,6 +39,12 @@ export type Gateway = {
   dropOffer(itemId: string, offerId: string): Promise<WatchItemDetail>;
   /** Records a price the person typed for one store (one the app cannot read, or read wrong). */
   setOfferPrice(itemId: string, offerId: string, price: Money): Promise<WatchItemDetail>;
+  /** Keeps the shipping the person typed for a store (`null` clears it, 0 is free). */
+  setOfferShipping(
+    itemId: string,
+    offerId: string,
+    shipping: Money | null,
+  ): Promise<WatchItemDetail>;
   /** Stores the app cannot search itself (they block it) that the item is not in yet. */
   manualSearches(itemId: string): Promise<ManualSearch[]>;
   /** Opens one of them in the browser, searching for the item. */

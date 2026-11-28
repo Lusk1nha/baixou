@@ -189,3 +189,13 @@ and "Depois" (hides that version, in `localStorage`). It installs nothing: the p
 A self-updating build needs `tauri-plugin-updater`, a signing key kept as a CI secret and a `latest.json` per release.
 There is no setting to turn the check off. **Revisit when:** more than a handful of people use it (then the updater), or
 anyone minds the daily request (then a switch in Settings).
+
+## D26 — Shipping is typed by the person and only compares stores
+
+Shipping depends on the address and no store page publishes it (the saved Kabum, Samsung and Amazon pages carry no
+`shippingDetails`), so Baixou does not guess it. The person can type what a store charges them (0 is free) on each store of
+an item; the item page then shows "+ frete = total" and marks the best store by price plus shipping. Goals, the chart and
+alerts stay on the store's own price, so history is not rewritten. Stored in `offers.shipping_minor` (migration 0009), outside
+the aggregate. **Revisit when:** the person asks for goals on the total (then it becomes part of the item's price rule and the
+history needs a decision), or a store starts publishing a shipping quote for a postcode.
+

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Candidate, CheckEntry } from '@/domain';
+import type { Candidate, CheckEntry, Offer } from '@/domain';
 
 import {
   preTicked,
+  bestOffer,
   chartPoints,
   lowestPoint,
   periodStats,
@@ -168,5 +169,39 @@ describe('priceVerdict', () => {
     expect(
       priceVerdict(series([50, 40, 30, 20, 10, 0], [100, 100, 90, 100, 100, 112]), now),
     ).toEqual({ kind: 'high' });
+  });
+});
+
+describe('bestOffer', () => {
+  const offer = (
+    id: string,
+    price: number | null,
+    shipping: number | null,
+    best = false,
+  ): Offer => ({
+    id,
+    store: id,
+    host: `${id}.com.br`,
+    url: `https://${id}.com.br/p`,
+    status: 'active',
+    health: 'healthy',
+    price,
+    lastSeenAt: null,
+    best,
+    manual: false,
+    shipping,
+    history: [],
+  });
+
+  it('keeps the backend pick while no shipping was typed', () => {
+    const offers = [offer('a', 100_00, null), offer('b', 90_00, null, true)];
+    expect(bestOffer(offers)).toEqual({ id: 'b', total: 90_00, byTotal: false });
+  });
+  it('ranks by price plus shipping once one was typed', () => {
+    const offers = [offer('a', 100_00, 0), offer('b', 90_00, 29_90, true)];
+    expect(bestOffer(offers)).toEqual({ id: 'a', total: 100_00, byTotal: true });
+  });
+  it('marks nobody when there is a single store', () => {
+    expect(bestOffer([offer('a', 100_00, 0)]).id).toBeNull();
   });
 });

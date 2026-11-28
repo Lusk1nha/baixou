@@ -97,6 +97,7 @@ export const itemDetail = itemSummary.extend({
       lastSeenAt: iso.nullable(),
       best: z.boolean(),
       manual: z.boolean(),
+      shipping: money.nullable(),
       history: z.array(z.object({ at: iso, price: money.nullable() })),
     }),
   ),

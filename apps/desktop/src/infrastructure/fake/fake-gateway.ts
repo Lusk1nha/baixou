@@ -180,6 +180,7 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
         lastSeenAt: at,
         best: false,
         manual,
+        shipping: null,
         history: [{ at, price }],
       },
     ];
@@ -248,6 +249,7 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
             lastSeenAt: at,
             best: false,
             manual: false,
+            shipping: null,
             history: [{ at, price }],
           },
         ],
@@ -374,6 +376,13 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
           : o,
       );
       return wait(replace(summarise({ ...item, offers, history: bestSeries(offers) })));
+    },
+
+    setOfferShipping: async (id, offerId, shipping) => {
+      const item = find(id);
+      await wait(undefined);
+      const offers = item.offers.map((o) => (o.id === offerId ? { ...o, shipping } : o));
+      return wait(replace(summarise({ ...item, offers })));
     },
 
     manualSearches: async (id) => {

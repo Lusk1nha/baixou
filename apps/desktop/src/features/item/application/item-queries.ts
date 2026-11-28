@@ -119,6 +119,25 @@ export function useSetOfferPrice() {
   });
 }
 
+/** The shipping typed for one store; `null` clears it. */
+export function useSetOfferShipping() {
+  const gateway = useGateway();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      offerId,
+      shipping,
+    }: {
+      id: string;
+      offerId: string;
+      shipping: Money | null;
+    }) => gateway.setOfferShipping(id, offerId, shipping),
+    meta: { inlineError: true },
+    onSuccess: (item, { id }) => client.setQueryData(keys.item(id), item),
+  });
+}
+
 /** Discovery (Phase 6): search other stores, then accept or discard what was found. */
 function useCandidateStep<V>(
   run: (gateway: Gateway, id: string, value: V) => Promise<WatchItemDetail>,

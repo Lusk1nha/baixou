@@ -69,7 +69,7 @@ Brazilian stores show several prices for one product (S1: Kabum's JSON-LD `price
 another; Samsung shows an `Offer` and a cheaper `AggregateOffer.lowPrice`). To compare stores fairly, every extractor
 follows one rule: **`price` is the lowest price anyone can pay for one new unit, in stock, today** (Pix/cash included);
 the card/list price goes in `list_minor` when the page shows it. Instalments ("12x sem juros") are not a price. **Shipping
-is not included** (it depends on the CEP and usually needs a cart); the UI says "frete não incluso" where stores are compared.
+is not included** (it depends on the CEP and usually needs a cart); the person can type it per store, and only the comparison between stores uses it (D26).
 
 ### The fetch ladder (anti-block)
 

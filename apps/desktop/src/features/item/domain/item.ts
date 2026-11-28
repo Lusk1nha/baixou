@@ -1,4 +1,11 @@
-import { checkTone, type Candidate, type CheckEntry, type PricePoint } from '@/domain';
+import {
+  checkTone,
+  type Candidate,
+  type CheckEntry,
+  type Money,
+  type Offer,
+  type PricePoint,
+} from '@/domain';
 
 export const periods = [7, 30, 90, 0] as const;
 export type Period = (typeof periods)[number];
@@ -121,4 +128,32 @@ export function priceVerdict(history: PricePoint[], now = Date.now()): PriceVerd
   if (last.price <= median * 0.95) return { kind: 'good' };
   if (last.price >= median * 1.08) return { kind: 'high' };
   return null;
+}
+
+/** What the person pays at a store: the price plus the shipping they typed (none typed counts as 0). */
+export const totalPrice = (offer: Offer): Money | null =>
+  offer.price === null ? null : offer.price + (offer.shipping ?? 0);
+
+/** The best store to buy from. Once any store has a shipping typed, by price plus shipping; otherwise the backend's
+ * pick (the lowest price). Only among stores that read fresh, and only when there is more than one store. */
+export function bestOffer(offers: Offer[]): {
+  id: string | null;
+  total: Money | null;
+  byTotal: boolean;
+} {
+  const fresh = offers.filter((o) => o.health === 'healthy' && o.price !== null);
+  const byTotal = fresh.some((o) => o.shipping !== null);
+  if (!byTotal) {
+    const prices = fresh.map((o) => o.price ?? 0);
+    return {
+      id: offers.find((o) => o.best)?.id ?? null,
+      total: prices.length ? Math.min(...prices) : null,
+      byTotal,
+    };
+  }
+  const ranked = fresh
+    .map((o) => ({ id: o.id, total: totalPrice(o) ?? 0, price: o.price ?? 0 }))
+    .toSorted((a, b) => a.total - b.total || a.price - b.price);
+  const top = ranked[0];
+  return { id: offers.length > 1 ? (top?.id ?? null) : null, total: top?.total ?? null, byTotal };
 }
