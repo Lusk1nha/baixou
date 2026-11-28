@@ -100,6 +100,12 @@ title (it has no EAN), VTEX stores by EAN. Never search Amazon by model code alo
 holds; build it in `watch/domain/matching` with this fixture as its first test. Not tried: Magazine Luiza, Casas Bahia,
 Mercado Livre (blocked, S4), and the author's own items (none saved yet): rerun on them when there are some.
 
+**Follow-up (2026-11-28): EAN at Kabum and model code at Amazon, decided from the table above, not built.** Kabum answers
+an EAN search with nothing (0 of 6 not indexed, and its pages carry no GTIN to search with), and Amazon answers a model
+code mostly with accessories and ads, which the policy would veto one by one while each search still costs a polite request.
+Amazon by EAN (6 of 6) and by title (the right product among variants) already find what a model search would. **Revisit
+when** S6 on the people's own products shows a miss that only a model search would have found.
+
 ## S3 — Google Flights
 
 2026-11-28, from the author's residential IP, 4 requests at least 10 s apart (3 with `curl` and Chrome headers, one in a
