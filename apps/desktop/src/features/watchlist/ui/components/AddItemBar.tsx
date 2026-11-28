@@ -223,7 +223,7 @@ export function AddItemBar({ autoFocus }: { autoFocus?: boolean }) {
   const open = preview.isPending || preview.data !== undefined;
 
   return (
-    <div className="rounded-2xl border bg-card shadow-xs">
+    <div className="rounded-3xl border bg-card shadow-card">
       <form onSubmit={onSubmit} className="flex gap-2 p-2">
         <div className="relative flex-1">
           <Link2

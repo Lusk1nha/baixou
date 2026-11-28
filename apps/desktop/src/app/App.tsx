@@ -9,6 +9,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { GatewayProvider } from './providers/GatewayProvider';
 import { errorText } from '@/shared/i18n/strings';
+import { syncPalette } from '@/shared/state/palette';
 import { syncTheme } from '@/shared/state/theme';
 
 import { LiveUpdates } from './providers/LiveUpdates';
@@ -25,6 +26,7 @@ export function App() {
   );
 
   useEffect(() => syncTheme(), []);
+  useEffect(() => syncPalette(), []);
 
   return (
     <GatewayProvider>

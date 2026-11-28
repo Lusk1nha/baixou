@@ -37,9 +37,19 @@ function BackLink() {
   );
 }
 
-function Fact({ label, children, hint }: { label: string; children: ReactNode; hint?: ReactNode }) {
+function Fact({
+  label,
+  children,
+  hint,
+  className,
+}: {
+  label: string;
+  children: ReactNode;
+  hint?: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="min-w-0 rounded-2xl border bg-card px-4 py-3 shadow-xs">
+    <div className={cn('min-w-0 rounded-3xl border bg-card px-5 py-4 shadow-card', className)}>
       <p className="text-xs text-muted-foreground">{label}</p>
       <div className="mt-1 text-lg font-semibold tracking-tight tabular-nums">{children}</div>
       {hint ? <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div> : null}
@@ -86,7 +96,7 @@ export function ItemPage({ id }: { id: string }) {
     return (
       <>
         <BackLink />
-        <div className="rounded-2xl border bg-card">
+        <div className="rounded-3xl border bg-card">
           {notFound ? (
             <EmptyState icon={PackageSearch} title={s.notFoundTitle} description={s.notFoundBody} />
           ) : (
@@ -106,27 +116,57 @@ export function ItemPage({ id }: { id: string }) {
   return (
     <>
       <BackLink />
-      <header className="pb-6">
-        <div className="flex items-center gap-4">
-          <ProductImage category={item.category} className="size-16 rounded-2xl" />
-          <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-balance">{item.name}</h1>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <span>{item.store}</span>
-              <HealthBadge health={item.health} />
+      <header className="mb-6 overflow-hidden rounded-3xl border bg-card p-5 shadow-card sm:p-6">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 items-start gap-4">
+            <ProductImage category={item.category} className="size-14 rounded-2xl sm:size-16" />
+            <div className="min-w-0">
+              <h1 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
+                {item.name}
+              </h1>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <span>{item.store}</span>
+                <HealthBadge health={item.health} />
+              </div>
+            </div>
+          </div>
+          <div className="sm:text-right">
+            <p className="text-xs text-muted-foreground">{s.priceNow}</p>
+            <p
+              className={cn(
+                'text-4xl font-semibold tracking-tight tabular-nums',
+                !fresh && 'text-muted-foreground',
+              )}
+            >
+              {item.price === null ? '—' : formatMoney(item.price)}
+            </p>
+            <div className="mt-0.5">
+              {fresh ? (
+                <PriceDelta
+                  current={item.price}
+                  before={item.previousPrice}
+                  flatLabel={`${strings.common.noChange} ${s.sinceLastCheck}`}
+                  showPercent
+                  className="text-sm"
+                />
+              ) : item.lastSeenAt ? (
+                <span className="text-xs text-muted-foreground">
+                  {strings.common.lastSeenAgo(formatRelative(item.lastSeenAt))}
+                </span>
+              ) : null}
             </div>
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-5 flex flex-wrap items-center gap-2 border-t pt-4">
+          <Button onClick={() => actions.checkNow(item)} disabled={checking}>
+            <RefreshCw className={cn(checking && 'animate-spin')} />
+            {strings.common.checkNow}
+          </Button>
           <Button variant="outline" onClick={() => openPage(item.url)}>
             <ExternalLink />
             {strings.common.openPage}
           </Button>
           <MarkBoughtDialog itemId={item.id} price={item.price} />
-          <Button onClick={() => actions.checkNow(item)} disabled={checking}>
-            <RefreshCw className={cn(checking && 'animate-spin')} />
-            {strings.common.checkNow}
-          </Button>
           <ItemActionsMenu item={item} />
         </div>
       </header>
@@ -134,7 +174,7 @@ export function ItemPage({ id }: { id: string }) {
       {!fresh ? (
         <div
           className={cn(
-            'mb-6 flex items-start gap-3 rounded-2xl px-4 py-3 text-sm',
+            'mb-6 flex items-start gap-3 rounded-3xl px-4 py-3 text-sm',
             toneClasses[view.tone],
           )}
         >
@@ -147,27 +187,9 @@ export function ItemPage({ id }: { id: string }) {
       ) : null}
 
       <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
           <Fact
-            label={s.priceNow}
-            hint={
-              fresh ? (
-                <PriceDelta
-                  current={item.price}
-                  before={item.previousPrice}
-                  flatLabel={`${strings.common.noChange} ${s.sinceLastCheck}`}
-                  showPercent
-                />
-              ) : item.lastSeenAt ? (
-                strings.common.lastSeenAgo(formatRelative(item.lastSeenAt))
-              ) : null
-            }
-          >
-            <span className={cn(!fresh && 'text-muted-foreground')}>
-              {item.price === null ? '—' : formatMoney(item.price)}
-            </span>
-          </Fact>
-          <Fact
+            className="col-span-2 sm:col-span-1"
             label={s.goal}
             hint={
               toGoal === null ? null : toGoal <= 0 ? (

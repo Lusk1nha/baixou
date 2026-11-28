@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Bell, Laptop, List, Moon, Plus, Settings, Sun } from 'lucide-react';
+import { Bell, Laptop, List, Moon, Palette, Plus, Settings, Sun } from 'lucide-react';
 import { useEffect } from 'react';
 
 import {
@@ -16,6 +16,7 @@ import { HealthBadge } from '@/shared/ui/HealthBadge';
 import { ProductImage } from '@/shared/ui/ProductImage';
 import { formatMoney } from '@/shared/format/format';
 import { strings } from '@/shared/i18n/strings';
+import { palettes, usePaletteStore } from '@/shared/state/palette';
 import { useThemeStore } from '@/shared/state/theme';
 import { useUiStore } from '@/shared/state/ui';
 
@@ -36,6 +37,7 @@ export function CommandPalette() {
   const setOpen = useUiStore((state) => state.setPaletteOpen);
   const requestFocusAdd = useUiStore((state) => state.requestFocusAdd);
   const setTheme = useThemeStore((state) => state.setTheme);
+  const setPalette = usePaletteStore((state) => state.setPalette);
   const navigate = useNavigate();
   const { data: items } = useItems();
 
@@ -123,6 +125,14 @@ export function CommandPalette() {
               <Laptop />
               {strings.theme.system}
             </CommandItem>
+          </CommandGroup>
+          <CommandGroup heading={strings.palette.label}>
+            {palettes.map((name) => (
+              <CommandItem key={name} onSelect={() => run(() => setPalette(name))}>
+                <Palette />
+                {strings.palette[name]}
+              </CommandItem>
+            ))}
           </CommandGroup>
         </CommandList>
       </Command>

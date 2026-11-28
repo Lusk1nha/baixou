@@ -21,11 +21,11 @@ Components, screens and charts only see layer 3 (classes) or `var(--token)`. Tok
   `--destructive`, `--border`, `--ring`, `--chart-1…5`), kept with their names so generated components work unchanged.
 - Ours, added next to them:
 
-| Token                         | Meaning                                                 |
-| ----------------------------- | ------------------------------------------------------- |
-| `--price-down` / `--price-up` | Price fell (green) / rose (red), with a matching `-bg`  |
+| Token                                   | Meaning                                                                                      |
+| --------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `--price-down` / `--price-up`           | Price fell (green) / rose (red), with a matching `-bg`                                       |
 | `--status-ok`, `-warn`, `-bad`, `-idle` | Item health: healthy, stale, blocked or not found, paused or out of stock, each with a `-bg` |
-| `--goal`                      | The dashed goal line and "on goal" highlights           |
+| `--goal`                                | The dashed goal line and "on goal" highlights                                                |
 
 ## Rules
 
@@ -35,7 +35,16 @@ Components, screens and charts only see layer 3 (classes) or `var(--token)`. Tok
 - Colour never carries meaning alone: a health state or a price change always has an icon or a word as well.
 - Prices use tabular figures. Font: Inter Variable.
 
+## Palettes
+
+Ocean (sky blue) is the default. `indigo` and `aurora` are alternatives selected by `<html data-palette="…">`; each block in
+`theme.css` only overrides `--hue` (the tint of every neutral) and the `--brand-*` scale, so no component changes. The choice
+lives in `shared/state/palette.ts` (persisted, applied before React by `public/boot.js`) and is changed from the `Ctrl K`
+palette. Price down/up and status colours are the same in every palette because they carry meaning.
+
+Shape tokens next to the brand: `--radius`, `--elevation-card` (class `shadow-card`), `--ease-out`.
+
 ## Choosing the identity
 
-The accent colour and the shadcn preset are decided in Phase 1 by trying two or three options on the real watchlist with fake
-data, in light and dark. The decision is recorded in [DECISIONS.md](DECISIONS.md).
+Ocean was chosen over Indigo, Aurora, Amber and Graphite after seeing all five on the real list, light and dark. Layout B
+(product cards in a grid, item with a price hero and a full-width chart) came with it.

@@ -7,4 +7,8 @@
   var dark =
     pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('dark', dark);
+  try {
+    var palette = JSON.parse(localStorage.getItem('baixou-palette') || '{}').state?.palette;
+    if (palette && palette !== 'ocean') document.documentElement.dataset.palette = palette;
+  } catch (e) {}
 })();

@@ -34,44 +34,42 @@ function GoalBadge({ item }: { item: WatchItemSummary }) {
   );
 }
 
-export function WatchRow({ item }: { item: WatchItemSummary }) {
+export function WatchCard({ item }: { item: WatchItemSummary }) {
   const fresh = item.health === 'healthy';
   const onGoal = isOnGoal(item);
 
   return (
-    <div
+    <article
       className={cn(
-        'group relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border bg-card px-3 py-3 shadow-xs transition-[border-color,box-shadow] hover:border-foreground/15 hover:shadow-sm sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:gap-4 sm:px-4 sm:py-3.5',
+        'group relative flex h-full flex-col gap-3 rounded-3xl border bg-card p-4 shadow-card transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0',
         onGoal && 'border-price-down/40 hover:border-price-down/60',
       )}
     >
-      <ProductImage category={item.category} className="hidden sm:flex" />
-      <div className="min-w-0">
-        <Link
-          to="/item/$id"
-          params={{ id: item.id }}
-          className="block truncate text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50 sm:text-base"
-        >
-          {item.name}
-        </Link>
-        <div className="mt-1 flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-muted px-2 text-[11px] leading-5 text-muted-foreground">
-            {item.store}
-          </span>
-          <GoalBadge item={item} />
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <ProductImage category={item.category} className="size-8 rounded-xl" />
+          <span className="truncate text-xs text-muted-foreground">{item.store}</span>
+        </div>
+        <div className="relative z-10 -mr-1">
+          <ItemActionsMenu item={item} />
         </div>
       </div>
-      <div className="hidden sm:block">
-        <Sparkline points={item.sparkline} trend={fresh ? trendOf(item) : 'flat'} />
-      </div>
-      <div className="flex items-center gap-1">
-        <div className="text-right sm:min-w-28">
+      <Link
+        to="/item/$id"
+        params={{ id: item.id }}
+        className="line-clamp-2 min-h-10 leading-5 font-medium text-balance outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+      >
+        {item.name}
+      </Link>
+      <Sparkline points={item.sparkline} trend={fresh ? trendOf(item) : 'flat'} fluid />
+      <div className="mt-auto flex items-end justify-between gap-2">
+        <div>
           {item.price === null ? (
             <p className="text-sm text-muted-foreground">{strings.common.noPrice}</p>
           ) : (
             <p
               className={cn(
-                'text-[17px] font-semibold tracking-tight tabular-nums',
+                'text-2xl font-semibold tracking-tight tabular-nums',
                 !fresh && 'text-muted-foreground',
               )}
             >
@@ -90,10 +88,8 @@ export function WatchRow({ item }: { item: WatchItemSummary }) {
             </p>
           ) : null}
         </div>
-        <div className="relative z-10">
-          <ItemActionsMenu item={item} />
-        </div>
+        <GoalBadge item={item} />
       </div>
-    </div>
+    </article>
   );
 }

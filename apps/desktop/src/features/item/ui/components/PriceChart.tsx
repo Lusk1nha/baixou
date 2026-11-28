@@ -35,7 +35,7 @@ export function PriceChart({ history, target }: { history: PricePoint[]; target:
   const pad = (max - min) * 0.15 || max * 0.05;
 
   return (
-    <section className="rounded-2xl border bg-card p-5 shadow-xs">
+    <section className="rounded-3xl border bg-card p-5 shadow-card">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-medium">{s.chartTitle}</h2>
         <div

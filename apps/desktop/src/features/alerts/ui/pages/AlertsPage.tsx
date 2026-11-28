@@ -108,11 +108,11 @@ export function AlertsPage() {
           ))}
         </div>
       ) : alerts.isError ? (
-        <div className="rounded-2xl border bg-card">
+        <div className="rounded-3xl border bg-card">
           <ErrorState onRetry={() => void alerts.refetch()} />
         </div>
       ) : alerts.data.length === 0 ? (
-        <div className="rounded-2xl border bg-card shadow-xs">
+        <div className="rounded-3xl border bg-card shadow-card">
           <EmptyState icon={BellRing} title={s.emptyTitle} description={s.emptyBody} />
         </div>
       ) : (
@@ -122,7 +122,7 @@ export function AlertsPage() {
               <h2 className="mb-2 px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 {s[group.key]}
               </h2>
-              <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-xs">
+              <ul className="divide-y overflow-hidden rounded-3xl border bg-card shadow-card">
                 {group.alerts.map((alert) => (
                   <AlertRow key={alert.id} alert={alert} />
                 ))}

@@ -32,7 +32,7 @@ export function HealthPanel({ item, onCheckNow }: HealthPanelProps) {
   const failures = recentFailures(item.checks);
 
   return (
-    <section className="rounded-2xl border bg-card p-5 shadow-xs">
+    <section className="rounded-3xl border bg-card p-5 shadow-card">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="font-medium">{s.health.title}</h2>

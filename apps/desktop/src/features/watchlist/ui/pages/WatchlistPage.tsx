@@ -11,7 +11,7 @@ import { AddItemBar } from '../components/AddItemBar';
 import { AttentionBanners } from '../components/AttentionBanners';
 import { SummaryStats } from '../components/SummaryStats';
 import { WatchFilters } from '../components/WatchFilters';
-import { WatchRow } from '../components/WatchRow';
+import { WatchCard } from '../components/WatchCard';
 import { countByFilter, matchesFilter, sortForList, type Filter } from '../../domain/watchlist';
 import { useItems } from '../../application/watchlist-queries';
 import { watchlistStrings as s } from '../../strings';
@@ -25,9 +25,9 @@ function WatchlistSkeleton() {
         ))}
       </div>
       <Skeleton className="h-14 rounded-2xl" />
-      <div className="space-y-2">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-[76px] rounded-2xl" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <Skeleton key={i} className="h-52 rounded-3xl" />
         ))}
       </div>
     </div>
@@ -51,7 +51,7 @@ export function WatchlistPage() {
     return (
       <>
         <PageHeader title={s.title} description={s.description} />
-        <div className="rounded-2xl border bg-card">
+        <div className="rounded-3xl border bg-card">
           <ErrorState onRetry={() => void items.refetch()} />
         </div>
       </>
@@ -62,7 +62,7 @@ export function WatchlistPage() {
     return (
       <>
         <PageHeader title={s.title} description={s.description} />
-        <div className="rounded-2xl border bg-card shadow-xs">
+        <div className="rounded-3xl border bg-card shadow-card">
           <EmptyState icon={TrendingDown} title={s.emptyTitle} description={s.emptyBody}>
             <AddItemBar autoFocus />
             <p className="mt-3 text-xs text-muted-foreground">{s.emptyExample}</p>
@@ -85,11 +85,11 @@ export function WatchlistPage() {
         <section className="space-y-3">
           <WatchFilters value={filter} counts={counts} onChange={setFilter} />
           {visible.length === 0 ? (
-            <p className="rounded-2xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
+            <p className="rounded-3xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
               {s.filterEmpty}
             </p>
           ) : (
-            <motion.ul layout className="space-y-2">
+            <motion.ul layout className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <AnimatePresence initial={false}>
                 {visible.map((item) => (
                   <motion.li
@@ -100,7 +100,7 @@ export function WatchlistPage() {
                     exit={{ opacity: 0, scale: 0.98 }}
                     transition={{ duration: 0.18 }}
                   >
-                    <WatchRow item={item} />
+                    <WatchCard item={item} />
                   </motion.li>
                 ))}
               </AnimatePresence>
