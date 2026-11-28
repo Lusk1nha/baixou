@@ -3,19 +3,23 @@ export const settingsStrings = {
   description: 'Aparência, notificações e como o Baixou roda no seu computador.',
   appearance: {
     title: 'Aparência',
-    body: 'No modo Sistema, o Baixou acompanha o tema do seu computador.',
+    body: 'Como o Baixou se parece. No modo Sistema, ele acompanha o tema do seu computador.',
     theme: 'Tema',
     palette: 'Cor de destaque',
   },
   sectionsLabel: 'Seções',
+  sectionsHint: 'Ir para',
   checks: {
     title: 'Checagens',
+    body: 'De tempos em tempos o Baixou abre a página de cada produto e lê o preço. Ele vai devagar de propósito: uma loja por vez, com pausas diferentes a cada rodada.',
     interval: 'Frequência',
-    intervalHint: 'Checagens mais espaçadas evitam que as lojas bloqueiem o Baixou.',
+    intervalHint:
+      'De hora em hora quase nunca compensa: o preço muda pouco e a loja pode estranhar. 6 horas costuma bastar.',
     every: (hours: number) => `A cada ${hours} horas`,
   },
   notifications: {
     title: 'Notificações',
+    body: 'Como o Baixou avisa quando o preço chega na sua meta ou bate o menor valor já visto.',
     desktop: 'Avisos no computador',
     desktopHint: 'Uma notificação do sistema quando uma meta for atingida.',
     desktopTest: 'Testar',
@@ -76,6 +80,7 @@ export const settingsStrings = {
   },
   system: {
     title: 'Sistema',
+    body: 'O Baixou só confere preços se estiver aberto. Estas opções o mantêm rodando sem atrapalhar.',
     start: 'Abrir com o computador',
     startHint: 'O Baixou começa minimizado na bandeja quando você liga o computador.',
     tray: 'Fechar para a bandeja',
@@ -83,7 +88,7 @@ export const settingsStrings = {
   },
   stores: {
     title: 'Lojas',
-    body: 'Como cada loja está respondendo nos últimos 7 dias.',
+    body: 'Como cada loja respondeu nos últimos 7 dias. Quando uma loja bloqueia, o Baixou sobe de nível sozinho: começa lendo a página como qualquer visitante e, se precisar, passa a usar um navegador de verdade.',
     items: (n: number) => (n === 1 ? '1 item' : `${n} itens`),
     success: (pct: string) => `${pct} das checagens ok`,
     rung: {
@@ -98,7 +103,7 @@ export const settingsStrings = {
   },
   diagnostics: {
     title: 'Diagnóstico',
-    body: 'Para saber se está tudo funcionando sem abrir nenhum log.',
+    body: 'Um resumo para saber se está tudo funcionando, sem abrir nenhum arquivo de log.',
     connection: 'Conexão',
     online: 'Online',
     offline: 'Sem conexão',
