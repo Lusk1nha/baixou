@@ -207,8 +207,29 @@ const ACCESSORY: &[&str] = &[
 const BUNDLE: &[&str] = &["+", "kit", "combo", "pacote"];
 /// Words too common to tell products apart.
 const COMMON: &[&str] = &[
-    "de", "com", "sem", "e", "o", "a", "para", "fone", "ouvido", "fio", "preto", "monitor",
-    "gamer", "galaxy", "samsung", "console",
+    "de",
+    "com",
+    "sem",
+    "e",
+    "o",
+    "a",
+    "para",
+    "fone",
+    "ouvido",
+    "fio",
+    "preto",
+    "monitor",
+    "gamer",
+    "galaxy",
+    "samsung",
+    "console",
+    // What kind of listing it is, not which product (owner's S6: "Celular … Tela Grande de 6.7\"" against
+    // "Smartphone … 6.7"): the inch mark is a unit one store writes and another leaves out.
+    "celular",
+    "smartphone",
+    "tela",
+    "grande",
+    "pol",
 ];
 /// A price outside this share of the item's (percent) is at most `Probable`: usually an accessory, a bundle or a
 /// marketplace oddity (S6 found sellers at 2× the price).
@@ -281,6 +302,18 @@ pub fn judge(seed: Seed<'_>, candidate: &Candidate, by_gtin: bool) -> Match {
             .collect();
         if codes.iter().any(|c| same_code(&mpn, c)) {
             return proven("mpn_equal");
+        }
+        // Same model, another colour or region code: worth a look, never ticked on its own.
+        if codes.iter().any(|c| code_family(c) == code_family(&mpn)) {
+            let mut reasons = vec!["code_family"];
+            if outlier {
+                reasons.push("price_outlier");
+            }
+            return Match {
+                verdict: Verdict::Probable,
+                reasons,
+                opinion: None,
+            };
         }
         if codes.iter().any(|c| c.get(..2) == mpn.get(..2)) {
             return different("mpn_conflict");
@@ -359,10 +392,36 @@ fn normalise(text: &str) -> String {
             c => c,
         });
     }
-    out.replace("''", "\u{1}")
+    let out = out
+        .replace("''", "\u{1}")
         .replace("’’", "\u{1}")
         .replace('\u{1}', " pol ")
-        .replace("full hd", "fhd")
+        .replace("full hd", "fhd");
+    plus_edition(&out)
+}
+
+/// A `+` closing a model name is its Plus edition: `galaxy s26+ 5g` → `galaxy s26 plus 5g` (owner's S6, 2026-11-28).
+/// A `+` between numbers (`50+12+10` MP) or standing alone (a bundle) is left as it is.
+fn plus_edition(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len() + 8);
+    let mut word_has_letter = false;
+    for (i, &c) in chars.iter().enumerate() {
+        let closes_word = i > 0
+            && chars[i - 1].is_alphanumeric()
+            && !chars.get(i + 1).is_some_and(|n| n.is_alphanumeric());
+        if c == '+' && closes_word && word_has_letter {
+            out.push_str(" plus");
+        } else {
+            out.push(c);
+        }
+        if c.is_alphabetic() {
+            word_has_letter = true;
+        } else if !c.is_alphanumeric() {
+            word_has_letter = false;
+        }
+    }
+    out
 }
 
 /// Words: split on anything but letters, digits, `-`, `.` and `+`; a number followed by its unit becomes one word
@@ -390,7 +449,7 @@ const LINE: usize = 5;
 const EDITIONS: &[&str] = &["pro", "fe", "plus", "ultra", "lite", "mini"];
 
 /// Attributes that make two listings different products when both state them and they differ.
-fn attributes(words: &[String]) -> [(&'static str, Vec<String>); 10] {
+fn attributes(words: &[String]) -> [(&'static str, Vec<String>); 12] {
     let mut inch = Vec::new();
     let mut hz = Vec::new();
     let mut res = Vec::new();
@@ -401,11 +460,21 @@ fn attributes(words: &[String]) -> [(&'static str, Vec<String>); 10] {
     let mut voltage = Vec::new();
     let mut model_number = Vec::new();
     let mut model_code = Vec::new();
+    let mut media = Vec::new();
+    let mut screen = Vec::new();
     for (i, w) in words.iter().enumerate() {
         let next = words.get(i + 1).map(String::as_str);
         let digits = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit());
+        let prev = i
+            .checked_sub(1)
+            .and_then(|p| words.get(p))
+            .map(String::as_str);
         if digits(w) && w.len() == 2 && matches!(next, Some("pol" | "polegadas" | "p")) {
             inch.push(w.clone());
+        } else if is_phone_size(w)
+            && (matches!(next, Some("pol" | "polegadas")) || prev == Some("tela"))
+        {
+            screen.push(w.clone());
         } else if let Some(n) = w.strip_suffix('p').filter(|n| digits(n) && n.len() == 2) {
             inch.push(n.to_owned());
         }
@@ -420,6 +489,11 @@ fn attributes(words: &[String]) -> [(&'static str, Vec<String>); 10] {
         }
         if w == "oled" {
             oled.push(w.clone());
+        }
+        match w.as_str() {
+            "digital" => media.push("digital".to_owned()),
+            "disc" | "disco" | "disk" | "fisica" => media.push("disc".to_owned()),
+            _ => {}
         }
         if EDITIONS.contains(&w.as_str()) {
             line.push(w.clone());
@@ -457,7 +531,21 @@ fn attributes(words: &[String]) -> [(&'static str, Vec<String>); 10] {
         ("voltage_conflict", voltage),
         ("model_number_conflict", model_number),
         ("model_code_conflict", model_code),
+        // A digital console is not the one with a disc drive (owner's S6: "Slim Disk" offered for a "Digital").
+        ("media_conflict", media),
+        // Last, so a model number speaks first: S25 against S26 is "another model" before "another screen".
+        ("inch_conflict", screen),
     ]
+}
+
+/// A phone or tablet screen in inches with one decimal: `6.7`.
+fn is_phone_size(word: &str) -> bool {
+    let b = word.as_bytes();
+    b.len() == 3
+        && b[0].is_ascii_digit()
+        && b[1] == b'.'
+        && b[2].is_ascii_digit()
+        && (b'4'..=b'9').contains(&b[0])
 }
 
 /// `256gb` → 256, `1tb` → 1000 (and `1024gb` → 1000, `2048gb` → 2000).
@@ -490,7 +578,11 @@ fn model_family(word: &str) -> Option<String> {
     if !(2..=5).contains(&head.len()) || !head.chars().all(|c| c.is_ascii_lowercase()) {
         return None;
     }
-    let skip = usize::from(rest.starts_with(|c: char| c.is_ascii_lowercase()));
+    // `ath-m50xbt2` → `ath-m50`, `ath-cks50tw2bk` → `ath-cks50`: two different headphones (owner's S6).
+    let skip = rest.chars().take_while(char::is_ascii_lowercase).count();
+    if skip > 3 {
+        return None;
+    }
     let digits: String = rest
         .chars()
         .skip(skip)
@@ -507,7 +599,7 @@ fn compact(code: &str) -> String {
         .collect()
 }
 
-/// 1–5 letters, then 3–4 digits, then up to 6 letters: `smr630`, `hwq600h`, `cfi2114b`.
+/// 1–5 letters, then 3–4 digits, then up to 8 letters: `smr630`, `hwq600h`, `cfi2114b`, `sms947bzkjzto`.
 fn is_model_code(word: &str) -> bool {
     let letters = word.chars().take_while(char::is_ascii_lowercase).count();
     let rest = &word[letters..];
@@ -515,8 +607,21 @@ fn is_model_code(word: &str) -> bool {
     let tail = &rest[digits..];
     (1..=5).contains(&letters)
         && (3..=4).contains(&digits)
-        && tail.len() <= 6
+        && tail.len() <= 8
         && tail.chars().all(|c| c.is_ascii_lowercase())
+}
+
+/// The model without its colour and region letters: `sms947bzkjzto` → `sms947b` (Samsung: `zk` black, `zto` Brazil).
+fn code_family(code: &str) -> &str {
+    let end = code
+        .find(|c: char| c.is_ascii_digit())
+        .and_then(|d| {
+            code[d..]
+                .find(|c: char| !c.is_ascii_digit())
+                .map(|t| d + t + 1)
+        })
+        .unwrap_or(code.len());
+    &code[..end.min(code.len())]
 }
 
 /// Equal, or one is the other plus a short regional suffix (`smr420` ≈ `smr420n`).
@@ -601,7 +706,7 @@ mod tests {
 
     use super::*;
 
-    /// Spike S6: 6 real products, 59 search results labelled by hand (docs/spikes.md).
+    /// Spike S6: 11 real products, 90 search results labelled by hand (docs/spikes.md).
     #[test]
     fn the_s6_candidates_never_get_a_false_same_and_no_true_product_is_lost() {
         let fixture: Value =
@@ -643,7 +748,79 @@ mod tests {
             table[usize::from(truth)][m.verdict as usize] += 1;
         }
         // [different truth, same truth] × [same, probable, different]
-        assert_eq!(table, [[0, 1, 38], [10, 10, 0]]);
+        // The owner's run (2026-11-28) added 31: the GTA VI bundle and two other colours of the S26+ stay probable, by
+        // design (the review card and the AI judge's "variant" answer them).
+        assert_eq!(table, [[0, 4, 59], [10, 17, 0]]);
+    }
+
+    /// The owner's own products (2026-11-28): each false probable now has its veto, and a store's long Samsung code
+    /// of the same model is a lead, not a conflict.
+    #[test]
+    fn plus_edition_disc_drive_and_model_family_are_told_apart() {
+        let none = ProductIdentity::default();
+        let reason = |name: &str, identity: &ProductIdentity, title: &str| {
+            let seed = Seed {
+                name,
+                identity,
+                price_minor: Some(429_900),
+            };
+            let candidate = Candidate {
+                url: String::new(),
+                host: String::new(),
+                store: String::new(),
+                title: title.into(),
+                price_minor: Some(429_900),
+                seller: None,
+            };
+            let m = judge(seed, &candidate, false);
+            (m.verdict, m.reasons[0])
+        };
+        let s26_plus = "Celular Samsung Galaxy S26+ 5G, 256GB, 12GB RAM, Câmera Tripla de 50+12+10";
+        assert_eq!(
+            reason(
+                s26_plus,
+                &none,
+                "Celular Samsung Galaxy S26 5G, 256GB, 12GB RAM, Câmera Tripla de 50+12+10"
+            ),
+            (Verdict::Different, "edition_conflict")
+        );
+        assert_eq!(
+            reason(
+                "PlayStation 5 Digital 825gb + Gran Turismo 7 E Astro Bot",
+                &none,
+                "PlayStation®5 Slim Disk - Pacote ASTRO BOT e Gran Turismo 7"
+            ),
+            (Verdict::Different, "media_conflict")
+        );
+        assert_eq!(
+            reason(
+                "Fone de Ouvido Sem Fio Audio-Technica ATH-M50XBT2, Preto",
+                &none,
+                "Fone De Ouvido Audio-technica Ath-cks50tw2bk Bluetooth In-ear Preto"
+            ),
+            (Verdict::Different, "model_code_conflict")
+        );
+        let mpn = ProductIdentity {
+            mpn: Some("SM-S947BZKJZTO".into()),
+            ..ProductIdentity::default()
+        };
+        assert_eq!(
+            reason(
+                s26_plus,
+                &mpn,
+                "Smartphone Samsung Galaxy S26+ 5g 256gb Preto Sm-s947bzkrzto"
+            ),
+            (Verdict::Probable, "code_family")
+        );
+        assert_eq!(
+            reason(
+                s26_plus,
+                &mpn,
+                "Smartphone Samsung Galaxy S26+ 5g 256gb Preto Sm-s942bzkszto"
+            )
+            .1,
+            "mpn_conflict" // another model: S26 is s942, S26+ is s947
+        );
     }
 
     /// Fixture prices are reais with two decimals.

@@ -1,5 +1,5 @@
 {
-  "about": "Spike S6 (2026-11-27): seed items from shop.samsung.com (VTEX) and the candidates their searches returned at Kabum and Amazon, with the true answer labelled by hand. Test set for the matching policy (docs/SOURCES.md).",
+  "about": "Spike S6 (2026-11-27): seed items from shop.samsung.com (VTEX) and the candidates their searches returned at Kabum and Amazon, with the true answer labelled by hand. Test set for the matching policy (docs/SOURCES.md). Items marked `owner-2026-11-28` come from the owner's own products (docs/spikes.md, 'S6 on the owner's own products'): title searches, labelled by hand; another colour of the same model counts as another product.",
   "items": {
     "buds3pro": {
       "name": "Samsung Galaxy Buds3 Pro, Fone de Ouvido sem fio",
@@ -42,6 +42,46 @@
       "price": 577.9,
       "gtin": "7892509141048",
       "brand": "Samsung"
+    },
+    "ps5-kabum": {
+      "name": "Playstation 5 Digital 825gb + Dualsense + Gran Turismo 7 E Astro Bot",
+      "mpn": null,
+      "price": 4558.03,
+      "gtin": null,
+      "brand": "Sony",
+      "run": "owner-2026-11-28"
+    },
+    "ps5-amazon": {
+      "name": "PlayStation®5 Slim Digital 825GB – Pacote ASTRO BOT e Gran Turismo 7",
+      "mpn": null,
+      "price": 4461.03,
+      "gtin": null,
+      "brand": null,
+      "run": "owner-2026-11-28"
+    },
+    "m50xbt2": {
+      "name": "Fone de Ouvido Sem Fio Audio-Technica ATH-M50XBT2, Preto",
+      "mpn": null,
+      "price": 1261.05,
+      "gtin": null,
+      "brand": null,
+      "run": "owner-2026-11-28"
+    },
+    "s26plus-samsung": {
+      "name": "Celular Samsung Galaxy S26+ 5G, 256GB, 12GB RAM, Galaxy AI, Câmera Tripla de 50+12+10, Tela de 6.7\"",
+      "mpn": "SM-S947BZKJZTO",
+      "price": 4299,
+      "gtin": null,
+      "brand": "Samsung",
+      "run": "owner-2026-11-28"
+    },
+    "s26plus-amazon": {
+      "name": "Celular Samsung Galaxy S26+ 5G, 256GB, 12GB RAM, Câmera Tripla de 50+12+10, Tela Grande de 6.7\" - Preto",
+      "mpn": null,
+      "price": 4203.47,
+      "gtin": null,
+      "brand": null,
+      "run": "owner-2026-11-28"
     }
   },
   "candidates": [
@@ -574,6 +614,285 @@
       "id": "B0DCC38VNW",
       "title": "Monitor Gamer Aoc 24\", Full Hd, 100hz, 1ms, Adaptive-Sync, Hdr, Preto - 24b35hm2",
       "price": 489.0,
+      "same": false
+    },
+    {
+      "item": "ps5-kabum",
+      "store": "amazon",
+      "query": "title",
+      "id": "owner-1",
+      "title": "PlayStation®5 Slim Digital 825GB – Pacote ASTRO BOT e Gran Turismo 7",
+      "price": 4461.03,
+      "same": true
+    },
+    {
+      "item": "ps5-kabum",
+      "store": "amazon",
+      "query": "title",
+      "id": "owner-2",
+      "title": "Bundle GTA VI + PlayStation 5 Slim Digital 825 GB - Pacote Astro Bot e Gran Turismo 7",
+      "price": 5048.0,
+      "same": false
+    },
+    {
+      "item": "ps5-kabum",
+      "store": "amazon",
+      "query": "title",
+      "id": "owner-3",
+      "title": "PlayStation®5 Slim Disk - Pacote ASTRO BOT e Gran Turismo 7",
+      "price": 4729.0,
+      "same": false
+    },
+    {
+      "item": "ps5-kabum",
+      "store": "amazon",
+      "query": "title",
+      "id": "owner-4",
+      "title": "Sony PlayStation 5 Edição Digital 825GB 1 Controle",
+      "price": null,
+      "same": false
+    },
+    {
+      "item": "ps5-kabum",
+      "store": "amazon",
+      "query": "title",
+      "id": "owner-5",
+      "title": "Sony PlayStation 5 Slim Disc Edition DualSense Wireless Controller Double Pack PS5 - KSA Version White and Black Controllers",
+      "price": 5699.9,
+      "same": false
+    },
+    {
+      "item": "ps5-kabum",
+      "store": "amazon",
+      "query": "title",
+      "id": "owner-6",
+      "title": "Pack do console PlayStation®5 – Edição Limitada Ouro - Ghost of Yōtei",
+      "price": 6364.05,
+      "same": false
+    },
+    {
+      "item": "ps5-amazon",
+      "store": "kabum",
+      "query": "title",
+      "id": "owner-7",
+      "title": "Playstation 5 Digital 825gb + Dualsense + Gran Turismo 7 E Astro Bot",
+      "price": 4558.03,
+      "same": true
+    },
+    {
+      "item": "ps5-amazon",
+      "store": "carrefour",
+      "query": "title",
+      "id": "owner-8",
+      "title": "Console PlayStation 5 Slim Digital 825GB – Pacote ASTRO BOT e Gran Turismo 7",
+      "price": 4599.0,
+      "same": true
+    },
+    {
+      "item": "ps5-amazon",
+      "store": "kabum",
+      "query": "title",
+      "id": "owner-9",
+      "title": "Console Sony PlayStation 5 Edição Digital Slim, SSD 825GB, Controle DualSense, Astro's Playroom, Branco - CFI 2114B",
+      "price": 4370.07,
+      "same": false
+    },
+    {
+      "item": "m50xbt2",
+      "store": "kabum",
+      "query": "title",
+      "id": "owner-10",
+      "title": "Fone De Ouvido Audio-technica Ath-m50xbt2 Bluetooth Preto",
+      "price": 2199.0,
+      "same": true
+    },
+    {
+      "item": "m50xbt2",
+      "store": "kabum",
+      "query": "title",
+      "id": "owner-11",
+      "title": "Fone De Ouvido Audio-technica Ath-cks50tw2bk Bluetooth In-ear Preto",
+      "price": 1699.0,
+      "same": false
+    },
+    {
+      "item": "m50xbt2",
+      "store": "kabum",
+      "query": "title",
+      "id": "owner-12",
+      "title": "Fone De Ouvido Bluetooth Audio-technica Ath-s220btbk Preto",
+      "price": 599.0,
+      "same": false
+    },
+    {
+      "item": "m50xbt2",
+      "store": "kabum",
+      "query": "title",
+      "id": "owner-13",
+      "title": "Fone de Ouvido Audio-Technica SonicPro Over Ear, Drivers 53mm, Preto - ATH-AVC400",
+      "price": 799.99,
+      "same": false
+    },
+    {
+      "item": "m50xbt2",
+      "store": "kabum",
+      "query": "title",
+      "id": "owner-14",
+      "title": "Fone De Ouvido Audio-technica Ath-cks30tw+tbk Bluetooth In-ear Preto Translúcido",
+      "price": 1129.0,
+      "same": false
+    },
+    {
+      "item": "m50xbt2",
+      "store": "pichau",
+      "query": "title",
+      "id": "owner-15",
+      "title": "Fone de Ouvido KZ ZS10 Pro, Sem Microfone, Preto, KZ-ZS10PRO-BK",
+      "price": 258.81,
+      "same": false
+    },
+    {
+      "item": "m50xbt2",
+      "store": "pichau",
+      "query": "title",
+      "id": "owner-16",
+      "title": "Fone de Ouvido KZ ED9 Pro, Sem Microfone, Preto, KZ-ED9PRO-BK",
+      "price": 70.58,
+      "same": false
+    },
+    {
+      "item": "m50xbt2",
+      "store": "pichau",
+      "query": "title",
+      "id": "owner-17",
+      "title": "Fone de Ouvido KZ Castor Pro, Sem Microfone, Preto, KZ-CASTPRO-BK",
+      "price": 211.75,
+      "same": false
+    },
+    {
+      "item": "s26plus-samsung",
+      "store": "amazon",
+      "query": "title",
+      "id": "owner-18",
+      "title": "Celular Samsung Galaxy S26 5G, 256GB, 12GB RAM, Câmera Tripla de 50+12+10, Tela Grande de 6.3\" - Preto",
+      "price": 3998.65,
+      "same": false
+    },
+    {
+      "item": "s26plus-samsung",
+      "store": "amazon",
+      "query": "title",
+      "id": "owner-19",
+      "title": "Celular Samsung Galaxy S26 5G, 256GB, 12GB RAM, Câmera Tripla de 50+12+10, Tela Grande de 6.3\" - Azul",
+      "price": 3998.65,
+      "same": false
+    },
+    {
+      "item": "s26plus-samsung",
+      "store": "amazon",
+      "query": "title",
+      "id": "owner-20",
+      "title": "Celular Samsung Galaxy S26 5G, 256GB, 12GB RAM, Câmera Tripla de 50+12+10, Tela Grande de 6.3\" - Violeta",
+      "price": 3998.65,
+      "same": false
+    },
+    {
+      "item": "s26plus-samsung",
+      "store": "amazon",
+      "query": "title",
+      "id": "owner-21",
+      "title": "Celular Samsung Galaxy S26+ 5G, 256GB, 12GB RAM, Câmera Tripla de 50+12+10, Tela Grande de 6.7\" - Preto",
+      "price": 4203.47,
+      "same": true
+    },
+    {
+      "item": "s26plus-samsung",
+      "store": "amazon",
+      "query": "title",
+      "id": "owner-22",
+      "title": "Celular Samsung Galaxy S26+ 5G, 256GB, 12GB RAM, Câmera Tripla de 50+12+10, Tela Grande de 6.7\" - Azul",
+      "price": 4299.0,
+      "same": false
+    },
+    {
+      "item": "s26plus-samsung",
+      "store": "amazon",
+      "query": "title",
+      "id": "owner-23",
+      "title": "Celular Samsung Galaxy S26+ 5G, 256GB, 12GB RAM, Câmera Tripla de 50+12+10, Tela Grande de 6.7\" - Violeta",
+      "price": 4299.0,
+      "same": false
+    },
+    {
+      "item": "s26plus-samsung",
+      "store": "kabum",
+      "query": "title",
+      "id": "owner-24",
+      "title": "Smartphone Samsung Galaxy S26 5g 256gb 12gb Ram Tela 6.3 120hz Camera 50mp Preto Sm-s942bzkszto",
+      "price": 3998.7,
+      "same": false
+    },
+    {
+      "item": "s26plus-samsung",
+      "store": "kabum",
+      "query": "title",
+      "id": "owner-25",
+      "title": "Smartphone Samsung Galaxy S26+ 5g 256gb 12gb Ram AmoLED 6.7 120hz 8k Preto Sm-s947bzkrzto",
+      "price": 5219.1,
+      "same": true
+    },
+    {
+      "item": "s26plus-amazon",
+      "store": "kabum",
+      "query": "title",
+      "id": "owner-26",
+      "title": "Smartphone Samsung Galaxy S26 5g 256gb 12gb Ram Tela 6.3 120hz Camera 50mp Preto Sm-s942bzkszto",
+      "price": 3998.7,
+      "same": false
+    },
+    {
+      "item": "s26plus-amazon",
+      "store": "kabum",
+      "query": "title",
+      "id": "owner-27",
+      "title": "Smartphone Samsung Galaxy S26, 256GB, 12GB RAM, 5G, Inteligência Artificial, Câmera Tripla de 50MP, Tela de 6.3\", Branco - SM-S942BZWSZTO",
+      "price": 3998.7,
+      "same": false
+    },
+    {
+      "item": "s26plus-amazon",
+      "store": "kabum",
+      "query": "title",
+      "id": "owner-28",
+      "title": "Smartphone Samsung Galaxy S26 Ultra 5g 256gb Preto 12gb Ram",
+      "price": 7829.1,
+      "same": false
+    },
+    {
+      "item": "s26plus-amazon",
+      "store": "kabum",
+      "query": "title",
+      "id": "owner-29",
+      "title": "Smartphone Samsung Galaxy S26+ 5g 256gb 12gb Ram AmoLED 6.7 120hz 8k Preto Sm-s947bzkrzto",
+      "price": 5219.1,
+      "same": true
+    },
+    {
+      "item": "s26plus-amazon",
+      "store": "kabum",
+      "query": "title",
+      "id": "owner-30",
+      "title": "Celular Samsung Galaxy S25 Ultra 5G, 256GB, 12GB RAM, Câmera Quádrupla de 200+50+10+50, Tela Grande de 6.9' - Titânio  Cinza.",
+      "price": 5081.63,
+      "same": false
+    },
+    {
+      "item": "s26plus-amazon",
+      "store": "kabum",
+      "query": "title",
+      "id": "owner-31",
+      "title": "Celular Samsung Galaxy S25 Ultra 5G, 256GB, 12GB RAM, Câmera Quádrupla de 200+50+10+50, Tela Grande de 6.9' - Titânio Preto.",
+      "price": 6239.99,
       "same": false
     }
   ]

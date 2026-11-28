@@ -259,3 +259,36 @@ spread over three runs. Found and fixed:
 - A Kabum soundbar read at R$ 2.099,90 while its search result said R$ 3.239,99: the page's own JSON-LD (cash price)
   is right; search prices can be stale, so the page is always read before an offer is added.
 
+
+## S6 on the owner's own products (2026-11-28)
+
+7 links (2 Kabum PS5 consoles, 3 Amazon: PS5 bundle, Audio-Technica ATH-M50xBT2, Galaxy S26+, plus Magalu PS5 and
+Samsung Galaxy S26+), one journey run, 327 s. Nothing reached `same` (no shared GTIN found), so nothing was accepted
+by itself. Results of the review card (`probable` / `different`):
+
+- **Right:** Amazon ↔ Kabum PS5 "Astro Bot + Gran Turismo 7" bundle found both ways (R$ 4.461 vs R$ 4.558), plus
+  Carrefour R$ 4.599; Kabum ATH-M50xBT2 found from Amazon (R$ 2.199, flagged `price_outlier`); Amazon S26+ listings
+  found from Samsung. Bundles with a single controller or other games were `different` as intended.
+- **False probable (the matcher is too kind):** (1) Galaxy **S26** (no plus) offered as a match for the **S26+**, 3 Amazon
+  listings and 1 Kabum, `title_similar`: the `+` is lost in the title comparison. (2) PS5 **Slim Disk** (disc edition,
+  R$ 4.729) and the **GTA VI** bundle probable for a **Digital** console. (3) Audio-Technica **ATH-CKS50TW2** (earbuds)
+  probable for the **ATH-M50xBT2**: the model codes differ but only one conflict (`s220`) was vetoed.
+- **False different (safe side):** Kabum S26+ `SM-S947BZKR` (same model as the Samsung page, R$ 5.219) marked
+  `title_different`.
+- **Blocked as expected:** Magalu preview `Blocked` (rungs 1–2); Mercado Livre refused without a request; one Samsung
+  search skipped as `not_results`.
+- **Fixed the same day** (Phase 10, all 31 pairs added to `s6-candidates.json`, now 90): a `+` closing a model name is
+  its Plus edition (`s26+` → `s26 plus`, so the edition veto applies; `50+12+10` MP is left alone); `digital` against
+  `disco/disc/disk/fisica` is a `media_conflict`; a hyphenated family keeps up to three letters (`ath-m50` vs
+  `ath-cks50`); a decimal screen (`6.3"` vs `6.7"`) is an `inch_conflict`; Samsung's long codes are model codes and the
+  same family with another colour/region suffix (`sms947b…`) is `code_family` (probable, never ticked) instead of
+  `mpn_conflict`; listing words (`celular`, `smartphone`, `tela`, `grande`, `pol`) no longer weigh in the title score,
+  which brings Kabum's S26+ back. Left probable by choice: the GTA VI bundle and two other colours of the S26+ (the
+  review card and the AI's "variant" answer them). Table: `[[0, 4, 59], [10, 17, 0]]`, no false same, no true product
+  lost.
+- **AI judge on the new gray zone** (21 probable pairs, `qwen2.5:7b`, temperature 0): 12 of 17 true pairs called the
+  same, the other 5 "variant" (an invented colour, "Slim is not the original", "includes the DualSense"); of the 4 wrong
+  ones, 2 different (G5 32", GTA VI) and 2 variant (other colour); **no false same**. With the person's verdicts (D30)
+  shown as **earlier chat answers**, the model copied the last one: 5 of 17 right and one false same. Shown instead as a
+  **reference list in the instructions** (3 accepted + 3 rejected pairs from other items): 13 of 17, no false same. The
+  app uses the reference list.
