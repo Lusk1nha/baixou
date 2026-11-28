@@ -104,6 +104,11 @@ export type Gateway = {
   checkUpdate(): Promise<AppUpdate | null>;
   /** Opens the releases page in the default browser. */
   openUpdatePage(): Promise<void>;
+  /**
+   * Downloads, verifies and installs the newest version, then restarts the app (so the promise only settles on
+   * failure). `onProgress` gets the percent downloaded, or null while the size is unknown.
+   */
+  installUpdate(onProgress: (percent: number | null) => void): Promise<void>;
   /** Opens the author's portfolio in the default browser. */
   openAuthorPage(): Promise<void>;
   /** Opens a store page in the default browser (only links the backend knows, in the desktop app). */

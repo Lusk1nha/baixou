@@ -76,9 +76,11 @@ and an icon (`desktop_entry.rs`, rewritten if the file moves); without it GNOME 
 Consequences that shape the design:
 
 - **Each install is independent**: its own database, its own watchlist, its own Telegram setup. No accounts, no server.
-- **No auto-update, only a notice** (D25): once a day the app asks GitHub for the latest release and, if it is newer,
-  shows a banner ("Baixar" opens the releases page, "Depois" hides that version). The person swaps the file; migrations
-  are forward-only, and the database is backed up before a schema change, so installing over an old version is safe.
+- **A notice, and an in-place update on AppImage and Windows** (D25): once a day the app asks GitHub for the latest release
+  and, if it is newer, shows a banner. On an AppImage or Windows install "Atualizar agora" downloads, verifies and installs
+  it and restarts; on `.deb`, `.rpm` and the AUR package "Baixar" opens the releases page and the package manager updates.
+  "Depois" hides that version. Migrations are forward-only, and the database is backed up before a schema change, so
+  installing over an old version is safe.
 - **Unsigned builds**: Windows SmartScreen and some Linux setups will warn. Tell the recipient what to expect.
 - **Telegram setup must be gentle**: two steps in Settings (create a bot with @BotFather and paste its token; write "oi"
   to the bot and press "Já mandei", which finds the chat and greets it), then "Enviar teste" and "Desconectar". Desktop

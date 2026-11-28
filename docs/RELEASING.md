@@ -24,6 +24,29 @@ published version is skipped. A release that was built by pushing a `vX.Y.Z` tag
 v0.2.1 is the first release built by this pipeline with all three Linux formats; the READMEs no longer carry the
 "NOTE" about availability. The AUR line in them still says "not published yet" until the package exists.
 
+## In-app updates and the signing key
+
+An AppImage or Windows install updates itself from the app ("Atualizar agora", D25). It reads `latest.json` from the latest
+published release, downloads the installer and checks its signature against the public key in `tauri.conf.json`
+(`plugins.updater.pubkey`). `release.yml` signs the build when two repository secrets exist and attaches the `.sig` files and
+`latest.json` (built by `scripts/update-manifest.mjs`); without them it builds unsigned and the app opens the releases page.
+
+One-time setup, by the maintainer:
+
+1. `pnpm --filter @baixou/desktop tauri signer generate -w ~/.baixou-updater.key` (choose a password). It prints the public
+   key and writes the private one.
+2. Put the public key in `apps/desktop/src-tauri/tauri.conf.json` (`plugins.updater.pubkey`).
+3. Repository secrets (Settings → Secrets and variables → Actions): `TAURI_SIGNING_PRIVATE_KEY` (the content of the key
+   file) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+4. **Keep a copy of the key file and its password outside GitHub.** Without them no build can be signed, and apps already
+   installed would never update themselves again: everyone would have to reinstall by hand. Rotating the key has the same cost.
+
+The first release that carries the updater is installed by hand; apps update themselves from the one after it. To test the
+whole path, publish two releases in a row and update the older one.
+
+A local `pnpm build` is unsigned (no key needed). To build the updater artifacts locally:
+`TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.baixou-updater.key)" pnpm build --config src-tauri/tauri.updater.conf.json`.
+
 ## What each file is for
 
 | File          | For                                                                                                 |

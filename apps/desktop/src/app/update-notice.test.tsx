@@ -34,6 +34,13 @@ describe('Update notice', () => {
     expect(localStorage.getItem('baixou.update-dismissed')).toBe('0.2.0');
   });
 
+  it('offers to update in place when the install can replace itself, and shows the download', async () => {
+    renderWith('demo');
+    fireEvent.click(await screen.findByRole('button', { name: 'Atualizar agora' }));
+    expect(await screen.findByRole('button', { name: /Baixando/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Depois' }).hasAttribute('disabled')).toBe(true);
+  });
+
   it('stays quiet when the app is up to date', async () => {
     const answered = renderWith('healthy');
     await answered();

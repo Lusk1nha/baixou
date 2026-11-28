@@ -10,11 +10,15 @@ export const strings = {
   },
   update: {
     title: (latest: string) => `O Baixou ${latest} já está disponível`,
-    bodyAppImage: (current: string) =>
-      `Você está na ${current}. Baixe a nova, feche o Baixou pelo ícone da bandeja e troque o arquivo. Seus dados ficam.`,
+    bodyInstall: (current: string) =>
+      `Você está na ${current}. O Baixou baixa a nova, troca o arquivo e reinicia sozinho. Seus dados ficam.`,
     bodyPackage: (current: string) =>
       `Você está na ${current}. Atualize pelo gerenciador de pacotes (no Arch, yay -Syu) ou baixe a nova versão. Seus dados ficam.`,
     download: 'Baixar',
+    install: 'Atualizar agora',
+    downloading: (percent: number | null) =>
+      percent === null ? 'Baixando…' : `Baixando ${percent}%`,
+    restarting: 'Reiniciando…',
     later: 'Depois',
   },
   theme: {
@@ -135,6 +139,10 @@ export const strings = {
       'O sistema não mostrou a notificação. Confira se o Baixou pode enviar notificações.',
     'network.offline':
       'Sem conexão com a internet. Nada foi marcado como erro; tente quando ela voltar.',
+    'update.failed':
+      'Não consegui atualizar agora. Baixe a nova versão pela página de downloads (botão Baixar) e tente de novo mais tarde.',
+    'update.unsupported':
+      'Esta instalação é atualizada pelo gerenciador de pacotes. Use o botão Baixar para ver a nova versão.',
     'settings.autostart_failed': 'Não consegui mudar a inicialização com o sistema.',
     generic: 'Algo deu errado. Tente de novo.',
   },

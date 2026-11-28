@@ -92,6 +92,7 @@ pub fn run() -> tauri::Result<()> {
         }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         // Size and position only: whether the window shows is decided by `--hidden` and the tray, never restored.
         .plugin(
             tauri_plugin_window_state::Builder::default()
@@ -169,6 +170,7 @@ pub fn run() -> tauri::Result<()> {
             pages::open_author_page,
             update::check_update,
             update::open_update_page,
+            update::install_update,
         ])
         .run(tauri::generate_context!())
 }
