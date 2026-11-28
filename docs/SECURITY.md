@@ -4,7 +4,9 @@ Deliberately light. Baixou is a personal tool with no login, no server and no sh
 and the effort goes into the product instead. The basics that cost almost nothing:
 
 - **No secrets in git.** `.env*` is ignored; the Telegram token lives in the app's local settings, never in the repo.
-- **The optional AI key** (D16) is stored and masked like the Telegram token; only product listings are sent with it.
+- **The optional AI key** (D16, D22) is stored like the Telegram token, never shown back and sent only in a header, so
+  `judge-llm` never formats a transport error. Only the two product listings are sent; with a local Ollama nothing
+  leaves the machine.
 - **The token is not shown back** in the UI after saving (masked, replace only) and is not written to logs. It is part
   of every Bot API URL, so `notify-telegram` never formats a transport error and only reports `notify.telegram_*` codes.
   It is checked to look like a bot token before any request, since it goes into the URL path.

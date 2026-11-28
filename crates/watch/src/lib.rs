@@ -18,13 +18,16 @@ pub use domain::{
     identity::{ProductIdentity, valid_gtin},
     item::{Bought, ItemStatus, NewAlert, Recorded, WatchItem},
     link::ProductLink,
-    matching::{Candidate, Match, SearchOutcome, SearchQuery, Seed, Verdict, judge, queries},
+    matching::{
+        Candidate, Match, Opinion, OpinionVerdict, SearchOutcome, SearchQuery, Seed, Verdict,
+        judge, queries,
+    },
     notice::{AlertNotice, DELIVERY_MAX_AGE_MS, QUIET_FROM_HOUR, QUIET_UNTIL_HOUR, is_quiet_hour},
     offer::{BROKEN_AFTER, Observation, Offer, OfferStatus, PriceAt},
     outcome::{CheckOutcome, Listing, OutcomeKind},
     ports::{
-        CheckRecord, DueOffer, EventSink, NetworkProbe, Notifier, PriceSource, Storage, UnitOfWork,
-        WatchEvent,
+        CheckRecord, DueOffer, EventSink, MatchJudge, NetworkProbe, Notifier, PriceSource, Storage,
+        UnitOfWork, WatchEvent,
     },
     rules::{AlertKind, AlertRule, Policy, PriceWindow},
 };

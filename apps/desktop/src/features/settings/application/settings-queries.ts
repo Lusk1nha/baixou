@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useGateway } from '@/shared/application/use-gateway';
 import { keys } from '@/shared/application/query-keys';
-import type { Gateway, NotificationChannel, Settings, TelegramSetup } from '@/domain';
+import type { Gateway, JudgeSetup, NotificationChannel, Settings, TelegramSetup } from '@/domain';
 
 export function useSettings() {
   const gateway = useGateway();
@@ -47,6 +47,34 @@ export const useFindTelegramChat = () =>
   useTelegramStep<void>((gateway) => gateway.findTelegramChat());
 export const useDisconnectTelegram = () =>
   useTelegramStep<void>((gateway) => gateway.disconnectTelegram());
+
+/** AI judge setup: listing the models is a plain mutation (nothing saved yet); errors stay in the card. */
+export function useJudgeModels() {
+  const gateway = useGateway();
+  return useMutation({
+    mutationFn: ({ endpoint, key }: { endpoint: string; key: string }) =>
+      gateway.listJudgeModels(endpoint, key),
+    meta: { inlineError: true },
+  });
+}
+
+function useJudgeStep<V>(run: (gateway: Gateway, value: V) => Promise<JudgeSetup>) {
+  const gateway = useGateway();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (value: V) => run(gateway, value),
+    meta: { inlineError: true },
+    onSuccess: (judge) => {
+      client.setQueryData<Settings>(keys.settings, (s) => (s ? { ...s, judge } : s));
+    },
+  });
+}
+
+export const useEnableJudge = () =>
+  useJudgeStep((gateway, v: { endpoint: string; model: string; key: string }) =>
+    gateway.enableJudge(v.endpoint, v.model, v.key),
+  );
+export const useDisableJudge = () => useJudgeStep<void>((gateway) => gateway.disableJudge());
 
 export function useSendTestNotification() {
   const gateway = useGateway();

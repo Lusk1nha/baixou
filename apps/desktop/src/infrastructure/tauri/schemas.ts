@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
-import type { Alert, AlertRule, Diagnostics, Settings, StoreHealth, TelegramSetup } from '@/domain';
+import type {
+  Alert,
+  AlertRule,
+  Diagnostics,
+  JudgeSetup,
+  Settings,
+  StoreHealth,
+  TelegramSetup,
+} from '@/domain';
 
 // The wire format: what the Rust shell's commands return (apps/desktop/src-tauri/src/commands), validated at the
 // boundary. Where it equals the domain type, `satisfies` keeps the two in step; where it differs, `mappers.ts`
@@ -97,6 +105,9 @@ export const itemDetail = itemSummary.extend({
       seller: z.string().nullable(),
       match: z.enum(['same', 'probable', 'different']),
       reasons: z.array(z.string()),
+      opinion: z
+        .object({ verdict: z.enum(['same', 'variant', 'different']), reason: z.string() })
+        .nullable(),
     }),
   ),
   searchedAt: iso.nullable(),
@@ -154,10 +165,18 @@ export const telegramSetup = z.object({
   chat: z.string().nullable(),
 }) satisfies z.ZodType<TelegramSetup>;
 
+export const judgeSetup = z.object({
+  enabled: z.boolean(),
+  endpoint: z.string().nullable(),
+  model: z.string().nullable(),
+  hasKey: z.boolean(),
+}) satisfies z.ZodType<JudgeSetup>;
+
 export const settings = z.object({
   checkIntervalHours: z.union([z.literal(3), z.literal(6), z.literal(12), z.literal(24)]),
   desktopNotifications: z.boolean(),
   telegram: telegramSetup,
+  judge: judgeSetup,
   startWithSystem: z.boolean(),
   closeToTray: z.boolean(),
   quietHours: z.boolean(),

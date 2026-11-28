@@ -22,7 +22,7 @@ use tauri_plugin_autostart::MacosLauncher;
 use watch::{Polite, Ports, Watch};
 
 use background::{Status, TauriEvents};
-use commands::{alerts, items, pages, settings, stores};
+use commands::{alerts, items, pages, settings, settings::SavedJudge, stores};
 use state::AppState;
 
 /// Started by the OS at login: stay in the tray.
@@ -53,6 +53,7 @@ fn compose(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         clock: clock.clone(),
         probe: Arc::new(TcpProbe),
         events: Arc::new(TauriEvents::new(app.handle().clone(), status.clone())),
+        judge: Arc::new(SavedJudge(db.clone())),
     }));
     let scheduler_clock = clock.clone();
     let scheduler = background::spawn(
@@ -125,6 +126,9 @@ pub fn run() -> tauri::Result<()> {
             settings::connect_telegram,
             settings::find_telegram_chat,
             settings::disconnect_telegram,
+            settings::list_judge_models,
+            settings::enable_judge,
+            settings::disable_judge,
             settings::send_test_notification,
             settings::get_diagnostics,
             pages::open_page,

@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 
 import { DemoSettings } from '../components/DemoSettings';
 import { DesktopTestButton } from '../components/DesktopTestButton';
+import { JudgeSettings } from '../components/JudgeSettings';
 import { SettingRow, SettingsSection } from '../components/SettingRow';
 import { sectionId } from '../components/section-id';
 import { StoresSettings } from '../components/StoresSettings';
@@ -102,6 +103,7 @@ function SectionNav() {
     s.appearance.title,
     s.checks.title,
     s.notifications.title,
+    s.judge.title,
     s.system.title,
     s.stores.title,
     s.diagnostics.title,
@@ -232,6 +234,10 @@ export function SettingsPage() {
                   />
                 </SettingRow>
                 <TelegramSettings setup={settings.data.telegram} />
+              </SettingsSection>
+
+              <SettingsSection title={s.judge.title} description={s.judge.body}>
+                <JudgeSettings setup={settings.data.judge} />
               </SettingsSection>
 
               <SettingsSection title={s.system.title}>

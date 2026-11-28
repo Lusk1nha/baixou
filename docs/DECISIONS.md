@@ -85,7 +85,7 @@ adding stores later (by hand or by discovery, Phase 6) needs no schema change. U
 
 A wrong match shows a fake low price and fires false alerts, so precision beats recall. Only a GTIN or brand + MPN can say
 "same"; hard vetoes (capacity, edition, bundle, voltage, condition, accessory) say "different"; title similarity can only
-say "probable". An optional LLM (`MatchJudge`, the user's own key, off by default) judges the probable ones and can never
+say "probable". An optional LLM (`MatchJudge`, off by default; a local model or the user's own key, D22) judges the probable ones and can never
 override a veto. Nothing is watched without the user's click; rejections are remembered. **Revisit when:** after a few
 months of use, accepted "same" verdicts were right almost always (then auto-accept `same` and only ask for `probable`).
 
@@ -130,3 +130,13 @@ same politeness and circuit breaker, same registry of store adapters), so it is 
 `StoreAdapter`, with one fake. **Revisit when:** a source searches but does not read prices, or reads but cannot search
 in a way that needs its own wiring (flights, a paid search API such as SerpAPI).
 
+## D22 — The AI judge speaks the OpenAI chat format, a local Ollama first
+
+The judge should cost nothing and send nothing out by default. Ollama runs a small model on the user's machine and
+answers the same `/v1/chat/completions` and `/v1/models` calls as OpenAI, Groq, OpenRouter and Gemini, so one adapter
+(`judge-llm`, over the `wreq` already in the build) serves a free local model and any hosted one with the user's key.
+Settings asks for an endpoint (Ollama's by default), an optional key and a model picked from the endpoint's list. No
+model is bundled: it would add gigabytes to the AppImage and a new dependency. The judge only ever sees `probable`
+candidates and its opinion only ticks or unticks them (D16). **Revisit when:** a provider the users want does not speak
+this format, or a few months of opinions show the judge is wrong often enough that the users untick its picks (then
+drop it, or try a bigger model).

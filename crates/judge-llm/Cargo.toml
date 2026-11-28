@@ -1,0 +1,20 @@
+[package]
+name = "judge-llm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The optional AI judge of probable candidates, over any OpenAI-compatible chat endpoint (Ollama first)"
+
+[dependencies]
+kernel = { workspace = true }
+watch = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+wreq = { workspace = true }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

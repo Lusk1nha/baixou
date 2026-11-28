@@ -6,10 +6,23 @@ export type TelegramSetup = {
   chat: string | null;
 };
 
+/** Where a local Ollama answers; the judge's suggested endpoint (D22). */
+export const LOCAL_JUDGE_ENDPOINT = 'http://localhost:11434/v1';
+
+/** The optional AI judge of probable matches (D16, D22). The key never comes back. */
+export type JudgeSetup = {
+  enabled: boolean;
+  /** Kept when the judge is turned off, so turning it on again starts from it. */
+  endpoint: string | null;
+  model: string | null;
+  hasKey: boolean;
+};
+
 export type Settings = {
   checkIntervalHours: CheckInterval;
   desktopNotifications: boolean;
   telegram: TelegramSetup;
+  judge: JudgeSetup;
   startWithSystem: boolean;
   closeToTray: boolean;
   quietHours: boolean;

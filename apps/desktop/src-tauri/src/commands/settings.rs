@@ -1,12 +1,16 @@
-//! Settings, Telegram setup, test notification, diagnostics. Settings changes that act on the world (interval, autostart)
+//! Settings, Telegram and AI judge setup, test notification, diagnostics. Settings changes that act on the world (interval, autostart)
 //! are applied here, right after saving.
 
+use std::sync::Arc;
+
+use judge_llm::{JudgeError, LlmJudge};
+use kernel::BoxFuture;
 use notify_telegram::{Bot, TelegramError, TelegramNotifier};
 use serde::Serialize;
-use storage_sqlite::{Database, Diagnostics, Settings, TelegramSetup};
+use storage_sqlite::{Database, Diagnostics, JudgeSetup, Settings, TelegramSetup};
 use tauri::{AppHandle, State};
 use tauri_plugin_autostart::ManagerExt;
-use watch::WatchError;
+use watch::{Candidate, MatchJudge, Opinion, Seed, WatchError};
 
 use crate::{
     background::DesktopNotifier,
@@ -23,6 +27,7 @@ pub struct SettingsDto {
     #[serde(flatten)]
     settings: Settings,
     telegram: TelegramSetup,
+    judge: JudgeSetup,
 }
 
 fn settings_dto(app: &AppHandle, state: &AppState) -> CmdResult<SettingsDto> {
@@ -31,6 +36,7 @@ fn settings_dto(app: &AppHandle, state: &AppState) -> CmdResult<SettingsDto> {
     Ok(SettingsDto {
         settings,
         telegram: state.db.telegram()?,
+        judge: state.db.judge()?,
     })
 }
 
@@ -95,6 +101,59 @@ pub async fn find_telegram_chat(state: State<'_, AppState>) -> CmdResult<Telegra
 pub fn disconnect_telegram(state: State<'_, AppState>) -> CmdResult<TelegramSetup> {
     state.db.clear_telegram()?;
     Ok(state.db.telegram()?)
+}
+
+/// AI judge setup step 1: the endpoint answers and lists its chat models (an empty key means none).
+#[tauri::command]
+pub async fn list_judge_models(endpoint: String, key: Option<String>) -> CmdResult<Vec<String>> {
+    Ok(LlmJudge::new(&endpoint, "", key.as_deref())?
+        .models()
+        .await?)
+}
+
+/// AI judge setup step 2: the chosen model must still be offered; then the judge is on.
+#[tauri::command]
+pub async fn enable_judge(
+    state: State<'_, AppState>,
+    endpoint: String,
+    model: String,
+    key: Option<String>,
+) -> CmdResult<JudgeSetup> {
+    let key = key.map(|k| k.trim().to_owned()).filter(|k| !k.is_empty());
+    let models = LlmJudge::new(&endpoint, &model, key.as_deref())?
+        .models()
+        .await?;
+    if !models.contains(&model) {
+        return Err(JudgeError::NotFound.into());
+    }
+    let endpoint = endpoint.trim().trim_end_matches('/');
+    state.db.save_judge(endpoint, &model, key.as_deref())?;
+    Ok(state.db.judge()?)
+}
+
+#[tauri::command]
+pub fn disable_judge(state: State<'_, AppState>) -> CmdResult<JudgeSetup> {
+    state.db.disable_judge()?;
+    Ok(state.db.judge()?)
+}
+
+/// The `MatchJudge` port over the saved setup, read on every question so turning it on or off in Settings applies
+/// to the next search without a restart.
+pub struct SavedJudge(pub Arc<Database>);
+
+impl MatchJudge for SavedJudge {
+    fn opinion<'a>(
+        &'a self,
+        seed: Seed<'a>,
+        candidate: &'a Candidate,
+    ) -> BoxFuture<'a, Option<Opinion>> {
+        Box::pin(async move {
+            let target = self.0.judge_target().ok().flatten()?;
+            let judge =
+                LlmJudge::new(&target.endpoint, &target.model, target.key.as_deref()).ok()?;
+            judge.opinion(seed, candidate).await
+        })
+    }
 }
 
 /// The Telegram channel when setup is complete.

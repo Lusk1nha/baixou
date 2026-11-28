@@ -26,7 +26,8 @@ in this app; the table at the end says which.
 │                                              │   ports: repositories, PriceSource,         │ │
 │                                              │          Notifier, Clock                    │ │
 │                                              │        ▲              ▲             ▲       │ │
-│                                              │ source-store   storage-sqlite  notify-telegram│
+│                                              │ source-store  storage-sqlite  notify-telegram │
+│                                              │ judge-llm (optional AI judge)               │ │
 │                                              │ (source-flights)  (repos + read queries)    │ │
 │                                              │                                             │ │
 │                                              │ background: scheduler task · notifier task  │ │
@@ -69,7 +70,8 @@ baixou/
 │   ├── source-store/            # PriceSource for stores: fetchers/ (one per rung), stores/ (one adapter per store + registry), page pipeline
 │   ├── source-flights/          # PriceSource adapters for flights (Phase 7)
 │   ├── storage-sqlite/          # Storage + UnitOfWork (repository), read-side queries, migrations (DATA.md)
-│   └── notify-telegram/         # Notifier over the Telegram Bot API
+│   ├── notify-telegram/         # Notifier over the Telegram Bot API
+│   └── judge-llm/               # MatchJudge over any OpenAI-compatible chat endpoint (Ollama first, D22)
 ├── scripts/                     # doctor, fake-store (local server with scripted store pages)
 └── docs/
 ```
@@ -194,8 +196,11 @@ delivery. Delivery is idempotent by alert id.
   says whether and how its store is searched (`search_host`, `search_url` per query kind, `search_results`): Amazon by
   EAN or title, Kabum by model code or title, VTEX stores by EAN (spike S6). The call goes through the same `Polite`
   slot and respects the circuit breaker, so searching never gets more aggressive than checking. Matching is a pure
-  domain policy in `watch` (`domain/matching.rs`), tested on the S6 candidates. `MatchJudge`, the optional AI port (D16),
-  is not built yet.
+  domain policy in `watch` (`domain/matching.rs`), tested on the S6 candidates. `MatchJudge`, the optional AI port (D16,
+  D22), is asked by `FindOffers` about `Probable` candidates only, and its `Opinion` (`same | variant | different` and a
+  pt-BR line) is saved beside the verdict, never replacing it; a link judged once is not asked again. The adapter is
+  `judge-llm` (an OpenAI-compatible `/chat/completions` client over `wreq`); the shell's `SavedJudge` reads the setup
+  from `settings` on every question, so it answers `None` while the judge is off.
 - **Politeness and the ladder:**
   - `Polite` (decorator): one request at a time per host, at least 8 s apart plus 0–4 s of jitter.
   - **Fetch ladder:** the use case fetches at the host's learned rung (`host_profiles.rung`) and moves one rung up on
@@ -285,7 +290,7 @@ Each pattern is here because it solves a problem this app has; the right column 
 
 | Pattern                    | Where                                                                      | Problem it solves                                          |
 | -------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Hexagonal (ports/adapters) | ports in `watch/domain/ports.rs`; adapters `storage-sqlite`, `source-store`, `notify-telegram`, the shell's `DesktopNotifier` | Domain free of SQL, HTTP, Tauri; every port has a fake     |
+| Hexagonal (ports/adapters) | ports in `watch/domain/ports.rs`; adapters `storage-sqlite`, `source-store`, `notify-telegram`, `judge-llm`, the shell's `DesktopNotifier` | Domain free of SQL, HTTP, Tauri; every port has a fake     |
 | Facade                     | `Watch` (`watch/application/mod.rs`)                                        | One entry point for the shell; use cases stay one per file |
 | Aggregate + entity         | `WatchItem` owns its `Offer`s and `AlertRule`s                              | Status changes from one place; invalid moves are errors    |
 | State machine              | `ItemStatus`, `OfferStatus`, `HostProfile` (breaker closed/open)            | Each transition is a tested method, not scattered `if`s    |

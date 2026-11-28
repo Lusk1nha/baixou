@@ -1,18 +1,31 @@
 //! The real engine end to end: the same wiring as the app (file database, `Polite` + `StoreSource`), against the
 //! local fake store and one real store. Ignored by default; run by hand with `pnpm fake-store` up:
 //! `cargo test -p baixou --test engine -- --ignored --nocapture`. Prints the DTOs the frontend receives.
+//! With `BAIXOU_JUDGE_MODEL` set, the local Ollama model judges the probable candidates of the real search.
 
 use std::{sync::Arc, time::Duration};
 
-use kernel::{Clock, SystemClock};
+use judge_llm::LlmJudge;
+use kernel::{BoxFuture, Clock, SystemClock};
 use source_store::{StoreSource, TcpProbe};
 use storage_sqlite::Database;
-use watch::{EventSink, NewItem, Polite, Ports, Watch, WatchEvent};
+use watch::{
+    Candidate, EventSink, MatchJudge, NewItem, Opinion, Polite, Ports, Seed, Watch, WatchEvent,
+};
 
 struct Quiet;
 
 impl EventSink for Quiet {
     fn publish(&self, _event: WatchEvent) {}
+}
+
+/// The judge turned off.
+struct NoJudge;
+
+impl MatchJudge for NoJudge {
+    fn opinion<'a>(&'a self, _: Seed<'a>, _: &'a Candidate) -> BoxFuture<'a, Option<Opinion>> {
+        Box::pin(async { None })
+    }
 }
 
 #[tokio::test]
@@ -40,6 +53,13 @@ async fn fake_store_and_a_real_store_end_to_end() {
         clock: clock.clone(),
         probe: Arc::new(TcpProbe),
         events: Arc::new(Quiet),
+        judge: match std::env::var("BAIXOU_JUDGE_MODEL") {
+            Ok(model) => Arc::new(
+                LlmJudge::new("http://localhost:11434/v1", &model, None)
+                    .unwrap_or_else(|e| panic!("{e:?}")),
+            ),
+            Err(_) => Arc::new(NoJudge),
+        },
     });
     let ok = |r: watch::Result<String>| r.unwrap_or_else(|e| panic!("{e}"));
 

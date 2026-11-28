@@ -61,6 +61,13 @@ export type Offer = {
 /** How sure the matching policy is that a search result is the same product (D16). */
 export type MatchVerdict = 'same' | 'probable' | 'different';
 
+/** What the optional AI judge said about a probable result: it ticks or unticks it, never overrides a veto. */
+export type Opinion = {
+  verdict: 'same' | 'variant' | 'different';
+  /** One line written by the model, in pt-BR. */
+  reason: string;
+};
+
 /** A search result in another store, waiting for the user's verdict. */
 export type Candidate = {
   id: string;
@@ -72,6 +79,8 @@ export type Candidate = {
   match: MatchVerdict;
   /** Codes from the matching policy (`mpn_equal`, `inch_conflict`, …); the UI words them. */
   reasons: string[];
+  /** The AI judge's opinion, on a probable result when the judge is on. */
+  opinion: Opinion | null;
 };
 
 /** The item page: the summary plus its history (best price over time), checks, goals and stores. */

@@ -94,6 +94,17 @@ pub struct CandidateView {
     pub verdict: String,
     /// Reason codes.
     pub reasons: Vec<String>,
+    /// The AI judge's opinion, on a probable one.
+    pub opinion: Option<OpinionView>,
+}
+
+/// What the AI judge said about a candidate.
+#[derive(Debug, Clone, Serialize)]
+pub struct OpinionView {
+    /// `same | variant | different`.
+    pub verdict: String,
+    /// One line in pt-BR.
+    pub reason: String,
 }
 
 /// A point of the price chart.
@@ -277,9 +288,11 @@ impl Database {
                 .collect::<rusqlite::Result<_>>()?;
             checks.reverse();
             let mut stmt = c.prepare_cached(
-                "SELECT id, store, url, title, price_minor, seller, match, reasons FROM candidates
-                 WHERE item_id = ?1 AND status = 'pending'
-                 ORDER BY CASE match WHEN 'same' THEN 0 WHEN 'probable' THEN 1 ELSE 2 END, price_minor",
+                "SELECT id, store, url, title, price_minor, seller, match, reasons, opinion, opinion_reason
+                 FROM candidates WHERE item_id = ?1 AND status = 'pending'
+                 ORDER BY CASE match WHEN 'same' THEN 0 WHEN 'probable' THEN 1 ELSE 2 END,
+                   CASE opinion WHEN 'same' THEN 0 WHEN 'variant' THEN 2 WHEN 'different' THEN 3 ELSE 1 END,
+                   price_minor",
             )?;
             let candidates = stmt
                 .query_map([id], |r| {
@@ -293,6 +306,10 @@ impl Database {
                         seller: r.get(5)?,
                         verdict: r.get(6)?,
                         reasons: serde_json::from_str(&reasons).unwrap_or_default(),
+                        opinion: r
+                            .get::<_, Option<String>>(8)?
+                            .zip(r.get::<_, Option<String>>(9)?)
+                            .map(|(verdict, reason)| OpinionView { verdict, reason }),
                     })
                 })?
                 .collect::<rusqlite::Result<_>>()?;

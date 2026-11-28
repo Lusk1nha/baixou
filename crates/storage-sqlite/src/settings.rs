@@ -1,4 +1,4 @@
-//! App settings: one JSON value plus the Telegram secret, in the `settings` table.
+//! App settings: one JSON value plus the Telegram and AI judge secrets, in the `settings` table.
 
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -29,6 +29,31 @@ pub struct TelegramSetup {
     pub bot: Option<String>,
     /// Who receives the alerts (name, or the id when there is no name), once someone wrote to the bot.
     pub chat: Option<String>,
+}
+
+/// The AI judge as Settings shows it (`judge` in `types.ts`). Never the key.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JudgeSetup {
+    /// Asked about probable candidates.
+    pub enabled: bool,
+    /// API base, kept when the judge is turned off so turning it on again is one click.
+    pub endpoint: Option<String>,
+    /// Model name.
+    pub model: Option<String>,
+    /// A key is saved.
+    pub has_key: bool,
+}
+
+/// What the shell needs to build the judge.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct JudgeTarget {
+    /// API base.
+    pub endpoint: String,
+    /// Model name.
+    pub model: String,
+    /// Optional key. Never logged, never shown back.
+    pub key: Option<String>,
 }
 
 impl Default for Settings {
@@ -141,6 +166,68 @@ impl Database {
     pub fn clear_telegram(&self) -> Result<()> {
         self.read(|c| {
             c.execute("DELETE FROM settings WHERE key LIKE 'telegram.%'", [])
+                .map(drop)
+        })
+    }
+
+    /// What Settings shows about the AI judge.
+    ///
+    /// # Errors
+    /// `Storage`.
+    pub fn judge(&self) -> Result<JudgeSetup> {
+        Ok(JudgeSetup {
+            enabled: self.get("judge.enabled")?.is_some(),
+            endpoint: self.get("judge.endpoint")?,
+            model: self.get("judge.model")?,
+            has_key: self.get("judge.key")?.is_some(),
+        })
+    }
+
+    /// Endpoint, model and key when the judge is on.
+    ///
+    /// # Errors
+    /// `Storage`.
+    pub fn judge_target(&self) -> Result<Option<JudgeTarget>> {
+        if self.get("judge.enabled")?.is_none() {
+            return Ok(None);
+        }
+        let (Some(endpoint), Some(model)) = (self.get("judge.endpoint")?, self.get("judge.model")?)
+        else {
+            return Ok(None);
+        };
+        Ok(Some(JudgeTarget {
+            endpoint,
+            model,
+            key: self.get("judge.key")?,
+        }))
+    }
+
+    /// Turns the judge on with an endpoint and model that answered. `key: None` keeps no key.
+    ///
+    /// # Errors
+    /// `Storage`.
+    pub fn save_judge(&self, endpoint: &str, model: &str, key: Option<&str>) -> Result<()> {
+        self.put("judge.endpoint", endpoint)?;
+        self.put("judge.model", model)?;
+        match key {
+            Some(key) => self.put("judge.key", key)?,
+            None => self.delete("judge.key")?,
+        }
+        self.put("judge.enabled", "1")
+    }
+
+    /// Turns the judge off and forgets the key; the endpoint and model stay for next time.
+    ///
+    /// # Errors
+    /// `Storage`.
+    pub fn disable_judge(&self) -> Result<()> {
+        self.delete("judge.enabled")?;
+        self.delete("judge.key")
+    }
+
+    fn delete(&self, key: &str) -> Result<()> {
+        self.read(|c| {
+            c.execute("DELETE FROM settings WHERE key = ?1", [key])
                 .map(drop)
         })
     }

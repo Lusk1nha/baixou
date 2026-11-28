@@ -91,6 +91,11 @@ export const itemStrings = {
     hideDiscarded: 'Esconder descartados',
     soldBy: (seller: string) => `vendido por ${seller}`,
     noPrice: 'sem preço',
+    opinion: {
+      same: 'IA: mesmo produto',
+      variant: 'IA: outra versão',
+      different: 'IA: outro produto',
+    },
     reasons: {
       gtin_search: 'mesmo código de barras',
       mpn_equal: 'mesmo modelo',

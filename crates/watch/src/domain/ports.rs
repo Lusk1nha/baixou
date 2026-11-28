@@ -6,7 +6,7 @@ use super::{
     host::HostProfile,
     item::{NewAlert, WatchItem},
     link::ProductLink,
-    matching::{Candidate, Match, SearchOutcome, SearchQuery},
+    matching::{Candidate, Match, Opinion, SearchOutcome, SearchQuery, Seed},
     notice::AlertNotice,
     offer::Observation,
     outcome::{CheckOutcome, OutcomeKind},
@@ -31,6 +31,17 @@ pub trait PriceSource: Send + Sync {
         query: &'a SearchQuery,
         rung: u8,
     ) -> BoxFuture<'a, SearchOutcome>;
+}
+
+/// An optional second opinion on `Probable` candidates: an LLM the user turned on (D16, D22). Only product listings
+/// are sent, nothing about the user.
+pub trait MatchJudge: Send + Sync {
+    /// `None` when the judge is off or did not answer; the candidate stays as the policy left it.
+    fn opinion<'a>(
+        &'a self,
+        seed: Seed<'a>,
+        candidate: &'a Candidate,
+    ) -> BoxFuture<'a, Option<Opinion>>;
 }
 
 /// Tells whether the machine is online, so a store that does not answer is not blamed for the user's internet.
@@ -146,6 +157,8 @@ pub trait UnitOfWork {
         found: &[(Candidate, Match)],
         now: i64,
     ) -> Result<()>;
+    /// Opinions the judge already gave on the item's candidates, by URL, so a pair is never judged twice.
+    fn candidate_opinions(&mut self, item_id: &str) -> Result<Vec<(String, Opinion)>>;
     /// URL of a pending candidate of the item.
     fn candidate_url(&mut self, item_id: &str, candidate_id: &str) -> Result<Option<String>>;
     /// Records the user's verdict (`accepted` or `rejected`) on a candidate.

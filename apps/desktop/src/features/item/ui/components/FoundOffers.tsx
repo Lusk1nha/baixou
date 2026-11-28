@@ -1,4 +1,4 @@
-import { ExternalLink, Loader2, X } from 'lucide-react';
+import { ExternalLink, Loader2, Sparkles, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -14,14 +14,15 @@ import { itemStrings as s } from '../../strings';
 
 const t = s.found;
 
-/** The review card (D16): proven matches pre-ticked, probable ones unticked with their reason, discarded ones folded
- * away. Nothing is watched without the user's click. */
+/** The review card (D16): proven matches pre-ticked, probable ones unticked with their reason (pre-ticked when the AI
+ * judge says it is the same product), discarded ones folded away. Nothing is watched without the user's click. */
 export function FoundOffers({ itemId, candidates }: { itemId: string; candidates: Candidate[] }) {
   const accept = useAcceptCandidate();
   const reject = useRejectCandidate();
   // Only what the user changed is kept; a proven match starts ticked, so new results from a later search do too.
   const [ticks, setTicks] = useState<Map<string, boolean>>(() => new Map());
-  const isPicked = (c: Candidate) => ticks.get(c.id) ?? c.match === 'same';
+  const isPicked = (c: Candidate) =>
+    ticks.get(c.id) ?? (c.match === 'same' || c.opinion?.verdict === 'same');
   const [showDiscarded, setShowDiscarded] = useState(false);
   const [accepting, setAccepting] = useState(false);
   const shown = candidates.filter((c) => c.match !== 'different');
@@ -123,6 +124,20 @@ function CandidateRow({ candidate: c, checked, disabled, onToggle, onDiscard }: 
         <span className="mt-0.5 block truncate text-xs text-muted-foreground" title={c.title}>
           {c.title}
         </span>
+        {c.opinion ? (
+          <span
+            className={cn(
+              'mt-1 flex items-start gap-1 text-xs',
+              c.opinion.verdict === 'same' ? 'text-price-down' : 'text-muted-foreground',
+            )}
+          >
+            <Sparkles className="mt-px size-3 shrink-0" aria-hidden />
+            <span>
+              <span className="font-medium">{t.opinion[c.opinion.verdict]}</span>
+              {` · ${c.opinion.reason}`}
+            </span>
+          </span>
+        ) : null}
       </label>
       <span className="text-sm font-semibold tabular-nums">
         {c.price === null ? t.noPrice : formatMoney(c.price)}

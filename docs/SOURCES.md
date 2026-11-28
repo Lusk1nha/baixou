@@ -177,18 +177,22 @@ A candidate is only `same` from an identifier (GTIN or brand + MPN). **Title sim
 `probable`. Every verdict carries its reason codes, shown to the user in plain words ("mesmo código de barras", "1TB em
 vez de 825GB").
 
-### 4. Where AI helps (optional, D16)
+### 4. Where AI helps (optional, D16, D22)
 
 Only in the gray zone: `probable` candidates, which rules cannot settle (two titles that differ in wording, a missing
-model code, a regional variant). An LLM reads the two titles, the parsed attributes and the prices, and answers
+model code, a regional variant). An LLM reads the two titles, the brand, model code, seller and the prices, and answers
 `same | variant | different` with a one-line reason in pt-BR. It never sees anything about the user, only product listings.
 
-- Behind the `MatchJudge` port, with a deterministic fake for tests and `dev:web`. Off by default; the user turns it on in
-  Settings with their own API key (stored like the Telegram token). Without it, `probable` candidates are simply shown for
-  the user to decide.
-- A small, cheap model is enough (a few hundred tokens per pair, cents per month at our volume). Results are cached per
-  pair of canonical URLs, so the same pair is never judged twice.
-- The AI can demote or promote within `probable`, never override a veto or an identifier match.
+- Behind the `MatchJudge` port (`judge-llm`), with a deterministic fake for tests and `dev:web`. Off by default. Any
+  OpenAI-compatible chat endpoint works (D22): the suggested one is **Ollama on the user's own machine**
+  (`http://localhost:11434/v1`, free, offline, no key), or a hosted one (Groq, OpenRouter, Gemini) with the user's key.
+  Settings → "Comparar com IA" lists the endpoint's models (`GET /models`) and turns it on with the chosen one. Without it,
+  `probable` candidates are simply shown for the user to decide.
+- A small model is enough (a few hundred tokens per pair). On a CPU the first question loads the model (~45 s with
+  `phi3`), the next ones take under a second. Opinions are saved per item and candidate URL, so a pair is never judged twice.
+- The AI can tick (`same`) or leave unticked a `probable` one, never override a veto or an identifier match, and the user
+  still confirms. Measured with `phi3` (2024, 3.8B) on three gray-zone pairs: 1/3 right, it calls almost everything
+  `different`; a newer small model (`qwen2.5:3b`, the one Settings suggests) is expected to do better, not measured yet.
 - The second use, later: rewriting a noisy title into a good search query when GTIN and MPN are missing.
 
 ### 5. The user decides, and Baixou learns

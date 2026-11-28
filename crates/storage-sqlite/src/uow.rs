@@ -6,8 +6,9 @@ use kernel::{DAY_MS, Money, new_id};
 use rusqlite::{Connection, OptionalExtension, params};
 use watch::{
     AlertKind, AlertNotice, AlertRule, Bought, Candidate, CheckRecord, DueOffer, HostProfile,
-    ItemStatus, Match, NewAlert, Offer, OfferStatus, OutcomeKind, Policy, PriceAt, PriceWindow,
-    ProductIdentity, ProductLink, Result, Storage, UnitOfWork, WatchError, WatchItem,
+    ItemStatus, Match, NewAlert, Offer, OfferStatus, Opinion, OpinionVerdict, OutcomeKind, Policy,
+    PriceAt, PriceWindow, ProductIdentity, ProductLink, Result, Storage, UnitOfWork, WatchError,
+    WatchItem,
 };
 
 use crate::database::{Database, storage};
@@ -358,10 +359,11 @@ impl UnitOfWork for Uow<'_> {
             .conn
             .prepare_cached(
                 "INSERT INTO candidates (id, item_id, url, host, store, title, price_minor, seller, match, reasons,
-                                         status, found_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'pending', ?11)
+                                         status, found_at, opinion, opinion_reason)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'pending', ?11, ?12, ?13)
                  ON CONFLICT (item_id, url) DO UPDATE SET title = ?6, price_minor = ?7, seller = ?8, match = ?9,
-                   reasons = ?10, found_at = ?11
+                   reasons = ?10, found_at = ?11, opinion = COALESCE(?12, opinion),
+                   opinion_reason = COALESCE(?13, opinion_reason)
                  WHERE status = 'pending'",
             )
             .map_err(storage)?;
@@ -378,11 +380,46 @@ impl UnitOfWork for Uow<'_> {
                 c.seller,
                 m.verdict.as_str(),
                 reasons,
-                now
+                now,
+                m.opinion.as_ref().map(|o| o.verdict.as_str()),
+                m.opinion.as_ref().map(|o| o.reason.as_str()),
             ])
             .map_err(storage)?;
         }
         Ok(())
+    }
+
+    fn candidate_opinions(&mut self, item_id: &str) -> Result<Vec<(String, Opinion)>> {
+        let mut stmt = self
+            .conn
+            .prepare_cached(
+                "SELECT url, opinion, opinion_reason FROM candidates
+                 WHERE item_id = ?1 AND opinion IS NOT NULL AND opinion_reason IS NOT NULL",
+            )
+            .map_err(storage)?;
+        let rows = stmt
+            .query_map([item_id], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                ))
+            })
+            .map_err(storage)?
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .map_err(storage)?;
+        Ok(rows
+            .into_iter()
+            .filter_map(|(url, verdict, reason)| {
+                Some((
+                    url,
+                    Opinion {
+                        verdict: OpinionVerdict::parse(&verdict)?,
+                        reason,
+                    },
+                ))
+            })
+            .collect())
     }
 
     fn candidate_url(&mut self, item_id: &str, candidate_id: &str) -> Result<Option<String>> {

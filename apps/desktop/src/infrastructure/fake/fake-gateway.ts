@@ -63,6 +63,7 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
     checkIntervalHours: 6,
     desktopNotifications: true,
     telegram: { bot: null, chat: null },
+    judge: { enabled: false, endpoint: null, model: null, hasKey: false },
     startWithSystem: true,
     closeToTray: true,
     quietHours: true,
@@ -266,6 +267,7 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
               seller: null,
               match: 'same',
               reasons: ['mpn_equal'],
+              opinion: null,
             },
             {
               id: `${id}-found-similar`,
@@ -276,6 +278,9 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
               seller: 'Outlet Parceiro',
               match: 'probable',
               reasons: ['title_similar', 'price_outlier'],
+              opinion: settings.judge.enabled
+                ? { verdict: 'different', reason: 'Vitrine é produto de mostruário, não novo.' }
+                : null,
             },
             {
               id: `${id}-found-case`,
@@ -286,6 +291,7 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
               seller: null,
               match: 'different',
               reasons: ['accessory'],
+              opinion: null,
             },
           ]
         : [];
@@ -417,6 +423,26 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
     disconnectTelegram: async () => {
       settings = { ...settings, telegram: { bot: null, chat: null } };
       return wait(settings.telegram);
+    },
+
+    // The local Ollama address answers with two models; any other needs a key; a non-http one is not an endpoint.
+    listJudgeModels: async (endpoint, key) => {
+      await wait(undefined);
+      if (!/^https?:\/\//.test(endpoint.trim())) throw new Error('judge.not_found');
+      if (endpoint.includes(':11434')) return ['gemma3:4b', 'qwen2.5:3b'];
+      if (!key.trim()) throw new Error('judge.unauthorized');
+      return ['gpt-4.1-nano'];
+    },
+    enableJudge: async (endpoint, model, key) => {
+      settings = {
+        ...settings,
+        judge: { enabled: true, endpoint: endpoint.trim(), model, hasKey: key.trim() !== '' },
+      };
+      return wait(settings.judge);
+    },
+    disableJudge: async () => {
+      settings = { ...settings, judge: { ...settings.judge, enabled: false, hasKey: false } };
+      return wait(settings.judge);
     },
 
     sendTestNotification: () => wait(undefined),

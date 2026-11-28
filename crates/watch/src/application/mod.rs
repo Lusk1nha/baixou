@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use kernel::Clock;
 
-use crate::{EventSink, NetworkProbe, PriceSource, Storage};
+use crate::{EventSink, MatchJudge, NetworkProbe, PriceSource, Storage};
 
 pub use use_cases::{
     add_item::NewItem, discovery::SearchReport, preview_link::Preview, run_due_checks::RunReport,
@@ -29,6 +29,8 @@ pub struct Ports {
     pub probe: Arc<dyn NetworkProbe>,
     /// Observers of what happened.
     pub events: Arc<dyn EventSink>,
+    /// The optional AI judge of `Probable` candidates.
+    pub judge: Arc<dyn MatchJudge>,
 }
 
 /// Facade of the watch context: the only entry point the shell calls. Each method is one use case, implemented
@@ -39,6 +41,7 @@ pub struct Watch {
     clock: Arc<dyn Clock>,
     probe: Arc<dyn NetworkProbe>,
     events: Arc<dyn EventSink>,
+    judge: Arc<dyn MatchJudge>,
 }
 
 impl Watch {
@@ -51,6 +54,7 @@ impl Watch {
             clock: ports.clock,
             probe: ports.probe,
             events: ports.events,
+            judge: ports.judge,
         }
     }
 }

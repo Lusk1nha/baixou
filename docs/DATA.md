@@ -18,7 +18,8 @@ database, no sync between users: each person's install is independent.
 ## Schema
 
 The schema is [`crates/storage-sqlite/migrations/`](../crates/storage-sqlite/migrations/) (`0001_init.sql`, then
-`0002_offer_store_name.sql`: the store's display name on each offer, from the store registry; `0003_candidates.sql`, below):
+`0002_offer_store_name.sql`: the store's display name on each offer, from the store registry; `0003_candidates.sql` and
+`0004_candidate_opinion.sql`, below):
 `watch_items`, `offers` (one per store link, the unit that gets checked), `alert_rules`, `observations`, `checks`, `alerts`
 (the outbox), `host_profiles` (rung + circuit breaker) and `settings`. Times are **unix milliseconds (UTC) in `INTEGER`
 columns**; the shell turns them into ISO-8601 for the UI. Observations and checks carry `offer_id` and a denormalised
@@ -28,7 +29,9 @@ card/list price. There is no `available` column: back-in-stock comes from the ch
 `0003_candidates.sql` (Phase 6) adds `candidates`, what searches in other stores found for each item: URL, store, title,
 price, seller, the policy's verdict (`same | probable | different`) with its reason codes, and the user's (`pending |
 accepted | rejected`), unique per item and URL so a rejected link is never suggested again; and `watch_items.searched_at`
-for the weekly re-search.
+for the weekly re-search. `0004_candidate_opinion.sql` adds the optional AI judge's `opinion` (`same | variant |
+different`) and `opinion_reason` (one pt-BR line) to a probable candidate; a link already judged for the item is never
+asked again. The judge's endpoint, model and key live in `settings` (`judge.*`), like the Telegram token.
 
 ## Rules
 

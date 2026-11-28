@@ -11,8 +11,8 @@ use std::{
 use kernel::{BoxFuture, Money};
 
 use crate::{
-    AlertNotice, CheckOutcome, EventSink, Listing, NetworkProbe, Notifier, PriceSource,
-    ProductLink, SearchOutcome, SearchQuery, WatchEvent,
+    AlertNotice, Candidate, CheckOutcome, EventSink, Listing, MatchJudge, NetworkProbe, Notifier,
+    Opinion, PriceSource, ProductLink, SearchOutcome, SearchQuery, Seed, WatchEvent,
 };
 
 /// Scripted outcomes and whether the last one was already served.
@@ -232,5 +232,46 @@ impl Notifier for FakeNotifier {
             Ok(())
         };
         Box::pin(async move { result })
+    }
+}
+
+/// A judge that gives the same opinion to every candidate (`None`: the judge is off), and records the titles asked.
+#[derive(Default)]
+pub struct FakeJudge {
+    answer: Mutex<Option<Opinion>>,
+    asked: Mutex<Vec<String>>,
+}
+
+impl FakeJudge {
+    /// Sets the opinion it gives from now on.
+    pub fn answer(&self, opinion: Option<Opinion>) {
+        *self.answer.lock().unwrap_or_else(PoisonError::into_inner) = opinion;
+    }
+
+    /// Candidate titles it was asked about, in order.
+    pub fn asked(&self) -> Vec<String> {
+        self.asked
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+}
+
+impl MatchJudge for FakeJudge {
+    fn opinion<'a>(
+        &'a self,
+        _seed: Seed<'a>,
+        candidate: &'a Candidate,
+    ) -> BoxFuture<'a, Option<Opinion>> {
+        self.asked
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(candidate.title.clone());
+        let answer = self
+            .answer
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        Box::pin(async move { answer })
     }
 }

@@ -30,6 +30,13 @@ impl From<notify_telegram::TelegramError> for AppError {
     }
 }
 
+impl From<judge_llm::JudgeError> for AppError {
+    fn from(e: judge_llm::JudgeError) -> Self {
+        tracing::info!(code = e.code(), "judge command failed");
+        Self::new(e.code(), "judge")
+    }
+}
+
 impl AppError {
     pub fn new(code: &'static str, message: impl Into<String>) -> Self {
         Self {

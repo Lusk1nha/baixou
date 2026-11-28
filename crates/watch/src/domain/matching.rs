@@ -98,6 +98,49 @@ pub struct Match {
     pub verdict: Verdict,
     /// Reason codes, most important first.
     pub reasons: Vec<&'static str>,
+    /// The optional AI judge's opinion, only ever on a `Probable` one (D16).
+    pub opinion: Option<Opinion>,
+}
+
+/// What the AI judge thinks of a `Probable` candidate. It can tick or untick it for the user, never override a veto
+/// or an identifier match.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Opinion {
+    /// The answer.
+    pub verdict: OpinionVerdict,
+    /// One line in pt-BR, written by the model.
+    pub reason: String,
+}
+
+/// The judge's three answers (docs/SOURCES.md, "Where AI helps").
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OpinionVerdict {
+    /// The same product.
+    Same,
+    /// Same model, another variant (colour, capacity, voltage).
+    Variant,
+    /// Another product.
+    Different,
+}
+
+impl OpinionVerdict {
+    /// Stable string (`candidates.opinion`).
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Same => "same",
+            Self::Variant => "variant",
+            Self::Different => "different",
+        }
+    }
+
+    /// Inverse of [`Self::as_str`].
+    #[must_use]
+    pub fn parse(text: &str) -> Option<Self> {
+        [Self::Same, Self::Variant, Self::Different]
+            .into_iter()
+            .find(|v| v.as_str() == text)
+    }
 }
 
 /// What the item is: its name, identifiers and best price.
@@ -185,6 +228,7 @@ pub fn judge(seed: Seed<'_>, candidate: &Candidate, by_gtin: bool) -> Match {
     let different = |reason| Match {
         verdict: Verdict::Different,
         reasons: vec![reason],
+        opinion: None,
     };
 
     if has(&their_words, ACCESSORY) && !has(&our_words, ACCESSORY) {
@@ -214,11 +258,13 @@ pub fn judge(seed: Seed<'_>, candidate: &Candidate, by_gtin: bool) -> Match {
             Match {
                 verdict: Verdict::Probable,
                 reasons: vec![reason, "price_outlier"],
+                opinion: None,
             }
         } else {
             Match {
                 verdict: Verdict::Same,
                 reasons: vec![reason],
+                opinion: None,
             }
         }
     };
@@ -247,6 +293,7 @@ pub fn judge(seed: Seed<'_>, candidate: &Candidate, by_gtin: bool) -> Match {
         Match {
             verdict: Verdict::Probable,
             reasons,
+            opinion: None,
         }
     } else {
         different("title_different")

@@ -12,7 +12,7 @@ No login, so no route guards.
 | (inline on `/`) | Add item        | Preview card (image, name, store, price just read), suggested goal, confirm; or why the price could not be read | 2     | ✅    |
 | `/item/:id`     | Item            | Big price, chart with goal line and lowest point, goals panel, last 30 checks strip, recent failures, actions   | 2     | ✅    |
 | `/alerts`       | Alerts          | Feed: drops, goals reached, back in stock, items that need attention                                            | 2     | ✅    |
-| `/settings`     | Settings        | General (theme, tray, autostart, intervals), Notifications (desktop, Telegram + test), Stores, Export           | 2     | ✅    |
+| `/settings`     | Settings        | General (theme, tray, autostart, intervals), Notifications (desktop, Telegram + test), Comparar com IA, Stores, Export | 2     | ✅    |
 | `Ctrl K`        | Command palette | Add link, search items, jump to an item or screen, toggle theme                                                 | 2     | ✅    |
 | `/flights`      | Flights         | Form (origin, destination, date window, passengers), cheapest day found, trend                                  | 7     | ❌    |
 
@@ -41,7 +41,8 @@ Empty state of `/`: the paste field centred with an example link and one sentenc
   when it is a marketplace; "Acompanhar N lojas" reads each page and adds it. Removing a
   store keeps its history; the only store cannot be removed (archive the item). The chart shows the best price, and
   "Ver por loja" adds one dashed line per store. Review card for found candidates: pre-ticked when the same product is
-  certain, the reason in plain words for each ("mesmo código de barras", "1TB em vez de 825GB"), discarded ones folded away,
+  certain or when the optional AI judge says it is the same product (its one-line reason under the title), the reason in
+  plain words for each ("mesmo código de barras", "1TB em vez de 825GB"), discarded ones folded away,
   "frete não incluso" next to compared prices.
 - Chart: goal as a dashed line, lowest point marked, 7d/30d/90d/all, gaps where the price was not seen.
 - Goals panel: one or more rules (see ARCHITECTURE.md, `AlertRule`), each with a toggle.

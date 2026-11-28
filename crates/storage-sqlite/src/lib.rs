@@ -8,6 +8,6 @@ mod uow;
 pub use database::Database;
 pub use queries::{
     AlertView, CandidateView, CheckEntry, Diagnostics, ItemDetail, ItemSummary, OfferView,
-    PricePoint, StoreView,
+    OpinionView, PricePoint, StoreView,
 };
-pub use settings::{Settings, TelegramSetup};
+pub use settings::{JudgeSetup, JudgeTarget, Settings, TelegramSetup};

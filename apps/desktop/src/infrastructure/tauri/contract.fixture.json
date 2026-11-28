@@ -1,7 +1,7 @@
 {
   "watchlist": [
     {
-      "id": "01a21fbf-9279-729f-ab0b-a7133907e22d",
+      "id": "01a21fd9-23f8-75bd-80aa-c9d7d3b30c11",
       "name": "Console Sony PlayStation 5 Slim Digital 825GB",
       "host": "kabum.com.br",
       "store": "Kabum",
@@ -45,12 +45,12 @@
         null,
         428900
       ],
-      "lastSeenAt": "2026-11-28T01:22:58.297Z",
-      "lastCheckedAt": "2026-11-28T01:22:58.297Z",
+      "lastSeenAt": "2026-11-28T01:50:53.944Z",
+      "lastCheckedAt": "2026-11-28T01:50:53.944Z",
       "offerCount": 1
     },
     {
-      "id": "01a21fbf-6674-710a-be2b-fd9295740558",
+      "id": "01a21fd8-f75e-71f5-82be-b7be7e849746",
       "name": "Console de teste",
       "host": "127.0.0.1",
       "store": "127.0.0.1",
@@ -94,13 +94,13 @@
         null,
         89990
       ],
-      "lastSeenAt": "2026-11-28T01:22:51.039Z",
-      "lastCheckedAt": "2026-11-28T01:22:51.039Z",
+      "lastSeenAt": "2026-11-28T01:50:46.535Z",
+      "lastCheckedAt": "2026-11-28T01:50:46.535Z",
       "offerCount": 2
     }
   ],
   "detail": {
-    "id": "01a21fbf-6674-710a-be2b-fd9295740558",
+    "id": "01a21fd8-f75e-71f5-82be-b7be7e849746",
     "name": "Console de teste",
     "host": "127.0.0.1",
     "store": "127.0.0.1",
@@ -144,110 +144,110 @@
       null,
       89990
     ],
-    "lastSeenAt": "2026-11-28T01:22:51.039Z",
-    "lastCheckedAt": "2026-11-28T01:22:51.039Z",
+    "lastSeenAt": "2026-11-28T01:50:46.535Z",
+    "lastCheckedAt": "2026-11-28T01:50:46.535Z",
     "offerCount": 2,
-    "createdAt": "2026-11-28T01:22:47.028Z",
+    "createdAt": "2026-11-28T01:50:42.526Z",
     "history": [
       {
-        "at": "2026-11-28T01:22:47.028Z",
-        "price": 499900
-      },
-      {
-        "at": "2026-11-28T01:22:48.031Z",
+        "at": "2026-11-28T01:50:42.526Z",
         "price": 479900
       },
       {
-        "at": "2026-11-28T01:22:49.033Z",
-        "price": 479900
-      },
-      {
-        "at": "2026-11-28T01:22:50.036Z",
+        "at": "2026-11-28T01:50:43.529Z",
         "price": 429900
       },
       {
-        "at": "2026-11-28T01:22:51.039Z",
+        "at": "2026-11-28T01:50:44.531Z",
+        "price": 419900
+      },
+      {
+        "at": "2026-11-28T01:50:45.533Z",
+        "price": 419900
+      },
+      {
+        "at": "2026-11-28T01:50:46.535Z",
         "price": 89990
       }
     ],
     "checks": [
       {
-        "at": "2026-11-28T01:22:47.028Z",
+        "at": "2026-11-28T01:50:42.526Z",
         "outcome": "read"
       },
       {
-        "at": "2026-11-28T01:22:48.031Z",
+        "at": "2026-11-28T01:50:43.529Z",
         "outcome": "read"
       },
       {
-        "at": "2026-11-28T01:22:49.033Z",
+        "at": "2026-11-28T01:50:44.531Z",
         "outcome": "read"
       },
       {
-        "at": "2026-11-28T01:22:50.036Z",
+        "at": "2026-11-28T01:50:45.533Z",
         "outcome": "read"
       },
       {
-        "at": "2026-11-28T01:22:51.039Z",
+        "at": "2026-11-28T01:50:46.535Z",
         "outcome": "read"
       }
     ],
     "rules": [
       {
-        "id": "01a21fbf-6674-710a-be2b-fd93bcb7bf48",
+        "id": "01a21fd8-f75e-71f5-82be-b7bfb4d4c179",
         "enabled": true,
         "kind": "below_target",
         "target": 450000
       },
       {
-        "id": "01a21fbf-6674-710a-be2b-fd9458b41786",
+        "id": "01a21fd8-f75e-71f5-82be-b7c0b67e15ce",
         "enabled": true,
         "kind": "new_low"
       }
     ],
     "offers": [
       {
-        "id": "01a21fbf-6674-710a-be2b-fd9163efabac",
+        "id": "01a21fd8-f75e-71f5-82be-b7bdb3475109",
         "store": "127.0.0.1",
         "host": "127.0.0.1",
         "url": "http://127.0.0.1:4545/p/console",
         "status": "active",
         "health": "healthy",
-        "price": 429900,
-        "lastSeenAt": "2026-11-28T01:22:50.036Z",
+        "price": 419900,
+        "lastSeenAt": "2026-11-28T01:50:45.533Z",
         "best": false,
         "history": [
           {
-            "at": "2026-11-28T01:22:47.028Z",
-            "price": 499900
-          },
-          {
-            "at": "2026-11-28T01:22:48.031Z",
+            "at": "2026-11-28T01:50:42.526Z",
             "price": 479900
           },
           {
-            "at": "2026-11-28T01:22:49.033Z",
-            "price": 479900
-          },
-          {
-            "at": "2026-11-28T01:22:50.036Z",
+            "at": "2026-11-28T01:50:43.529Z",
             "price": 429900
+          },
+          {
+            "at": "2026-11-28T01:50:44.531Z",
+            "price": 419900
+          },
+          {
+            "at": "2026-11-28T01:50:45.533Z",
+            "price": 419900
           }
         ]
       },
       {
-        "id": "01a21fbf-761f-77ba-8896-5579fa099a8a",
+        "id": "01a21fd9-0707-711d-9c88-3f71dbe354e8",
         "store": "127.0.0.1",
         "host": "127.0.0.1",
         "url": "http://127.0.0.1:4545/p/fone",
         "status": "active",
         "health": "healthy",
         "price": 89990,
-        "lastSeenAt": "2026-11-28T01:22:51.039Z",
+        "lastSeenAt": "2026-11-28T01:50:46.535Z",
         "best": true,
         "history": [
           {
-            "at": "2026-11-28T01:22:51.039Z",
+            "at": "2026-11-28T01:50:46.535Z",
             "price": 89990
           }
         ]
@@ -257,7 +257,7 @@
     "searchedAt": null
   },
   "detailReal": {
-    "id": "01a21fbf-9279-729f-ab0b-a7133907e22d",
+    "id": "01a21fd9-23f8-75bd-80aa-c9d7d3b30c11",
     "name": "Console Sony PlayStation 5 Slim Digital 825GB",
     "host": "kabum.com.br",
     "store": "Kabum",
@@ -301,43 +301,43 @@
       null,
       428900
     ],
-    "lastSeenAt": "2026-11-28T01:22:58.297Z",
-    "lastCheckedAt": "2026-11-28T01:22:58.297Z",
+    "lastSeenAt": "2026-11-28T01:50:53.944Z",
+    "lastCheckedAt": "2026-11-28T01:50:53.944Z",
     "offerCount": 1,
-    "createdAt": "2026-11-28T01:22:58.297Z",
+    "createdAt": "2026-11-28T01:50:53.944Z",
     "history": [
       {
-        "at": "2026-11-28T01:22:58.297Z",
+        "at": "2026-11-28T01:50:53.944Z",
         "price": 428900
       }
     ],
     "checks": [
       {
-        "at": "2026-11-28T01:22:58.297Z",
+        "at": "2026-11-28T01:50:53.944Z",
         "outcome": "read"
       }
     ],
     "rules": [
       {
-        "id": "01a21fbf-9279-729f-ab0b-a714f370757a",
+        "id": "01a21fd9-23f8-75bd-80aa-c9d8e4d19acc",
         "enabled": true,
         "kind": "new_low"
       }
     ],
     "offers": [
       {
-        "id": "01a21fbf-9279-729f-ab0b-a71284ba6e33",
+        "id": "01a21fd9-23f8-75bd-80aa-c9d695531068",
         "store": "Kabum",
         "host": "kabum.com.br",
         "url": "https://www.kabum.com.br/produto/989702/console-sony-playstation-5-ssd-825gb-controle-sem-fio-dualsense-2-jogos-digitais-edicao-digital",
         "status": "active",
         "health": "healthy",
         "price": 428900,
-        "lastSeenAt": "2026-11-28T01:22:58.297Z",
+        "lastSeenAt": "2026-11-28T01:50:53.944Z",
         "best": false,
         "history": [
           {
-            "at": "2026-11-28T01:22:58.297Z",
+            "at": "2026-11-28T01:50:53.944Z",
             "price": 428900
           }
         ]
@@ -345,111 +345,123 @@
     ],
     "candidates": [
       {
-        "id": "01a21fbf-962c-75af-b1c3-07c350820a63",
+        "id": "01a21fd9-2b4b-7158-9566-025fb641a98a",
         "store": "Amazon",
         "url": "https://www.amazon.com.br/dp/B0GWNKJDCZ",
         "title": "Sony PlayStation 5 Edição Digital 825GB 1 Controle",
-        "price": 430990,
+        "price": null,
         "seller": null,
         "match": "probable",
-        "reasons": ["title_similar"]
+        "reasons": ["title_similar"],
+        "opinion": {
+          "verdict": "different",
+          "reason": "O Listing A é um console sem controle e o Listing B inclui controles, além de diferenciar a edição."
+        }
       },
       {
-        "id": "01a21fbf-962c-75af-b1c3-07c462f0d9e3",
+        "id": "01a21fd9-2b4b-7158-9566-0260c5c3a78c",
         "store": "Amazon",
         "url": "https://www.amazon.com.br/dp/B0FTRYCKT1",
         "title": "Sony PlayStation 5 Slim Digital Console 825GB - International Version",
         "price": 465490,
         "seller": null,
         "match": "probable",
-        "reasons": ["title_similar"]
+        "reasons": ["title_similar"],
+        "opinion": {
+          "verdict": "different",
+          "reason": "Preço e origem diferentes"
+        }
       },
       {
-        "id": "01a21fbf-962c-75af-b1c3-07c5f9d5264f",
+        "id": "01a21fd9-2b4b-7158-9566-0261d0400c98",
         "store": "Amazon",
         "url": "https://www.amazon.com.br/dp/B0GWNFMG5L",
         "title": "PlayStation 5 Slim Disk 1TB 1 Controle Branco Sony",
         "price": null,
         "seller": null,
         "match": "different",
-        "reasons": ["title_different"]
+        "reasons": ["title_different"],
+        "opinion": null
       },
       {
-        "id": "01a21fbf-962c-75af-b1c3-07c6a6597b70",
+        "id": "01a21fd9-2b4b-7158-9566-0262fc6898f2",
         "store": "Amazon",
         "url": "https://www.amazon.com.br/dp/B0CQKJN2C6",
         "title": "PlayStation®5 Slim Edição Digital",
         "price": null,
         "seller": null,
         "match": "different",
-        "reasons": ["title_different"]
+        "reasons": ["title_different"],
+        "opinion": null
       },
       {
-        "id": "01a21fbf-962c-75af-b1c3-07c8fcc336af",
-        "store": "Amazon",
-        "url": "https://www.amazon.com.br/dp/B0GL96NJL5",
-        "title": "Controle sem fio PlayStation DualSense™ – Midnight Black + Cabo USB para PC",
-        "price": 39990,
-        "seller": null,
-        "match": "different",
-        "reasons": ["accessory"]
-      },
-      {
-        "id": "01a21fbf-962c-75af-b1c3-07c79c05016a",
+        "id": "01a21fd9-2b4b-7158-9566-0263bba104b5",
         "store": "Amazon",
         "url": "https://www.amazon.com.br/dp/B0CSPNDPKG",
         "title": "PlayStation®5 Slim Disk + 2 Jogos",
         "price": 531990,
         "seller": null,
         "match": "different",
-        "reasons": ["bundle"]
+        "reasons": ["bundle"],
+        "opinion": null
+      },
+      {
+        "id": "01a21fd9-2b4b-7158-9566-0264d6b9451e",
+        "store": "Amazon",
+        "url": "https://www.amazon.com.br/dp/B0CXPWN77C",
+        "title": "Sony PlayStation 5 Slim Disc Edition DualSense Wireless Controller Double Pack PS5 - KSA Version White and Black Controllers",
+        "price": 569990,
+        "seller": null,
+        "match": "different",
+        "reasons": ["title_different"],
+        "opinion": null
       }
     ],
-    "searchedAt": "2026-11-28T01:22:59.244Z"
+    "searchedAt": "2026-11-28T01:50:55.819Z"
   },
   "alerts": [
     {
-      "id": "01a21fbf-7620-7131-90fa-4c36fd424de1",
-      "itemId": "01a21fbf-6674-710a-be2b-fd9295740558",
+      "id": "01a21fd9-0708-70f4-bf8e-58e1daec9dcb",
+      "itemId": "01a21fd8-f75e-71f5-82be-b7be7e849746",
       "itemName": "Console de teste",
       "store": "127.0.0.1",
       "kind": "new_low",
       "price": 89990,
-      "previousPrice": 429900,
-      "createdAt": "2026-11-28T01:22:51.039Z",
+      "previousPrice": 419900,
+      "createdAt": "2026-11-28T01:50:46.535Z",
       "seen": false
     },
     {
-      "id": "01a21fbf-7235-702c-9575-ed231622498e",
-      "itemId": "01a21fbf-6674-710a-be2b-fd9295740558",
+      "id": "01a21fd8-ff34-705a-ae3e-16cf266ddfe2",
+      "itemId": "01a21fd8-f75e-71f5-82be-b7be7e849746",
+      "itemName": "Console de teste",
+      "store": "127.0.0.1",
+      "kind": "new_low",
+      "price": 419900,
+      "previousPrice": 429900,
+      "createdAt": "2026-11-28T01:50:44.531Z",
+      "seen": false
+    },
+    {
+      "id": "01a21fd8-fb49-7012-8cad-4312f55c247d",
+      "itemId": "01a21fd8-f75e-71f5-82be-b7be7e849746",
       "itemName": "Console de teste",
       "store": "127.0.0.1",
       "kind": "new_low",
       "price": 429900,
       "previousPrice": 479900,
-      "createdAt": "2026-11-28T01:22:50.036Z",
+      "createdAt": "2026-11-28T01:50:43.529Z",
       "seen": false
     },
     {
-      "id": "01a21fbf-7234-7383-b326-4809d49b2f87",
-      "itemId": "01a21fbf-6674-710a-be2b-fd9295740558",
+      "id": "01a21fd8-fb49-7012-8cad-431150935d4a",
+      "itemId": "01a21fd8-f75e-71f5-82be-b7be7e849746",
       "itemName": "Console de teste",
       "store": "127.0.0.1",
       "kind": "below_target",
       "price": 429900,
       "previousPrice": 479900,
-      "createdAt": "2026-11-28T01:22:50.036Z",
-      "seen": false
-    },
-    {
-      "id": "01a21fbf-6a60-702b-a2f6-69e4d35553dc",
-      "itemId": "01a21fbf-6674-710a-be2b-fd9295740558",
-      "itemName": "Console de teste",
-      "store": "127.0.0.1",
-      "kind": "new_low",
-      "price": 479900,
-      "previousPrice": 499900,
-      "createdAt": "2026-11-28T01:22:48.031Z",
+      "createdAt": "2026-11-28T01:50:43.529Z",
       "seen": false
     }
   ],
@@ -473,8 +485,8 @@
   ],
   "diagnostics": {
     "online": true,
-    "lastRunAt": "2026-11-28T01:22:58.297Z",
-    "nextRunAt": "2026-11-28T07:22:50.036Z",
+    "lastRunAt": "2026-11-28T01:50:53.944Z",
+    "nextRunAt": "2026-11-28T07:50:45.533Z",
     "pendingAlerts": 4,
     "databaseBytes": 4096
   }

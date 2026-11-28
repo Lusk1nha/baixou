@@ -88,6 +88,13 @@ export const strings = {
     'notify.telegram_offline':
       'Não consegui falar com o Telegram agora. Confira a internet e tente de novo.',
     'notify.telegram_failed': 'O Telegram recusou a mensagem. Tente de novo em alguns minutos.',
+    'judge.unreachable':
+      'Nada respondeu nesse endereço. Se for o Ollama, confira se ele está aberto (ollama serve) e tente de novo.',
+    'judge.unauthorized':
+      'O serviço pediu uma chave válida. Cole a sua chave (inteira) e tente de novo.',
+    'judge.not_found':
+      'Esse endereço não tem esse modelo. Confira o endereço (ele termina em /v1) e escolha um modelo da lista.',
+    'judge.failed': 'O serviço de IA não respondeu como esperado. Tente outro modelo.',
     'notify.failed':
       'O sistema não mostrou a notificação. Confira se o Baixou pode enviar notificações.',
     'network.offline':

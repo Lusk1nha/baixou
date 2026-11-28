@@ -46,12 +46,17 @@ export function createTauriGateway(): Gateway {
     pauseStore: async (host) => void (await call(wire.unit, 'pause_store', { host })),
     getSettings: () => call(wire.settings, 'get_settings'),
     updateSettings: async (patch) => {
-      const { telegram: _t, ...current } = await call(wire.settings, 'get_settings');
+      const { telegram: _t, judge: _j, ...current } = await call(wire.settings, 'get_settings');
       return call(wire.settings, 'update_settings', { settings: { ...current, ...patch } });
     },
     connectTelegram: (token) => call(wire.telegramSetup, 'connect_telegram', { token }),
     findTelegramChat: () => call(wire.telegramSetup, 'find_telegram_chat'),
     disconnectTelegram: () => call(wire.telegramSetup, 'disconnect_telegram'),
+    listJudgeModels: (endpoint, key) =>
+      call(z.array(z.string()), 'list_judge_models', { endpoint, key }),
+    enableJudge: (endpoint, model, key) =>
+      call(wire.judgeSetup, 'enable_judge', { endpoint, model, key }),
+    disableJudge: () => call(wire.judgeSetup, 'disable_judge'),
     sendTestNotification: async (channel) =>
       void (await call(wire.unit, 'send_test_notification', { channel })),
     getDiagnostics: () => call(wire.diagnostics, 'get_diagnostics'),

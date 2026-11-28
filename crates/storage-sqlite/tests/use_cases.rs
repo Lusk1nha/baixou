@@ -6,7 +6,7 @@ use kernel::{FixedClock, HOUR_MS};
 use storage_sqlite::Database;
 use watch::{
     CheckOutcome, NewItem, Ports, Watch, WatchError, WatchEvent,
-    testing::{FakeNotifier, FakeProbe, FakeSource, RecordingEvents, read},
+    testing::{FakeJudge, FakeNotifier, FakeProbe, FakeSource, RecordingEvents, read},
 };
 
 const T0: i64 = 1_800_000_000_000;
@@ -18,6 +18,7 @@ struct World {
     clock: Arc<FixedClock>,
     probe: Arc<FakeProbe>,
     events: Arc<RecordingEvents>,
+    judge: Arc<FakeJudge>,
     watch: Watch,
 }
 
@@ -27,12 +28,14 @@ fn world() -> World {
     let clock = Arc::new(FixedClock::at(T0));
     let probe = Arc::new(FakeProbe::default());
     let events = Arc::new(RecordingEvents::default());
+    let judge = Arc::new(FakeJudge::default());
     let watch = Watch::new(Ports {
         storage: db.clone(),
         source: source.clone(),
         clock: clock.clone(),
         probe: probe.clone(),
         events: events.clone(),
+        judge: judge.clone(),
     });
     World {
         db,
@@ -40,6 +43,7 @@ fn world() -> World {
         clock,
         probe,
         events,
+        judge,
         watch,
     }
 }
@@ -429,6 +433,24 @@ fn telegram_setup_goes_token_then_chat_and_a_new_token_starts_over() {
     assert_eq!(ok(w.db.telegram_token()), None);
 }
 
+#[test]
+fn the_ai_judge_turns_off_forgetting_the_key_but_not_the_endpoint() {
+    let w = world();
+    assert_eq!(ok(w.db.judge_target()), None, "off by default");
+    ok(w.db.save_judge("https://api.example.com/v1", "small", Some("sk-1")));
+    assert_eq!(
+        ok(w.db.judge_target()).map(|t| (t.model, t.key)),
+        Some(("small".into(), Some("sk-1".into())))
+    );
+    ok(w.db.disable_judge());
+    assert_eq!(ok(w.db.judge_target()), None);
+    let setup = ok(w.db.judge());
+    assert_eq!(
+        (setup.enabled, setup.endpoint.as_deref(), setup.has_key),
+        (false, Some("https://api.example.com/v1"), false)
+    );
+}
+
 #[tokio::test]
 async fn a_cheaper_store_becomes_the_best_price_and_dropping_it_keeps_its_history() {
     const AMAZON: &str = "https://www.amazon.com.br/dp/B0CL5KNB9M";
@@ -583,4 +605,54 @@ async fn discovery_finds_judges_and_remembers_the_users_verdicts() {
     assert_eq!(ok(w.watch.search_due().await), None, "searched today");
     w.clock.advance(8 * DAY_MS);
     assert!(ok(w.watch.search_due().await).is_some(), "a week later");
+}
+
+#[tokio::test]
+async fn the_ai_judge_sees_only_probable_candidates_and_each_link_once() {
+    use watch::{Candidate, Opinion, OpinionVerdict, SearchOutcome};
+    let candidate = |url: &str, title: &str| Candidate {
+        url: url.into(),
+        host: "amazon.com.br".into(),
+        store: "Amazon".into(),
+        title: title.into(),
+        price_minor: Some(419_900),
+        seller: None,
+    };
+    let w = world();
+    w.source.script(URL, 1, [read(428_900)]);
+    w.source.script_search(
+        "amazon.com.br",
+        "title",
+        SearchOutcome::Found(vec![
+            candidate(
+                "https://www.amazon.com.br/dp/B1",
+                "Console PS5 Slim Digital 825GB",
+            ),
+            candidate(
+                "https://www.amazon.com.br/dp/B2",
+                "Capa para PS5 Slim Digital",
+            ),
+        ]),
+    );
+    w.judge.answer(Some(Opinion {
+        verdict: OpinionVerdict::Same,
+        reason: "Mesmo console, mesma edição.".into(),
+    }));
+    let id = ok(w.watch.add_item(new_item(None), None).await);
+
+    ok(w.watch.find_offers(&id).await);
+    ok(w.watch.find_offers(&id).await);
+
+    assert_eq!(
+        w.judge.asked(),
+        vec!["Console PS5 Slim Digital 825GB".to_owned()],
+        "a vetoed one is never asked, and a judged link is not asked again"
+    );
+    let detail = ok(w.db.item_detail(&id, T0)).unwrap_or_else(|| panic!("no detail"));
+    let opinion = detail.candidates[0]
+        .opinion
+        .as_ref()
+        .map(|o| (o.verdict.as_str(), o.reason.as_str()));
+    assert_eq!(opinion, Some(("same", "Mesmo console, mesma edição.")));
+    assert!(detail.candidates[1].opinion.is_none());
 }

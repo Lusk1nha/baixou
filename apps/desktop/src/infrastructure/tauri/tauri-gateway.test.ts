@@ -35,6 +35,11 @@ describe('tauri gateway', () => {
     invokeMock.mockResolvedValueOnce(fixture.detailReal);
     const real = await gateway.findOffers(fixture.detailReal.id);
     expect(real.candidates.map((c) => c.match)).toContain('probable');
+    // judged by a local model in that run: only probable ones carry an opinion
+    expect(real.candidates.filter((c) => c.opinion).every((c) => c.match === 'probable')).toBe(
+      true,
+    );
+    expect(real.candidates.some((c) => c.opinion?.reason)).toBe(true);
     expect(real.searchedAt).not.toBeNull();
     expect((await gateway.listAlerts()).every((a) => a.store === '127.0.0.1')).toBe(true);
     expect((await gateway.listStores()).map((s) => s.store)).toEqual(['127.0.0.1', 'Kabum']);

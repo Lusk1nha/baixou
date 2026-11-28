@@ -62,6 +62,7 @@ impl Watch {
         for (host, rung) in &hosts {
             found.extend(self.search_store(&item, seed, host, *rung).await);
         }
+        self.ask_judge(item_id, seed, &mut found).await?;
         let report = SearchReport {
             stores: hosts.len(),
             found: found.len(),
@@ -85,6 +86,29 @@ impl Watch {
             item_id: item_id.to_owned(),
         });
         Ok(report)
+    }
+
+    /// The optional AI judge looks at the `Probable` ones only; an opinion already given for a link is reused.
+    async fn ask_judge(
+        &self,
+        item_id: &str,
+        seed: Seed<'_>,
+        found: &mut [(Candidate, Match)],
+    ) -> Result<()> {
+        let cached = {
+            let mut uow = self.storage.begin()?;
+            uow.candidate_opinions(item_id)?
+        };
+        for (candidate, m) in found
+            .iter_mut()
+            .filter(|(_, m)| m.verdict == Verdict::Probable)
+        {
+            m.opinion = match cached.iter().find(|(url, _)| *url == candidate.url) {
+                Some((_, opinion)) => Some(opinion.clone()),
+                None => self.judge.opinion(seed, candidate).await,
+            };
+        }
+        Ok(())
     }
 
     /// One store: queries best first, stopping at the first that finds something worth showing; if none does, the
