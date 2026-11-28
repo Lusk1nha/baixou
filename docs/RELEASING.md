@@ -13,7 +13,7 @@ A release is a tag. CI builds the installers; publishing the draft is what reach
 4. Read the draft, try an installer, **publish it**. Publishing triggers `aur.yml`, and from then on
    `releases/latest` (what the app's daily update check reads) points at it.
 
-v0.2.0 is the first release built by this pipeline with all three Linux formats; the READMEs no longer carry the
+v0.2.1 is the first release built by this pipeline with all three Linux formats; the READMEs no longer carry the
 "NOTE" about availability. The AUR line in them still says "not published yet" until the package exists.
 
 ## What each file is for
