@@ -3,6 +3,7 @@
 
 mod background;
 mod commands;
+mod desktop_entry;
 mod error;
 mod logs;
 mod state;
@@ -45,6 +46,7 @@ fn compose(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let dir = data_dir(app)?;
     app.manage(logs::init(&dir));
     tracing::info!(version = env!("CARGO_PKG_VERSION"), data_dir = %dir.display(), "starting");
+    desktop_entry::install_for_appimage();
     let db = Arc::new(Database::open(&dir.join("baixou.sqlite"))?);
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
     let status = Arc::new(Status::new());
