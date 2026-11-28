@@ -10,7 +10,7 @@ the finding written here is what lasts. Each entry: date, what was tried, result
 | S3  | Reading Google Flights for one real route         | 2026-11-28: yes at rung 1; every fare of GRU→SSA, GRU→Calama and GRU→Rome parsed from the accessibility labels (GRU→SSA equal to the browser) |
 | S4  | Mercado Livre API: endpoints, auth, user setup    | partial: every endpoint tried needs an OAuth token; app setup not done yet |
 | S5  | Tray + autostart on the author's desktop and Windows | partial: on Manjaro GNOME/Wayland the tray registers with AppIndicator and desktop notifications arrive (D-Bus captured, 2026-11-27); autostart and Windows not tried yet |
-| S6  | Same product in other stores: search + matching   | 2026-11-27: Amazon finds by EAN (6/6), Kabum only by model code or title; the policy made 0 false "same" on 59 candidates |
+| S6  | Same product in other stores: search + matching   | 2026-11-27: Amazon finds by EAN (6/6), Kabum only by model code or title; the policy made 0 false "same" on 59 candidates. S6b (2026-11-28): Magazine Luiza and Casas Bahia block search at rungs 1–2 (Akamai), unsupported |
 
 ## Store table (S1/S2)
 
@@ -135,4 +135,18 @@ window's cheapest, and show the whole window, not one number.
   after 19h" is a filter over the parsed flights, not a query parameter.
 - **Google's verdict has three words** (`baixos`, `normais`, `altos`), split by markup from `Os preços estão`; only
   `baixos` comes with an amount.
+
+## S6b — Magazine Luiza and Casas Bahia search
+
+2026-11-28, from the author's residential IP, one request per store and rung, 11 s apart (4 in all), searching
+`galaxy buds3 pro`:
+
+| Store | Rung 1 (plain) | Rung 2 (`wreq` Chrome emulation) |
+| ----- | -------------- | -------------------------------- |
+| Magazine Luiza (`/busca/<q>/`) | 403, `Não é possível acessar a página` (Akamai) | 200, but an Akamai behavioural challenge page (`sec-if-cpt-container`), not results |
+| Casas Bahia (`/<q>/b`) | 403 (Akamai) | 403 |
+
+**Decision.** Both stores are unsupported for search: getting past them means solving a bot challenge, which D7 rules
+out. Pasting a link by hand stays the way to add them as an offer when their product page can be read. **Revisit when**
+a rung 3 (a real webview the user drives) exists, or either store answers plain requests again.
 

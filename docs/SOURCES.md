@@ -152,6 +152,8 @@ Each store's adapter knows its search (built in Phase 6), cheapest and most exac
   by EAN; Kabum does not index EAN, so it is searched by model code, then by cleaned title. Searching Amazon by model code
   returns mostly accessories.
 - **Mercado Livre:** the API's search, if S4 gives a token.
+- **Magazine Luiza, Casas Bahia:** not searched. Both answer search pages with an Akamai block at rungs 1 and 2 (spike S6b);
+  getting past it means solving a challenge, which D7 rules out.
 - **Aggregator (optional, later):** Google Shopping through SerpAPI covers stores without an adapter, at ~100 free
   searches/month. Only if per-store search leaves real gaps.
 

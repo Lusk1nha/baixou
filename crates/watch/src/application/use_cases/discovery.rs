@@ -173,6 +173,9 @@ impl Watch {
         };
         let mut uow = self.storage.begin()?;
         uow.set_candidate_status(item_id, candidate_id, "accepted")?;
+        if !offer.is_empty() {
+            uow.mark_offer_found(&offer)?;
+        }
         uow.commit()?;
         Ok(offer)
     }

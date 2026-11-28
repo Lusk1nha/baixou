@@ -61,7 +61,10 @@ export function FoundOffers({ itemId, candidates }: { itemId: string; candidates
   );
 
   return (
-    <div className="mt-3 rounded-xl border border-primary/25 bg-accent/40 p-3">
+    <div
+      id="found-offers"
+      className="mt-3 scroll-mt-6 rounded-xl border border-primary/25 bg-accent/40 p-3"
+    >
       <p className="text-sm font-medium">{t.title}</p>
       <p className="mt-0.5 text-xs text-muted-foreground">{t.description}</p>
       <ul className="mt-2 divide-y divide-border/60">

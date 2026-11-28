@@ -461,6 +461,16 @@ impl UnitOfWork for Uow<'_> {
             .map_err(storage)
     }
 
+    fn mark_offer_found(&mut self, offer_id: &str) -> Result<()> {
+        self.conn
+            .execute(
+                "UPDATE offers SET origin = 'found' WHERE id = ?1",
+                [offer_id],
+            )
+            .map(drop)
+            .map_err(storage)
+    }
+
     fn mark_searched(&mut self, item_id: &str, now: i64) -> Result<()> {
         self.conn
             .execute(

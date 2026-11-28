@@ -209,7 +209,7 @@ const BUNDLE: &[&str] = &["+", "kit", "combo"];
 /// Words too common to tell products apart.
 const COMMON: &[&str] = &[
     "de", "com", "sem", "e", "o", "a", "para", "fone", "ouvido", "fio", "preto", "monitor",
-    "gamer", "galaxy", "samsung",
+    "gamer", "galaxy", "samsung", "console",
 ];
 /// A price outside this share of the item's (percent) is at most `Probable`: usually an accessory, a bundle or a
 /// marketplace oddity (S6 found sellers at 2× the price).
@@ -434,10 +434,25 @@ fn title_score(ours: &str, theirs: &str) -> i64 {
             1
         }
     };
-    let ours: Vec<String> = split(ours)
+    // A capacity the candidate does not state is not held against it (a conflicting one is vetoed before this):
+    // "PlayStation®5 Slim Edição Digital" leaves out the 825GB of "PS5 Slim Digital 825GB".
+    let unit = |w: &str| matches!(w, "gb" | "tb");
+    let states_capacity = theirs.iter().any(|w| unit(w));
+    let mut ours: Vec<String> = split(ours)
         .into_iter()
         .filter(|w| !COMMON.contains(&w.as_str()))
         .collect();
+    if !states_capacity {
+        let mut kept = Vec::with_capacity(ours.len());
+        for w in ours {
+            if unit(&w) {
+                kept.pop_if(|n: &mut String| n.chars().all(|c| c.is_ascii_digit()));
+            } else {
+                kept.push(w);
+            }
+        }
+        ours = kept;
+    }
     let total: i64 = ours.iter().map(|w| weight(w)).sum();
     let hit: i64 = ours
         .iter()
@@ -504,6 +519,33 @@ mod tests {
             .replace('.', "")
             .parse()
             .unwrap_or_default()
+    }
+
+    #[test]
+    fn a_title_without_the_capacity_is_still_probable() {
+        let identity = ProductIdentity::default();
+        let seed = Seed {
+            name: "Console Sony PlayStation 5 Slim Digital 825GB",
+            identity: &identity,
+            price_minor: Some(379_900),
+        };
+        let candidate = |title: &str| Candidate {
+            url: String::new(),
+            host: String::new(),
+            store: String::new(),
+            title: title.into(),
+            price_minor: Some(369_900),
+            seller: None,
+        };
+        // the engine run of Phase 6 step 3 left this one in "discarded"
+        assert_eq!(
+            judge(seed, &candidate("PlayStation®5 Slim Edição Digital"), false).verdict,
+            Verdict::Probable
+        );
+        assert_eq!(
+            judge(seed, &candidate("PlayStation 5 Slim Disk 1TB"), false).verdict,
+            Verdict::Different
+        );
     }
 
     #[test]

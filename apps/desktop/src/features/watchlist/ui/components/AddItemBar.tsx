@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router';
 import { AlertCircle, ExternalLink, Link2, Loader2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
@@ -79,6 +80,7 @@ function PreviewReady({
   onAdded: () => void;
 }) {
   const add = useAddItem();
+  const navigate = useNavigate();
   const [name, setName] = useState(preview.name);
   const [choice, setChoice] = useState<GoalChoice>(10);
   const [custom, setCustom] = useState('');
@@ -97,6 +99,8 @@ function PreviewReady({
         onSuccess: (item) => {
           toast.success(s.preview.added(item.name));
           onAdded();
+          // The item page shows the first price and, a few seconds later, what the other stores have.
+          void navigate({ to: '/item/$id', params: { id: item.id } });
         },
       },
     );

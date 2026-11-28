@@ -591,6 +591,18 @@ async fn discovery_finds_judges_and_remembers_the_users_verdicts() {
 
     let [probable, case] = [0, 1].map(|i| detail(&w).candidates[i].id.clone());
     ok(w.watch.accept_candidate(&id, &probable).await);
+    let origins: Vec<String> =
+        w.db.read(|c| {
+            c.prepare("SELECT origin FROM offers WHERE item_id = ?1 ORDER BY created_at")?
+                .query_map([&id], |r| r.get(0))?
+                .collect()
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        origins,
+        ["pasted", "found"],
+        "an accepted candidate is marked as found"
+    );
     ok(w.watch.reject_candidate(&id, &case));
     let after = detail(&w);
     assert_eq!((after.offers.len(), after.candidates.len()), (2, 0));

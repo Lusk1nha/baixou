@@ -76,11 +76,18 @@ export const itemStrings = {
     missing: 'Cole o link de um produto.',
     search: 'Procurar em outras lojas',
     searching: 'Procurando nas lojas…',
+    searchingAfterAdd:
+      'Procurando o mesmo produto em outras lojas. O que aparecer surge aqui para você conferir.',
     searchedAgo: (relative: string) => `Última busca ${relative}`,
     nothingNew: 'Nada novo nas outras lojas agora. O Baixou procura de novo toda semana.',
   },
   found: {
     title: 'Achamos em outras lojas',
+    banner: (n: number) =>
+      n === 1
+        ? 'Achamos em outra loja: 1 resultado para conferir'
+        : `Achamos em outras lojas: ${n} resultados para conferir`,
+    review: 'Conferir',
     description: 'Marque as que são o mesmo produto. Nada é acompanhado sem você confirmar.',
     accept: (n: number) => (n === 1 ? 'Acompanhar 1 loja' : `Acompanhar ${n} lojas`),
     accepting: 'Lendo os preços…',

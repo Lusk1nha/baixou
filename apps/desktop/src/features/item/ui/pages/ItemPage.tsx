@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { ArrowLeft, ExternalLink, PackageSearch, RefreshCw } from 'lucide-react';
+import { ArrowLeft, ExternalLink, PackageSearch, RefreshCw, Store } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -120,6 +120,7 @@ export function ItemPage({ id }: { id: string }) {
   const fresh = item.health === 'healthy';
   const toGoal = distanceToGoal(item.price, item.target);
   const checking = actions.checking === item.id;
+  const toReview = item.candidates.filter((c) => c.match !== 'different').length;
 
   return (
     <>
@@ -195,6 +196,26 @@ export function ItemPage({ id }: { id: string }) {
             </div>
           </header>
         </Rise>
+        {toReview > 0 ? (
+          <Rise>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-accent/40 px-5 py-3">
+              <p className="flex items-center gap-2 text-sm font-medium">
+                <Store className="size-4 text-primary" aria-hidden />
+                {s.found.banner(toReview)}
+              </p>
+              <Button
+                size="sm"
+                onClick={() =>
+                  document
+                    .getElementById('found-offers')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }
+              >
+                {s.found.review}
+              </Button>
+            </div>
+          </Rise>
+        ) : null}
 
         {!fresh ? (
           <Rise>

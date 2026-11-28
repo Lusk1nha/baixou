@@ -62,6 +62,19 @@ type OfferRowProps = { offer: Offer; only: boolean; busy: boolean; onDrop: () =>
 function SearchButton({ item }: { item: WatchItemDetail }) {
   const find = useFindOffers();
   const nothing = find.isSuccess && item.candidates.length === 0;
+  // Right after adding, the backend searches the other stores in the background: never searched, one read so far.
+  const firstSearch = item.searchedAt === null && item.checks.length <= 1;
+  if (firstSearch && !find.isPending) {
+    return (
+      <p
+        role="status"
+        className="flex max-w-72 items-start gap-2 text-right text-xs text-muted-foreground"
+      >
+        <Loader2 className="mt-0.5 size-3.5 shrink-0 animate-spin text-primary" aria-hidden />
+        {t.searchingAfterAdd}
+      </p>
+    );
+  }
   return (
     <div className="flex flex-col items-end gap-1">
       <Button

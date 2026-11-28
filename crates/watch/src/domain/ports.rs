@@ -175,6 +175,8 @@ pub trait UnitOfWork {
         candidate_id: &str,
         status: &str,
     ) -> Result<()>;
+    /// Marks an offer as found by discovery (`offers.origin = 'found'`; pasted links stay `pasted`).
+    fn mark_offer_found(&mut self, offer_id: &str) -> Result<()>;
     /// Stamps the item's last search.
     fn mark_searched(&mut self, item_id: &str, now: i64) -> Result<()>;
     /// The active item searched longest ago (or never), if that was before `before`.

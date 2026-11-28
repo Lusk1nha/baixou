@@ -100,6 +100,63 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
   /** Candidates the user accepted or rejected: a new search does not bring them back. */
   const gone = new Set<string>();
 
+  /** What a search in other stores finds for an item: one store it is not in yet (same), a look-alike
+   * (probable) and an accessory. Applied at once; callers add the waits. */
+  function searchOtherStores(id: string): WatchItemDetail {
+    const item = find(id);
+    const taken = new Set(item.offers.map((o) => o.host));
+    const host = ['kabum.com.br', 'amazon.com.br', 'casasbahia.com.br'].find((h) => !taken.has(h));
+    const base = item.price ?? 100_000;
+    const candidates: Candidate[] = host
+      ? [
+          {
+            id: `${id}-found-${host}`,
+            store: storeName(host),
+            url: `https://www.${host}/produto/${id}`,
+            title: item.name,
+            price: storePrice((base / 100) * 0.97),
+            seller: null,
+            match: 'same',
+            reasons: ['mpn_equal'],
+            opinion: null,
+          },
+          {
+            id: `${id}-found-similar`,
+            store: 'Casas Bahia',
+            url: `https://www.casasbahia.com.br/produto/${id}-similar`,
+            title: `${item.name} - Vitrine`,
+            price: storePrice((base / 100) * 0.81),
+            seller: 'Outlet Parceiro',
+            match: 'probable',
+            reasons: ['title_similar', 'price_outlier'],
+            opinion: settings.judge.enabled
+              ? { verdict: 'different', reason: 'Vitrine é produto de mostruário, não novo.' }
+              : null,
+          },
+          {
+            id: `${id}-found-case`,
+            store: storeName(host),
+            url: `https://www.${host}/produto/capa-${id}`,
+            title: `Capa protetora para ${item.name}`,
+            price: 8_990,
+            seller: null,
+            match: 'different',
+            reasons: ['accessory'],
+            opinion: null,
+          },
+        ]
+      : [];
+    const known = new Set(item.candidates.map((c) => c.id));
+    return replace({
+      ...item,
+      candidates: [
+        ...item.candidates,
+        ...candidates.filter((c) => !known.has(c.id) && !gone.has(c.id)),
+      ],
+      searchedAt: iso(Date.now()),
+    });
+  }
+
   /** Adds a store to the item at `price`, as if its page had just been read. */
   function watchStore(item: WatchItemDetail, url: URL, price: number): WatchItemDetail {
     const host = url.hostname.replace(/^www\./, '');
@@ -204,6 +261,11 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
         ],
       });
       items = [item, ...items];
+      // Like the real one: the other stores are searched in the background, then the screen is told.
+      setTimeout(() => {
+        searchOtherStores(item.id);
+        for (const listener of listeners) listener();
+      }, 5000);
       return wait(toSummary(item));
     },
 
@@ -252,64 +314,10 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
 
     // A search finds the item at a store it is not in yet (same), a look-alike (probable) and an accessory.
     findOffers: async (id) => {
-      const item = find(id);
+      find(id);
       await wait(undefined);
       await wait(undefined);
-      const taken = new Set(item.offers.map((o) => o.host));
-      const host = ['kabum.com.br', 'amazon.com.br', 'casasbahia.com.br'].find(
-        (h) => !taken.has(h),
-      );
-      const base = item.price ?? 100_000;
-      const candidates: Candidate[] = host
-        ? [
-            {
-              id: `${id}-found-${host}`,
-              store: storeName(host),
-              url: `https://www.${host}/produto/${id}`,
-              title: item.name,
-              price: storePrice((base / 100) * 0.97),
-              seller: null,
-              match: 'same',
-              reasons: ['mpn_equal'],
-              opinion: null,
-            },
-            {
-              id: `${id}-found-similar`,
-              store: 'Casas Bahia',
-              url: `https://www.casasbahia.com.br/produto/${id}-similar`,
-              title: `${item.name} - Vitrine`,
-              price: storePrice((base / 100) * 0.81),
-              seller: 'Outlet Parceiro',
-              match: 'probable',
-              reasons: ['title_similar', 'price_outlier'],
-              opinion: settings.judge.enabled
-                ? { verdict: 'different', reason: 'Vitrine é produto de mostruário, não novo.' }
-                : null,
-            },
-            {
-              id: `${id}-found-case`,
-              store: storeName(host),
-              url: `https://www.${host}/produto/capa-${id}`,
-              title: `Capa protetora para ${item.name}`,
-              price: 8_990,
-              seller: null,
-              match: 'different',
-              reasons: ['accessory'],
-              opinion: null,
-            },
-          ]
-        : [];
-      const known = new Set(item.candidates.map((c) => c.id));
-      return wait(
-        replace({
-          ...item,
-          candidates: [
-            ...item.candidates,
-            ...candidates.filter((c) => !known.has(c.id) && !gone.has(c.id)),
-          ],
-          searchedAt: iso(Date.now()),
-        }),
-      );
+      return wait(searchOtherStores(id));
     },
 
     acceptCandidate: async (id, candidateId) => {
