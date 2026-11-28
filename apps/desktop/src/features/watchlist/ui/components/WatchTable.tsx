@@ -13,7 +13,7 @@ import { watchlistStrings as s } from '../../strings';
 import { GoalBadge } from './WatchCard';
 
 const grid =
-  'grid grid-cols-[minmax(0,1fr)_108px_92px] items-center gap-4 lg:grid-cols-[minmax(0,1fr)_104px_88px_104px_148px]';
+  'grid grid-cols-[minmax(0,1fr)_100px_88px_132px] items-center gap-4 lg:grid-cols-[minmax(0,1fr)_104px_88px_104px_148px]';
 
 type WatchTableProps = {
   items: WatchItemSummary[];
@@ -52,7 +52,7 @@ export function WatchTable({ items, selectedId, onSelect, onOpen }: WatchTablePr
         <span className="text-right">{s.columns.price}</span>
         <span className="text-right">{s.columns.week}</span>
         <span className="hidden lg:block">{s.columns.trend}</span>
-        <span className="hidden lg:block">{s.columns.state}</span>
+        <span>{s.columns.state}</span>
       </div>
       <div
         role="listbox"
@@ -119,7 +119,7 @@ export function WatchTable({ items, selectedId, onSelect, onOpen }: WatchTablePr
                   height={28}
                 />
               </div>
-              <div className="relative hidden min-w-0 overflow-hidden lg:block">
+              <div className="relative min-w-0 overflow-hidden">
                 <GoalBadge item={item} />
               </div>
             </motion.div>

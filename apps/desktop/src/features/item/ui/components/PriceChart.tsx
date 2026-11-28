@@ -176,7 +176,7 @@ export function PriceChart({
                   strokeDasharray="5 4"
                   label={{
                     value: s.chartGoal,
-                    position: 'insideTopRight',
+                    position: 'insideTopLeft',
                     fill: 'var(--goal)',
                     fontSize: 11,
                   }}
