@@ -34,9 +34,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
           '--border-radius': 'var(--radius)',
         } as React.CSSProperties
       }
+      // Above the phone's bottom bar.
+      mobileOffset={{ bottom: 72, left: 12, right: 12 }}
       toastOptions={{
         classNames: {
-          toast: 'cn-toast',
+          toast: 'cn-toast !shadow-lg',
         },
       }}
       {...props}
