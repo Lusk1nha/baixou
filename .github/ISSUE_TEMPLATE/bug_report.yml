@@ -1,0 +1,63 @@
+name: Bug report / Relatar um problema
+description: Something does not work as expected. Pode escrever em português.
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please **do not paste tokens, keys or your database**. A public product link is fine.
+        Obrigado por relatar. **Não cole tokens, chaves nem o seu banco de dados.** Um link público de produto pode.
+  - type: input
+    id: version
+    attributes:
+      label: Version / Versão
+      description: The release you installed, for example 0.1.2.
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it? / Como instalou?
+      options: [AUR (baixou-bin), .deb, .rpm, AppImage, Built from source / Compilado do código]
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Distro and desktop / Distro e ambiente gráfico
+      placeholder: 'CachyOS, KDE Plasma 6 (Wayland)'
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / O que aconteceu?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect? / O que esperava?
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Como reproduzir
+  - type: input
+    id: link
+    attributes:
+      label: Product link, if it is about a store / Link do produto, se for sobre uma loja
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log / Log
+      description: 'The newest file in ~/.local/share/br.com.lucasp.baixou/logs/ (or run `RUST_LOG=debug baixou` in a terminal).'
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before sending / Antes de enviar
+      options:
+        - label: I looked for an existing issue / Procurei uma issue parecida
+          required: true
+        - label: There are no tokens or keys in what I pasted / Não há tokens nem chaves no que colei
+          required: true

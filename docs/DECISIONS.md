@@ -184,7 +184,7 @@ devices and breaks D1 (no server), so it is its own decision.
 ## D25 — An update notice, not an auto-updater
 
 The app asks GitHub's releases API once a day (`commands/update.rs`, cached in memory, one `wreq` GET) and, when the
-latest `vX.Y.Z` is newer than the running version, shows a banner on the watchlist with "Baixar" (opens the releases page)
+latest `vX.Y.Z` is newer than the running version, shows a strip under the topbar, on every screen, with "Baixar" (opens the releases page)
 and "Depois" (hides that version, in `localStorage`). It installs nothing: the person swaps the AppImage (D13, D20).
 A self-updating build needs `tauri-plugin-updater`, a signing key kept as a CI secret and a `latest.json` per release.
 There is no setting to turn the check off. **Revisit when:** more than a handful of people use it (then the updater), or
@@ -199,7 +199,17 @@ alerts stay on the store's own price, so history is not rewritten. Stored in `of
 the aggregate. **Revisit when:** the person asks for goals on the total (then it becomes part of the item's price rule and the
 history needs a decision), or a store starts publishing a shipping quote for a postcode.
 
-## D27 — The review card learns from the person's own verdicts, per store
+## D27 — Linux packages: AppImage, .deb, .rpm and an AUR `-bin` built from the .deb; no Windows yet
+
+A release attaches the AppImage, a `.deb` and an `.rpm` (all from `ubuntu-24.04`) and `SHA256SUMS`. The AppImage bundles
+its glib, so on a rolling distro (Arch) the system's tray library can need symbols the bundled one lacks; the `.deb` and
+`.rpm` link the system's libraries instead, which is why `baixou-bin` on the AUR repackages the `.deb` and not the
+AppImage. They also give a stable binary path for autostart. The tray library is loaded at run time, so the packages
+declare it explicitly. A source `baixou` package is not offered: a long Rust and Node build for every user, twice the
+upkeep. Windows has no installer: nobody here uses it and BoringSSL on MSVC is untested. **Revisit when:** someone on
+Windows wants it (NSIS in `release.yml`, from a Windows runner), a user asks for a source build, or Flathub is wanted.
+
+## D28 — The review card learns from the person's own verdicts, per store
 
 Every accept and discard of a candidate is already stored (`candidates.status`, with the policy's verdict), so no new data is
 kept. For each store, the card counts the person's past verdicts on its **probable** results (the only ones they judge by

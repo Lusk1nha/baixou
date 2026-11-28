@@ -22,6 +22,8 @@ const CURRENT: &str = env!("CARGO_PKG_VERSION");
 pub struct AppUpdate {
     pub current: String,
     pub latest: String,
+    /// Running from an AppImage (the person swaps the file); otherwise a package manager owns the install.
+    pub appimage: bool,
 }
 
 /// `Some` when GitHub's latest release is newer than this build. An unreachable GitHub is an error the screen
@@ -42,6 +44,7 @@ pub async fn check_update(state: State<'_, AppState>) -> CmdResult<Option<AppUpd
     let found = newer(&tag, CURRENT).then(|| AppUpdate {
         current: CURRENT.to_owned(),
         latest: tag.trim_start_matches('v').to_owned(),
+        appimage: std::env::var_os("APPIMAGE").is_some(),
     });
     *cache = Some((now, found.clone()));
     Ok(found)

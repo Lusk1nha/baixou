@@ -51,7 +51,9 @@ export function UpdateBanner() {
                 <Sparkles className="size-3.5 text-primary" aria-hidden />
               </span>
               <span className="mt-0.5 block text-muted-foreground">
-                {strings.update.body(update.current)}
+                {update.appimage
+                  ? strings.update.bodyAppImage(update.current)
+                  : strings.update.bodyPackage(update.current)}
               </span>
             </p>
             <div className="flex gap-2">

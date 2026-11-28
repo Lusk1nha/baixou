@@ -6,8 +6,8 @@ Goal: **clone, run one command, and it works**. Dev and production use the same 
 
 | OS                     | Dev        | Release                     |
 | ---------------------- | ---------- | --------------------------- |
-| Linux (Manjaro/CachyOS)| ✅ primary | AppImage (`pnpm build`)     |
-| Windows 10/11          | ✅         | MSI/NSIS                    |
+| Linux (Manjaro/CachyOS)| ✅ primary | AppImage, .deb, .rpm, AUR   |
+| Windows 10/11          | ✅ (dev)   | none yet (D27)              |
 | macOS                  | ⏳ later   | dmg                         |
 
 ## Pinned in the repository
@@ -51,10 +51,10 @@ for dev and tests (git-ignored `.baixou-data/`).
 
 ## Sharing with family
 
-Anyone can download the AppImage from the GitHub release (see the last bullet below); handing over a **built file directly** still works:
+Anyone can install from the GitHub release or the AUR (see the README); handing over a **built file directly** still works:
 
-1. Build locally: `pnpm build` writes `target/release/bundle/appimage/Baixou_<version>_amd64.AppImage` (Linux only for
-   now: the users are on Arch-based desktops; a Windows build waits for someone on Windows).
+1. Download from the release page, or on Arch `yay -S baixou-bin` (see README). To build locally, `pnpm build` writes the
+   AppImage, `.deb` and `.rpm` under `target/release/bundle/` (Linux only for now: a Windows build waits for someone on Windows).
 2. Send the file to the person (messaging app, shared drive).
 3. They run it (below), and optionally connect Telegram in Settings.
 
@@ -69,6 +69,9 @@ Versão nova: substitua o arquivo pelo novo, com o Baixou fechado (Sair no ícon
 ```
 
 Autostart points at the AppImage's path, so it must stay where it was when "Abrir com o computador" was turned on.
+So does the dock icon: an AppImage is not installed, so on start it writes `~/.local/share/applications/baixou.desktop`
+and an icon (`desktop_entry.rs`, rewritten if the file moves); without it GNOME on Wayland shows a generic icon. The
+`.deb`, `.rpm` and AUR packages install their own, and a `pnpm dev` binary has none (it shows the generic icon).
 
 Consequences that shape the design:
 
@@ -86,7 +89,8 @@ Consequences that shape the design:
   `release.yml` builds the AppImage into a draft release, which is published by hand. Still open: code signing, and the
   stores' terms of use (the README tells users they are theirs).
 
-## CI (Phase 1)
+## CI
 
-GitHub Actions on Linux and Windows: format, lint, typecheck, tests, and an installer build per OS uploaded as a private
-artifact. No security gates for now (see SECURITY.md).
+GitHub Actions on Linux: version check, format, lint, typecheck, tests, and `makepkg --printsrcinfo` on the AUR package
+description. Releases are built by `release.yml` and the AUR by `aur.yml` (see [RELEASING.md](RELEASING.md)). No security
+gates for now (see SECURITY.md).
