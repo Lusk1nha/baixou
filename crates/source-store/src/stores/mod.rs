@@ -31,6 +31,15 @@ pub trait StoreAdapter: Send + Sync {
     fn unsupported(&self) -> bool {
         false
     }
+    /// The store's own search page for `text`, for the user to open when Baixou cannot search it (Phase 6): the
+    /// store's host and the URL template with `{q}` (`%20`), `{plus}` (`+`) or `{slug}` (`-`).
+    fn manual_search(&self) -> Option<(&str, &str)> {
+        None
+    }
+    /// Whether a store with no search of its own is searched generically (its home page says how, docs/spikes.md S7).
+    fn generic_search(&self) -> bool {
+        false
+    }
     /// The host Baixou searches this store at, when it can read its search (Phase 6; docs/spikes.md, S6).
     fn search_host(&self) -> Option<&str> {
         None
@@ -98,6 +107,30 @@ impl StoreRegistry {
             .collect()
     }
 
+    /// Whether `host` is searched generically: no adapter search of its own, not unsupported, and not one the person
+    /// searches by hand.
+    #[must_use]
+    pub fn generic_search(&self, host: &str) -> bool {
+        let store = self.for_host(host);
+        !store.unsupported() && store.generic_search()
+    }
+
+    /// Search pages of the stores that cannot be searched, filled with `text`.
+    #[must_use]
+    pub fn manual_searches(&self, text: &str) -> Vec<watch::ManualSearch> {
+        self.stores
+            .iter()
+            .filter_map(|s| {
+                let (host, template) = s.manual_search()?;
+                Some(watch::ManualSearch {
+                    host: host.to_owned(),
+                    store: s.name().unwrap_or(host).to_owned(),
+                    url: fill(template, text),
+                })
+            })
+            .collect()
+    }
+
     fn catch_all(&self) -> &dyn StoreAdapter {
         self.stores.last().map_or(&CATCH_ALL, AsRef::as_ref)
     }
@@ -113,15 +146,36 @@ impl Default for StoreRegistry {
             Box::new(MercadoLivre),
             Box::new(Kabum),
             Box::new(Vtex::new("Samsung", "shop.samsung.com", "/br")),
-            Box::new(JsonLdStore::new(
-                "Magazine Luiza",
-                &["magazineluiza.com.br"],
-            )),
-            Box::new(JsonLdStore::new("Casas Bahia", &["casasbahia.com.br"])),
+            Box::new(
+                JsonLdStore::new("Magazine Luiza", &["magazineluiza.com.br"]).with_manual_search(
+                    "magazineluiza.com.br",
+                    "https://www.magazineluiza.com.br/busca/{q}/",
+                ),
+            ),
+            Box::new(
+                JsonLdStore::new("Casas Bahia", &["casasbahia.com.br"])
+                    .with_manual_search("casasbahia.com.br", "https://www.casasbahia.com.br/{q}/b"),
+            ),
             Box::new(JsonLdStore::new("Pichau", &["pichau.com.br"])),
-            Box::new(JsonLdStore::new("Terabyte", &["terabyteshop.com.br"])),
+            Box::new(
+                JsonLdStore::new("Terabyte", &["terabyteshop.com.br"])
+                    .searched_at("terabyteshop.com.br"),
+            ),
+            Box::new(
+                JsonLdStore::new("Carrefour", &["carrefour.com.br"])
+                    .searched_at("carrefour.com.br"),
+            ),
         ])
     }
+}
+
+/// A search URL template with the text in it: `{q}` as `%20`, `{plus}` as `+`, `{slug}` joined by `-`.
+fn fill(template: &str, text: &str) -> String {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    template
+        .replace("{q}", &encode_query(text).replace('+', "%20"))
+        .replace("{plus}", &encode_query(text))
+        .replace("{slug}", &encode_query(&words.join("-")))
 }
 
 /// `host` is `domain` or one of its subdomains.

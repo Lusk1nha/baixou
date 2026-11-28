@@ -5,11 +5,12 @@
 use kernel::DAY_MS;
 
 use crate::{
-    Candidate, ItemStatus, Match, OfferStatus, Result, SearchOutcome, SearchQuery, Seed, Verdict,
-    WatchError, WatchEvent, WatchItem, application::ladder::host_profile, judge, queries,
+    Candidate, ItemStatus, ManualSearch, Match, OfferStatus, Result, SearchOutcome, SearchQuery,
+    Seed, Verdict, WatchError, WatchEvent, WatchItem, application::ladder::host_profile, judge,
+    queries,
 };
 
-use super::super::Watch;
+use super::{super::Watch, offers::Added};
 
 /// Results kept per search: the first page's top, as in spike S6.
 const PER_SEARCH: usize = 6;
@@ -41,7 +42,14 @@ impl Watch {
                 return Err(WatchError::InvalidTransition);
             }
             let mut hosts = Vec::new();
-            for host in self.source.search_hosts() {
+            // The stores Baixou searches itself, plus every store the person watches that it can search generically.
+            let mut candidates = self.source.search_hosts();
+            for host in uow.offer_hosts()? {
+                if !candidates.contains(&host) && self.source.can_search(&host) {
+                    candidates.push(host);
+                }
+            }
+            for host in candidates {
                 let already = item
                     .offers
                     .iter()
@@ -86,6 +94,39 @@ impl Watch {
             item_id: item_id.to_owned(),
         });
         Ok(report)
+    }
+
+    /// Search pages of the stores Baixou cannot search itself, for the stores the item is not in yet. The person
+    /// opens one, finds the product and pastes the link (or types its price). Nothing is requested.
+    ///
+    /// # Errors
+    /// `NotFound`, `Storage`.
+    pub fn manual_searches(&self, item_id: &str) -> Result<Vec<ManualSearch>> {
+        let mut uow = self.storage.begin()?;
+        let item = uow.item(item_id)?.ok_or(WatchError::NotFound)?;
+        let seed = Seed {
+            name: &item.name,
+            identity: &item.identity,
+            price_minor: None,
+        };
+        let text = queries(seed)
+            .into_iter()
+            .find_map(|q| match q {
+                SearchQuery::Title(t) => Some(t),
+                _ => None,
+            })
+            .unwrap_or_else(|| item.name.clone());
+        Ok(self
+            .source
+            .manual_searches(&text)
+            .into_iter()
+            .filter(|m| {
+                !item.offers.iter().any(|o| {
+                    o.status != OfferStatus::Dropped
+                        && (o.host == m.host || o.host.ends_with(&format!(".{}", m.host)))
+                })
+            })
+            .collect())
     }
 
     /// The optional AI judge looks at the `Probable` ones only; an opinion already given for a link is reused.
@@ -161,23 +202,26 @@ impl Watch {
     ///
     /// # Errors
     /// `NotFound` for an unknown or already judged candidate; anything [`Watch::add_offer`] returns.
-    pub async fn accept_candidate(&self, item_id: &str, candidate_id: &str) -> Result<String> {
+    pub async fn accept_candidate(&self, item_id: &str, candidate_id: &str) -> Result<Added> {
         let url = {
             let mut uow = self.storage.begin()?;
             uow.candidate_url(item_id, candidate_id)?
                 .ok_or(WatchError::NotFound)?
         };
-        let offer = match self.add_offer(item_id, &url, None).await {
-            Err(WatchError::DuplicateOffer) => String::new(),
+        let added = match self.add_offer(item_id, &url, None).await {
+            Err(WatchError::DuplicateOffer) => Added {
+                offer_id: String::new(),
+                learned: false,
+            },
             other => other?,
         };
         let mut uow = self.storage.begin()?;
         uow.set_candidate_status(item_id, candidate_id, "accepted")?;
-        if !offer.is_empty() {
-            uow.mark_offer_found(&offer)?;
+        if !added.offer_id.is_empty() {
+            uow.mark_offer_found(&added.offer_id)?;
         }
         uow.commit()?;
-        Ok(offer)
+        Ok(added)
     }
 
     /// Discards a candidate; that link is never suggested again for the item.

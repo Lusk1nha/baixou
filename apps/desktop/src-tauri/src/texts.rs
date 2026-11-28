@@ -7,6 +7,26 @@ pub const TRAY_OPEN: &str = "Abrir o Baixou";
 pub const TRAY_QUIT: &str = "Sair";
 pub const TRAY_TOOLTIP: &str = "Baixou: de olho nos preços";
 
+pub const TRAY_CHECK_NOW: &str = "Checar agora";
+
+/// The tray menu's first line: what needs the person's eyes.
+pub fn tray_attention_line(attention: usize) -> String {
+    match attention {
+        0 => "Tudo em dia".to_owned(),
+        1 => "1 item precisa de atenção".to_owned(),
+        n => format!("{n} itens precisam de atenção"),
+    }
+}
+
+/// The tray menu's second line: the clock time (`14:32`) of the scheduler's last run, `None` before its first. A
+/// time, not "5 min ago": the menu cannot refresh when it opens, so a relative time would be wrong by then.
+pub fn tray_last_run_line(at: Option<&str>) -> String {
+    at.map_or_else(
+        || "Ainda não checou".to_owned(),
+        |at| format!("Última checagem: {at}"),
+    )
+}
+
 pub fn tray_tooltip(attention: usize) -> String {
     match attention {
         0 => TRAY_TOOLTIP.to_owned(),
@@ -79,6 +99,15 @@ pub fn telegram(notice: &AlertNotice) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_tray_lines_say_what_needs_attention_and_when_it_last_checked() {
+        assert_eq!(tray_attention_line(0), "Tudo em dia");
+        assert_eq!(tray_attention_line(1), "1 item precisa de atenção");
+        assert_eq!(tray_attention_line(3), "3 itens precisam de atenção");
+        assert_eq!(tray_last_run_line(None), "Ainda não checou");
+        assert_eq!(tray_last_run_line(Some("14:32")), "Última checagem: 14:32");
+    }
 
     #[test]
     fn money_in_brazilian_format() {

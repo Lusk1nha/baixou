@@ -26,6 +26,10 @@ impl StoreAdapter for Amazon {
         extract(page.body)
     }
 
+    fn manual_search(&self) -> Option<(&str, &str)> {
+        Some((HOST, "https://www.amazon.com.br/s?k={plus}"))
+    }
+
     fn search_host(&self) -> Option<&str> {
         Some(HOST)
     }

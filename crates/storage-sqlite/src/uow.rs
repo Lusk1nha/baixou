@@ -159,8 +159,8 @@ impl UnitOfWork for Uow<'_> {
             self.conn
                 .execute(
                     "INSERT INTO offers (id, item_id, url, host, title, seller, status, interval_minutes, next_check_at,
-                                         consecutive_failures, suspect_minor, created_at, store)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+                                         consecutive_failures, suspect_minor, created_at, store, manual)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
                      ON CONFLICT (id) DO UPDATE SET title = ?5, seller = ?6, status = ?7, interval_minutes = ?8,
                        next_check_at = ?9, consecutive_failures = ?10, suspect_minor = ?11, store = ?13",
                     params![
@@ -176,7 +176,8 @@ impl UnitOfWork for Uow<'_> {
                         o.consecutive_failures,
                         o.suspect_minor,
                         o.created_at,
-                        o.store
+                        o.store,
+                        o.manual
                     ],
                 )
                 .map_err(storage)?;
@@ -198,18 +199,19 @@ impl UnitOfWork for Uow<'_> {
     }
 
     fn insert_check(&mut self, c: &CheckRecord) -> Result<()> {
+        let source = if c.manual { "manual" } else { "store" };
         self.conn
             .execute(
                 "INSERT INTO checks (id, item_id, offer_id, outcome, source, rung, duration_ms, checked_at)
-                 VALUES (?1, ?2, ?3, ?4, 'store', ?5, ?6, ?7)",
-                params![c.id, c.item_id, c.offer_id, c.kind.as_str(), c.rung, c.duration_ms, c.checked_at],
+                 VALUES (?1, ?2, ?3, ?4, ?8, ?5, ?6, ?7)",
+                params![c.id, c.item_id, c.offer_id, c.kind.as_str(), c.rung, c.duration_ms, c.checked_at, source],
             )
             .map_err(storage)?;
         if let Some((price, list)) = &c.observation {
             self.conn
                 .execute(
                     "INSERT INTO observations (id, item_id, offer_id, price_minor, list_minor, currency, source, observed_at)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'store', ?7)",
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?8, ?7)",
                     params![
                         new_id(),
                         c.item_id,
@@ -217,7 +219,8 @@ impl UnitOfWork for Uow<'_> {
                         price.minor,
                         list.as_ref().map(|l| l.minor),
                         price.currency,
-                        c.checked_at
+                        c.checked_at,
+                        source
                     ],
                 )
                 .map_err(storage)?;
@@ -287,12 +290,25 @@ impl UnitOfWork for Uow<'_> {
         Ok(())
     }
 
+    fn offer_hosts(&mut self) -> Result<Vec<String>> {
+        let mut stmt = self
+            .conn
+            .prepare_cached(
+                "SELECT DISTINCT o.host FROM offers o JOIN watch_items i ON i.id = o.item_id
+                 WHERE i.status = 'active' AND o.status != 'dropped' AND o.manual = 0 ORDER BY o.host",
+            )
+            .map_err(storage)?;
+        stmt.query_map([], |r| r.get(0))
+            .and_then(Iterator::collect)
+            .map_err(storage)
+    }
+
     fn due_offers(&mut self, now: i64) -> Result<Vec<DueOffer>> {
         let mut stmt = self
             .conn
             .prepare_cached(
                 "SELECT o.item_id, o.id, o.url, o.host FROM offers o JOIN watch_items i ON i.id = o.item_id
-                 WHERE i.status = 'active' AND o.status != 'dropped' AND o.next_check_at <= ?1
+                 WHERE i.status = 'active' AND o.status != 'dropped' AND o.manual = 0 AND o.next_check_at <= ?1
                  ORDER BY o.next_check_at, o.rowid",
             )
             .map_err(storage)?;
@@ -663,7 +679,8 @@ impl Uow<'_> {
                 "SELECT o.id, o.url, o.host, o.store, o.title, o.seller, o.status, o.interval_minutes,
                         o.next_check_at, o.consecutive_failures, o.suspect_minor, o.created_at,
                         ob.price_minor, ob.currency, ob.observed_at,
-                        (SELECT outcome FROM checks WHERE offer_id = o.id ORDER BY checked_at DESC, rowid DESC LIMIT 1)
+                        (SELECT outcome FROM checks WHERE offer_id = o.id ORDER BY checked_at DESC, rowid DESC LIMIT 1),
+                        o.manual
                  FROM offers o
                  LEFT JOIN observations ob ON ob.rowid = (SELECT rowid FROM observations WHERE offer_id = o.id
                                                           ORDER BY observed_at DESC, rowid DESC LIMIT 1)
@@ -697,6 +714,7 @@ impl Uow<'_> {
                 consecutive_failures: r.get(9)?,
                 suspect_minor: r.get(10)?,
                 created_at: r.get(11)?,
+                manual: r.get(16)?,
                 last_read,
                 last_outcome: outcome.as_deref().and_then(OutcomeKind::parse),
             })

@@ -262,8 +262,45 @@ fn each_store_is_asked_only_what_it_can_answer() {
     assert_eq!(url("shop.samsung.com", Model("SM-R420".into())), None);
     assert_eq!(
         registry.search_hosts(),
-        vec!["amazon.com.br", "kabum.com.br", "shop.samsung.com"]
+        vec![
+            "amazon.com.br",
+            "kabum.com.br",
+            "shop.samsung.com",
+            "terabyteshop.com.br",
+            "carrefour.com.br"
+        ]
     );
+}
+
+#[test]
+fn stores_that_block_search_get_a_page_to_open_by_hand() {
+    let found = StoreRegistry::default().manual_searches("ps5 slim digital 825gb");
+    let urls: Vec<(&str, &str)> = found
+        .iter()
+        .map(|m| (m.host.as_str(), m.url.as_str()))
+        .collect();
+    assert_eq!(
+        urls,
+        vec![
+            (
+                "amazon.com.br",
+                "https://www.amazon.com.br/s?k=ps5+slim+digital+825gb"
+            ),
+            (
+                "mercadolivre.com.br",
+                "https://lista.mercadolivre.com.br/ps5-slim-digital-825gb"
+            ),
+            (
+                "magazineluiza.com.br",
+                "https://www.magazineluiza.com.br/busca/ps5%20slim%20digital%20825gb/"
+            ),
+            (
+                "casasbahia.com.br",
+                "https://www.casasbahia.com.br/ps5%20slim%20digital%20825gb/b"
+            ),
+        ]
+    );
+    assert_eq!(found[2].store, "Magazine Luiza");
 }
 
 #[tokio::test]
@@ -294,4 +331,92 @@ async fn a_mercado_livre_link_is_refused_without_a_request() {
             signal: UNSUPPORTED_STORE.into()
         }
     );
+}
+
+/// A store with no adapter search (S7): home page → search address → product links → product pages.
+mod generic {
+    use std::time::Duration;
+
+    use kernel::BoxFuture;
+    use source_store::{Fetcher, Response, StoreRegistry, StoreSource};
+    use watch::{PriceSource, SearchOutcome, SearchQuery};
+
+    fn product(name: &str, gtin: &str, price: &str) -> String {
+        format!(
+            r#"<script type="application/ld+json">{{"@type":"Product","name":"{name}","gtin13":"{gtin}",
+            "offers":{{"@type":"Offer","price":"{price}","priceCurrency":"BRL","availability":"http://schema.org/InStock"}}}}</script>"#
+        )
+    }
+
+    struct Shop;
+    impl Fetcher for Shop {
+        fn name(&self) -> &'static str {
+            "shop"
+        }
+        fn get<'a>(&'a self, url: &'a str) -> BoxFuture<'a, Option<Response>> {
+            let body = match url {
+                "https://loja.com.br/" => r#"<script type="application/ld+json">{"potentialAction":{"@type":"SearchAction","target":"https://loja.com.br/busca?str={search_term}"}}</script>"#.to_owned(),
+                u if u.starts_with("https://loja.com.br/busca?str=") => r#"
+                    <a href="/produto/1/ssd-kingston-nv3-1tb-nvme">a</a>
+                    <a href="/produto/2/ssd-adata-legend-1tb-nvme">b</a>"#.to_owned(),
+                "https://loja.com.br/produto/1/ssd-kingston-nv3-1tb-nvme" => product("SSD Kingston NV3 1TB", "0740617344790".trim_start_matches('0'), "1199.90"),
+                "https://loja.com.br/produto/2/ssd-adata-legend-1tb-nvme" => product("SSD Adata Legend 1TB", "4711085937841", "1299.90"),
+                other => panic!("unexpected {other}"),
+            };
+            let url = url.to_owned();
+            Box::pin(async move {
+                Some(Response {
+                    status: 200,
+                    final_url: url,
+                    body,
+                })
+            })
+        }
+    }
+
+    fn source() -> StoreSource {
+        StoreSource::with(vec![Box::new(Shop)], StoreRegistry::default()).with_gap(Duration::ZERO)
+    }
+
+    #[tokio::test]
+    async fn a_title_search_reads_the_best_product_pages() {
+        let SearchOutcome::Found(found) = source()
+            .search("loja.com.br", &SearchQuery::Title("ssd nvme 1tb".into()), 1)
+            .await
+        else {
+            panic!("not found")
+        };
+        let titles: Vec<_> = found
+            .iter()
+            .map(|c| (c.title.as_str(), c.price_minor))
+            .collect();
+        assert_eq!(
+            titles,
+            vec![
+                ("SSD Kingston NV3 1TB", Some(119_990)),
+                ("SSD Adata Legend 1TB", Some(129_990))
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_barcode_search_keeps_only_the_pages_that_show_that_barcode() {
+        let SearchOutcome::Found(found) = source()
+            .search("loja.com.br", &SearchQuery::Gtin("4711085937841".into()), 1)
+            .await
+        else {
+            panic!("not found")
+        };
+        let titles: Vec<_> = found.iter().map(|c| c.title.as_str()).collect();
+        assert_eq!(titles, vec!["SSD Adata Legend 1TB"]);
+    }
+
+    #[test]
+    fn a_watched_host_is_searchable_but_a_store_that_blocks_the_app_is_not() {
+        let source = source();
+        assert!(source.can_search("loja.com.br"));
+        assert!(source.can_search("terabyteshop.com.br"));
+        assert!(!source.can_search("mercadolivre.com.br"));
+        assert!(!source.can_search("magazineluiza.com.br"));
+    }
 }

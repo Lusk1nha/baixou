@@ -33,7 +33,7 @@ impl Page<'_> {
 /// A bot wall in front of the page: Cloudflare, DataDome and PerimeterX captchas, and Akamai's interstitial
 /// (`bm-verify`, which Amazon's search answered with from 2026-11-28) or behavioural challenge (Magazine Luiza).
 /// Answering one is out (D7): the page is reported as blocked, never as "no results".
-fn challenge(body: &str) -> Option<&'static str> {
+pub(crate) fn challenge(body: &str) -> Option<&'static str> {
     if body.contains("<title>Just a moment...</title>")
         || body.contains("cf-chl-")
         || body.contains("bm-verify=")

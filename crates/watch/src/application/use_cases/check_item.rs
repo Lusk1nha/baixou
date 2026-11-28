@@ -30,7 +30,7 @@ impl Watch {
         Ok(item
             .offers
             .iter()
-            .filter(|o| o.status != OfferStatus::Dropped)
+            .filter(|o| o.status != OfferStatus::Dropped && !o.manual)
             .map(|o| (o.id.clone(), o.link()))
             .collect())
     }

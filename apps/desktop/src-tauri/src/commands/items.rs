@@ -125,6 +125,19 @@ pub async fn add_item(state: State<'_, AppState>, input: AddItemInput) -> CmdRes
     summary(&state, &id)
 }
 
+/// A new store taught the item a barcode or model code: search the other stores again in the background, with it.
+fn search_again_if(state: &State<'_, AppState>, id: &str, learned: bool) {
+    if !learned {
+        return;
+    }
+    let (watch, item_id) = (state.watch.clone(), id.to_owned());
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = watch.find_offers(&item_id).await {
+            tracing::warn!(code = e.code(), "search after learning failed");
+        }
+    });
+}
+
 /// Searches the other stores now ("Procurar em outras lojas"). Returns the item page with the results.
 #[tauri::command]
 pub async fn find_offers(state: State<'_, AppState>, id: String) -> CmdResult<ItemDetail> {
@@ -139,7 +152,8 @@ pub async fn accept_candidate(
     id: String,
     candidate_id: String,
 ) -> CmdResult<ItemDetail> {
-    state.watch.accept_candidate(&id, &candidate_id).await?;
+    let added = state.watch.accept_candidate(&id, &candidate_id).await?;
+    search_again_if(&state, &id, added.learned);
     get_item(state, id)
 }
 
@@ -154,15 +168,22 @@ pub fn reject_candidate(
     get_item(state, id)
 }
 
-/// Adds another store's link to an item (read first, saved only with a price). Returns the item page.
+/// Adds another store's link to an item (read first, saved only with a price), or, with a typed price, a store
+/// that is not read at all. Returns the item page.
 #[tauri::command]
 pub async fn add_offer(
     state: State<'_, AppState>,
     id: String,
     url: String,
+    price_minor: Option<i64>,
 ) -> CmdResult<ItemDetail> {
+    if let Some(price) = price_minor {
+        state.watch.add_manual_offer(&id, &url, price)?;
+        return get_item(state, id);
+    }
     let preview = ProductLink::parse(&url).and_then(|l| state.take_preview(&l.url));
-    state.watch.add_offer(&id, &url, preview).await?;
+    let added = state.watch.add_offer(&id, &url, preview).await?;
+    search_again_if(&state, &id, added.learned);
     get_item(state, id)
 }
 
@@ -175,6 +196,61 @@ pub fn drop_offer(
 ) -> CmdResult<ItemDetail> {
     state.watch.drop_offer(&id, &offer_id)?;
     get_item(state, id)
+}
+
+/// Records a price the user typed for one store. Returns the item page.
+#[tauri::command]
+pub fn set_offer_price(
+    state: State<'_, AppState>,
+    id: String,
+    offer_id: String,
+    price_minor: i64,
+) -> CmdResult<ItemDetail> {
+    state.watch.set_manual_price(&id, &offer_id, price_minor)?;
+    get_item(state, id)
+}
+
+/// A store to search by hand (`ManualSearch` in `types.ts`).
+#[derive(Debug, Serialize)]
+pub struct ManualSearchDto {
+    host: String,
+    store: String,
+}
+
+/// The stores Baixou cannot search itself and the item is not in: the person searches them in the browser.
+#[tauri::command]
+pub fn manual_searches(state: State<'_, AppState>, id: String) -> CmdResult<Vec<ManualSearchDto>> {
+    Ok(state
+        .watch
+        .manual_searches(&id)?
+        .into_iter()
+        .map(|m| ManualSearchDto {
+            host: m.host,
+            store: m.store,
+        })
+        .collect())
+}
+
+/// Opens one of those stores' search page for the item. The URL is built here from the item's name, never taken
+/// from the webview.
+#[tauri::command]
+pub fn open_manual_search(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    host: String,
+) -> CmdResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    let found = state
+        .watch
+        .manual_searches(&id)?
+        .into_iter()
+        .find(|m| m.host == host)
+        .ok_or(WatchError::NotFound)?;
+    app.opener()
+        .open_url(found.url, None::<&str>)
+        .map_err(|e| crate::error::AppError::new("internal", e.to_string()))?;
+    Ok(())
 }
 
 #[tauri::command]

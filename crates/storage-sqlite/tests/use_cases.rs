@@ -456,6 +456,98 @@ fn the_ai_judge_turns_off_forgetting_the_key_but_not_the_endpoint() {
 }
 
 #[tokio::test]
+async fn a_typed_price_is_a_manual_read_even_far_from_the_last_one() {
+    let w = world();
+    w.source.script(URL, 1, [read(428_900)]);
+    let id = ok(w.watch.add_item(new_item(None), None).await);
+    let detail = ok(w.db.item_detail(&id, w.clock_now())).unwrap_or_else(|| panic!("no detail"));
+    let offer = detail.offers[0].id.clone();
+
+    w.clock.advance(HOUR_MS);
+    assert!(matches!(
+        w.watch.set_manual_price(&id, &offer, 0),
+        Err(WatchError::InvalidInput(_))
+    ));
+    ok(w.watch.set_manual_price(&id, &offer, 199_900));
+
+    let detail = ok(w.db.item_detail(&id, w.clock_now())).unwrap_or_else(|| panic!("no detail"));
+    assert_eq!(
+        detail.offers[0].price,
+        Some(199_900),
+        "a 53% drop is taken at once"
+    );
+}
+
+#[tokio::test]
+async fn a_store_that_shows_the_barcode_teaches_the_item_once() {
+    use kernel::Money;
+    use watch::Listing;
+    const TERABYTE: &str = "https://www.terabyteshop.com.br/produto/1/ssd";
+    const PICHAU: &str = "https://www.pichau.com.br/ssd";
+    let with_gtin = |minor| CheckOutcome::Read {
+        price: Money::new(minor, "BRL"),
+        list_price: None,
+        listing: Listing {
+            title: Some("SSD".into()),
+            gtin: Some("00740617344790".into()),
+            mpn: Some("SNV3S/1000G".into()),
+            ..Listing::default()
+        },
+    };
+    let w = world();
+    w.source.script(URL, 1, [read(428_900)]);
+    w.source.script(TERABYTE, 1, [with_gtin(119_990)]);
+    w.source.script(PICHAU, 1, [with_gtin(121_990)]);
+    let id = ok(w.watch.add_item(new_item(None), None).await);
+
+    assert!(ok(w.watch.add_offer(&id, TERABYTE, None).await).learned);
+    assert!(
+        !ok(w.watch.add_offer(&id, PICHAU, None).await).learned,
+        "it already knows them: no new search"
+    );
+}
+
+#[tokio::test]
+async fn a_store_that_cannot_be_read_is_kept_by_its_typed_price_and_never_scheduled() {
+    const MAGALU: &str = "https://www.magazineluiza.com.br/p/123";
+    let w = world();
+    w.source.script(URL, 1, [read(428_900), read(428_900)]);
+    let id = ok(w.watch.add_item(new_item(None), None).await);
+    let calls = w.source.calls().len();
+
+    w.clock.advance(HOUR_MS);
+    ok(w.watch.add_manual_offer(&id, MAGALU, 399_900));
+    assert!(matches!(
+        w.watch.add_manual_offer(&id, MAGALU, 399_900),
+        Err(WatchError::DuplicateOffer)
+    ));
+    assert_eq!(
+        w.source.calls().len(),
+        calls,
+        "no request for a typed store"
+    );
+
+    let detail = ok(w.db.item_detail(&id, w.clock_now())).unwrap_or_else(|| panic!("no detail"));
+    let magalu = &detail.offers[1];
+    assert_eq!(
+        (magalu.price, magalu.manual, magalu.best),
+        (Some(399_900), true, true)
+    );
+
+    // Two days on, the readable store is due and checked; the typed one never is.
+    w.clock.advance(2 * 24 * HOUR_MS);
+    ok(w.watch.run_due_checks(&|| false).await);
+    ok(w.watch.check_item(&id).await);
+    assert!(
+        w.source
+            .calls()
+            .iter()
+            .all(|c| !c.0.contains("magazineluiza")),
+        "the scheduler and check-now skip it"
+    );
+}
+
+#[tokio::test]
 async fn a_cheaper_store_becomes_the_best_price_and_dropping_it_keeps_its_history() {
     const AMAZON: &str = "https://www.amazon.com.br/dp/B0CL5KNB9M";
     let w = world();
@@ -464,7 +556,7 @@ async fn a_cheaper_store_becomes_the_best_price_and_dropping_it_keeps_its_histor
     let id = ok(w.watch.add_item(new_item(None), None).await);
 
     w.clock.advance(HOUR_MS);
-    let offer = ok(w.watch.add_offer(&id, AMAZON, None).await);
+    let offer = ok(w.watch.add_offer(&id, AMAZON, None).await).offer_id;
     assert!(matches!(
         w.watch.add_offer(&id, AMAZON, None).await,
         Err(WatchError::DuplicateOffer)

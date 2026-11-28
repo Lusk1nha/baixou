@@ -33,6 +33,7 @@ fn offer(id: &str) -> Offer {
         last_read: None,
         last_outcome: None,
         created_at: T0,
+        manual: false,
     }
 }
 

@@ -72,6 +72,8 @@ pub struct OfferView {
     pub best: bool,
     /// Every read of this store, oldest first.
     pub history: Vec<PricePoint>,
+    /// The price is typed by the user, not read from the store.
+    pub manual: bool,
 }
 
 /// A search result waiting for the user's verdict (Phase 6 review card).
@@ -220,6 +222,7 @@ struct OfferRow {
     last_read_at: Option<i64>,
     last_outcome: Option<OutcomeKind>,
     last_checked_at: Option<i64>,
+    manual: bool,
 }
 
 impl Database {
@@ -268,6 +271,7 @@ impl Database {
                         .as_str(),
                     price: o.last_price,
                     last_seen_at: o.last_read_at.map(iso_utc),
+                    manual: o.manual,
                     best: rows.len() > 1 && best_url == Some(&o.url),
                     history: reads
                         .iter()
@@ -382,7 +386,7 @@ impl Database {
                         COALESCE(MAX(NULLIF(o.store, '')), o.host)
                  FROM offers o JOIN watch_items i ON i.id = o.item_id
                  LEFT JOIN host_profiles h ON h.host = o.host
-                 WHERE o.status != 'dropped' AND i.status IN ('active', 'paused')
+                 WHERE o.status != 'dropped' AND o.manual = 0 AND i.status IN ('active', 'paused')
                  GROUP BY o.host ORDER BY o.host",
             )?;
             stmt.query_map([now - 7 * DAY_MS], |r| {
@@ -417,7 +421,7 @@ impl Database {
             c.query_row(
                 "SELECT (SELECT MAX(checked_at) FROM checks),
                         (SELECT MIN(o.next_check_at) FROM offers o JOIN watch_items i ON i.id = o.item_id
-                         WHERE o.status != 'dropped' AND i.status = 'active'),
+                         WHERE o.status != 'dropped' AND o.manual = 0 AND i.status = 'active'),
                         (SELECT COUNT(*) FROM alerts WHERE delivered = '{}')",
                 [],
                 |r| Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, Option<i64>>(1)?, r.get(2)?)),
@@ -478,7 +482,7 @@ fn summary_and_offers(
         "SELECT o.url, o.host, o.status, o.interval_minutes, ob.price_minor, ob.observed_at,
                 (SELECT outcome FROM checks WHERE offer_id = o.id ORDER BY checked_at DESC, rowid DESC LIMIT 1),
                 (SELECT MAX(checked_at) FROM checks WHERE offer_id = o.id),
-                COALESCE(NULLIF(o.store, ''), o.host), o.id
+                COALESCE(NULLIF(o.store, ''), o.host), o.id, o.manual
          FROM offers o
          LEFT JOIN observations ob ON ob.rowid = (SELECT rowid FROM observations WHERE offer_id = o.id
                                                   ORDER BY observed_at DESC, rowid DESC LIMIT 1)
@@ -498,6 +502,7 @@ fn summary_and_offers(
                 last_read_at: r.get(5)?,
                 last_outcome: outcome.as_deref().and_then(OutcomeKind::parse),
                 last_checked_at: r.get(7)?,
+                manual: r.get(10)?,
             })
         })?
         .collect::<rusqlite::Result<_>>()?;

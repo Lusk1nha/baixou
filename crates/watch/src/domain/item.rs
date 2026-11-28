@@ -122,6 +122,25 @@ impl WatchItem {
         }
     }
 
+    /// Takes the identifiers a new store's page gives away when the item lacks them (a store that shows the
+    /// barcode or model code teaches the item what the next search can use). Never replaces one it has: a conflict
+    /// is the matching policy's business. Returns whether a GTIN or model code was learned.
+    pub fn learn_identity(&mut self, listing: &Listing) -> bool {
+        let mut learned = false;
+        if self.identity.gtin.is_none() && listing.gtin.is_some() {
+            self.identity.gtin.clone_from(&listing.gtin);
+            learned = true;
+        }
+        if self.identity.mpn.is_none() && listing.mpn.is_some() {
+            self.identity.mpn.clone_from(&listing.mpn);
+            learned = true;
+        }
+        if self.identity.brand.is_none() {
+            self.identity.brand.clone_from(&listing.brand);
+        }
+        learned
+    }
+
     /// The lowest fresh in-stock price across offers, with its offer.
     #[must_use]
     pub fn best_price(&self, now: i64) -> Option<(&Offer, &Money)> {
@@ -189,6 +208,32 @@ impl WatchItem {
             observation,
             alerts,
         })
+    }
+
+    /// Records a price the user typed for one offer: a fresh read, accepted whatever its distance from the last one
+    /// (the person typing it is the second opinion the sanity check waits for). Alert rules run as for a store read.
+    ///
+    /// # Errors
+    /// `InvalidInput` unless positive; `NotFound`, `InvalidTransition` as [`Self::record_outcome`].
+    pub fn record_manual(
+        &mut self,
+        offer_id: &str,
+        price: Money,
+        window: &PriceWindow,
+        now: i64,
+    ) -> Result<Recorded> {
+        if price.minor <= 0 {
+            return Err(WatchError::InvalidInput("price"));
+        }
+        if let Some(o) = self.offers.iter_mut().find(|o| o.id == offer_id) {
+            o.suspect_minor = Some(price.minor);
+        }
+        let outcome = CheckOutcome::Read {
+            price,
+            list_price: None,
+            listing: Listing::default(),
+        };
+        self.record_outcome(offer_id, outcome, window, now)
     }
 
     fn evaluate_rules(&mut self, window: &PriceWindow, now: i64) -> Vec<NewAlert> {

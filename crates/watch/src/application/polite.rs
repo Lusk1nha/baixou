@@ -85,6 +85,14 @@ impl<S: PriceSource> PriceSource for Polite<S> {
         self.inner.search_hosts()
     }
 
+    fn can_search(&self, host: &str) -> bool {
+        self.inner.can_search(host)
+    }
+
+    fn manual_searches(&self, text: &str) -> Vec<crate::ManualSearch> {
+        self.inner.manual_searches(text)
+    }
+
     /// Searching is never more aggressive than checking: same host slot, same gap.
     fn search<'a>(
         &'a self,

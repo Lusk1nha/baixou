@@ -18,6 +18,13 @@ impl StoreAdapter for MercadoLivre {
         is_host(host, "mercadolivre.com.br")
     }
 
+    fn manual_search(&self) -> Option<(&str, &str)> {
+        Some((
+            "mercadolivre.com.br",
+            "https://lista.mercadolivre.com.br/{slug}",
+        ))
+    }
+
     fn unsupported(&self) -> bool {
         true
     }

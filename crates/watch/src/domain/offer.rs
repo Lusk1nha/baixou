@@ -90,6 +90,8 @@ pub struct Offer {
     pub last_outcome: Option<OutcomeKind>,
     /// Unix ms.
     pub created_at: i64,
+    /// Kept by prices the user types: never checked by the scheduler.
+    pub manual: bool,
 }
 
 impl Offer {
@@ -111,6 +113,7 @@ impl Offer {
             last_read: None,
             last_outcome: None,
             created_at: now,
+            manual: false,
         }
     }
 
