@@ -133,7 +133,7 @@ function Hero() {
           rotate: { type: 'spring', stiffness: 160, damping: 12 },
           y: { duration: 3, repeat: Infinity, ease: 'easeInOut' },
         }}
-        className="size-32 shadow-2xl select-none"
+        className="size-32 select-none"
       />
       <motion.div
         initial={{ opacity: 0, y: -30, rotate: 8 }}
@@ -168,7 +168,6 @@ function Rows({
             key={row.title}
             initial={{ opacity: 0, x: 40 }}
             animate={{ opacity: 1, x: 0 }}
-            whileHover={{ scale: 1.02 }}
             transition={{ delay: 0.1 + i * 0.12, type: 'spring', stiffness: 220, damping: 20 }}
             className="flex items-center gap-4 rounded-2xl border bg-card p-4 shadow-sm"
           >
