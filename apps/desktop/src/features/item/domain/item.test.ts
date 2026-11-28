@@ -7,6 +7,7 @@ import {
   chartPoints,
   lowestPoint,
   periodStats,
+  priceVerdict,
   readRate,
   recentFailures,
   withStores,
@@ -138,5 +139,34 @@ describe('preTicked', () => {
       candidate('a2', 'Amazon', 199_000, 'probable'),
     ]);
     expect([...ticked].sort()).toEqual(['a1', 'k2']);
+  });
+});
+
+describe('priceVerdict', () => {
+  const now = Date.UTC(2026, 10, 27);
+  const series = (days: number[], prices: number[]) =>
+    days.map((d, i) => ({
+      at: new Date(now - d * 86_400_000).toISOString(),
+      price: prices[i] ?? null,
+    }));
+
+  it('says nothing without a week and six reads', () => {
+    expect(priceVerdict(series([3, 2, 1], [100, 100, 90]), now)).toBeNull();
+  });
+  it('flags the lowest price of the window', () => {
+    const h = series([40, 30, 20, 10, 5, 0], [100, 100, 100, 100, 100, 80]);
+    expect(priceVerdict(h, now)).toEqual({ kind: 'lowest', days: 40 });
+  });
+  it('flags a price that went up and came back as no real discount', () => {
+    const h = series([60, 40, 20, 10, 5, 0], [100, 100, 100, 140, 140, 100]);
+    expect(priceVerdict(h, now)).toEqual({ kind: 'inflated' });
+  });
+  it('flags a good and a high price against the median', () => {
+    expect(
+      priceVerdict(series([50, 40, 30, 20, 10, 0], [100, 100, 90, 100, 100, 94]), now),
+    ).toEqual({ kind: 'good' });
+    expect(
+      priceVerdict(series([50, 40, 30, 20, 10, 0], [100, 100, 90, 100, 100, 112]), now),
+    ).toEqual({ kind: 'high' });
   });
 });

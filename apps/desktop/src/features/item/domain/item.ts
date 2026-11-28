@@ -95,3 +95,30 @@ export function preTicked(candidates: Candidate[]): Set<string> {
   }
   return new Set([...best.values()].map((c) => c.id));
 }
+
+export type PriceVerdict =
+  { kind: 'lowest'; days: number } | { kind: 'inflated' } | { kind: 'good' } | { kind: 'high' };
+
+/** What the current price means against the last 90 days of seen prices. Needs a week of history and 6 reads,
+ * otherwise there is nothing honest to say. `inflated`: the price jumped 15% over its median in the last 3 weeks and is
+ * back near it, so a "discount" on the store's page is just the old price returning. */
+export function priceVerdict(history: PricePoint[], now = Date.now()): PriceVerdict | null {
+  const from = now - 90 * DAY;
+  const seen = history
+    .map((p) => ({ at: new Date(p.at).getTime(), price: p.price }))
+    .filter((p): p is { at: number; price: number } => p.price !== null && p.at >= from);
+  const first = seen[0];
+  const last = seen.at(-1);
+  if (!first || !last || seen.length < 6 || last.at - first.at < 7 * DAY) return null;
+  const sorted = seen.map((p) => p.price).toSorted((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)] ?? last.price;
+  const earlier = seen.slice(0, -1).map((p) => p.price);
+  if (last.price < Math.min(...earlier) && last.price < median) {
+    return { kind: 'lowest', days: Math.round((last.at - first.at) / DAY) };
+  }
+  const spiked = seen.some((p) => p.at >= now - 21 * DAY && p.price >= median * 1.15);
+  if (spiked && last.price <= median * 1.03) return { kind: 'inflated' };
+  if (last.price <= median * 0.95) return { kind: 'good' };
+  if (last.price >= median * 1.08) return { kind: 'high' };
+  return null;
+}

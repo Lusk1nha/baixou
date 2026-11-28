@@ -5,6 +5,12 @@ export const itemStrings = {
   notFoundTitle: 'Item não encontrado',
   notFoundBody: 'Ele pode ter sido arquivado ou comprado.',
   priceNow: 'Preço agora',
+  verdict: {
+    lowest: (days: number) => `Menor preço em ${days} dias`,
+    inflated: 'Voltou ao preço de antes: subiu e caiu, não é desconto de verdade',
+    good: 'Abaixo do preço normal',
+    high: 'Acima do preço normal',
+  },
   sinceLastCheck: 'desde a última checagem',
   thisWeek: 'na semana',
   weekLabel: 'Na semana',

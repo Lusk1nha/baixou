@@ -20,6 +20,7 @@ import { itemStrings as s } from '../../strings';
 import { GoalProgress } from './GoalProgress';
 import { ItemActionsMenu } from './ItemActionsMenu';
 import { PriceChart } from './PriceChart';
+import { VerdictBadge } from './VerdictBadge';
 
 function Fact({
   label,
@@ -105,6 +106,7 @@ export function ItemInspector({ id }: { id: string }) {
             </span>
           ) : null}
         </div>
+        {fresh ? <VerdictBadge history={item.history} className="mt-2" /> : null}
       </div>
 
       <div className="grid grid-cols-2 gap-2">
