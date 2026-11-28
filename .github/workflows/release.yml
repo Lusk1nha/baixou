@@ -15,8 +15,9 @@ env:
 
 jobs:
   appimage:
-    # The oldest runner Tauri supports: an AppImage runs on distros as new as its build machine's glibc, or newer.
-    runs-on: ubuntu-22.04
+    # The AppImage bundles the build machine's glib, and a rolling distro (Arch, CachyOS, Manjaro) has a newer one:
+    # its system libraries then miss symbols the old bundled glib lacks (22.04's 2.72 crashed the tray on Manjaro).
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: The tag must match the app version
