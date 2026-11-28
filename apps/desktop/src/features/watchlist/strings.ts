@@ -8,6 +8,11 @@ export const watchlistStrings = {
   emptyTitle: 'Comece colando um link',
   emptyBody:
     'Copie o endereço de um produto na loja, cole aqui e o Baixou avisa quando o preço cair.',
+  steps: [
+    'Copie o link do produto na loja',
+    'Cole aqui e confira o preço que lemos',
+    'Escolha uma meta e deixe com o Baixou',
+  ],
   emptyExample: 'Exemplo: https://www.kabum.com.br/produto/playstation-5-slim',
   stats: {
     watching: 'Acompanhando',

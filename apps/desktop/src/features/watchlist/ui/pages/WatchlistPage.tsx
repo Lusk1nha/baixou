@@ -22,7 +22,7 @@ import { countByFilter, matchesFilter, sortForList, type Filter } from '../../do
 import { useItems } from '../../application/watchlist-queries';
 import { watchlistStrings as s } from '../../strings';
 
-function Toolbar({ count }: { count?: number }) {
+function Toolbar({ count, hideAdd }: { count?: number; hideAdd?: boolean }) {
   return (
     <header className="flex shrink-0 items-center gap-4">
       <div className="mr-auto">
@@ -31,7 +31,7 @@ function Toolbar({ count }: { count?: number }) {
           <p className="mt-1.5 text-sm text-muted-foreground">{s.count(count)}</p>
         ) : null}
       </div>
-      <AddItemDialog />
+      {hideAdd ? null : <AddItemDialog />}
     </header>
   );
 }
@@ -54,15 +54,37 @@ function SearchField({ value, onChange }: { value: string; onChange: (v: string)
   );
 }
 
+/** Same shape as the loaded screen: the strip, the table rows and the inspector. */
 function Loading() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4" aria-busy>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid shrink-0 grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-24 rounded-2xl" />
+          <div key={i} className="space-y-4 bg-card px-5 py-4">
+            <Skeleton className="h-3.5 w-24" />
+            <Skeleton className="h-7 w-14" />
+          </div>
         ))}
       </div>
-      <Skeleton className="min-h-64 flex-1 rounded-2xl" />
+      <div className="flex min-h-0 flex-1 gap-4">
+        <div className="min-w-0 flex-1 divide-y overflow-hidden tile">
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="flex items-center gap-3 px-4 py-3.5">
+              <Skeleton className="size-9 rounded-lg" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-3.5 w-2/5" />
+                <Skeleton className="h-3 w-1/5" />
+              </div>
+              <Skeleton className="h-4 w-20" />
+            </div>
+          ))}
+        </div>
+        <div className="hidden w-[26rem] shrink-0 space-y-4 tile p-5 xl:block">
+          <Skeleton className="h-12 w-3/4" />
+          <Skeleton className="h-28 rounded-xl" />
+          <Skeleton className="h-44 rounded-xl" />
+        </div>
+      </div>
     </div>
   );
 }
@@ -85,17 +107,31 @@ export function WatchlistPage() {
     body = <Loading />;
   } else if (items.isError) {
     body = (
-      <div className="tile">
+      <div className="flex min-h-0 flex-1 flex-col justify-center tile">
         <ErrorState onRetry={() => void items.refetch()} />
       </div>
     );
   } else if (items.data.length === 0) {
+    toolbar = <Toolbar hideAdd />;
     body = (
-      <div className="tile">
+      <div className="flex min-h-0 flex-1 flex-col justify-center overflow-y-auto tile">
         <EmptyState icon={TrendingDown} title={s.emptyTitle} description={s.emptyBody}>
           <AddItemBar autoFocus />
           <p className="mt-3 text-xs text-muted-foreground">{s.emptyExample}</p>
         </EmptyState>
+        <ol className="mx-auto mb-12 grid w-full max-w-3xl gap-3 px-6 sm:grid-cols-3">
+          {s.steps.map((step, i) => (
+            <li
+              key={step}
+              className="flex items-start gap-3 rounded-xl border p-4 text-left text-sm"
+            >
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-xs font-medium tabular-nums">
+                {i + 1}
+              </span>
+              <span className="text-muted-foreground">{step}</span>
+            </li>
+          ))}
+        </ol>
       </div>
     );
   } else {

@@ -101,7 +101,9 @@ export function ItemPage({ id }: { id: string }) {
         <BackLink />
         <div className="tile">
           {notFound ? (
-            <EmptyState icon={PackageSearch} title={s.notFoundTitle} description={s.notFoundBody} />
+            <EmptyState icon={PackageSearch} title={s.notFoundTitle} description={s.notFoundBody}>
+              <Button render={<Link to="/" />}>{s.backToList}</Button>
+            </EmptyState>
           ) : (
             <ErrorState onRetry={() => void query.refetch()} />
           )}

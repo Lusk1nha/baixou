@@ -1,6 +1,7 @@
 export const itemStrings = {
   back: 'Sua lista',
   details: 'Detalhes',
+  backToList: 'Voltar para a lista',
   notFoundTitle: 'Item não encontrado',
   notFoundBody: 'Ele pode ter sido arquivado ou comprado.',
   priceNow: 'Preço agora',
