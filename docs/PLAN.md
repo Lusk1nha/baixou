@@ -25,7 +25,7 @@ Legend: ✅ done · ⚠️ partial (describe the gap in Notes) · ❌ not starte
 
 Watch products by link, check them on a schedule from the user's own machine, keep price history, alert on a target price,
 a percentage drop or a new low, notify by desktop notification and optionally Telegram, live in the tray, start with the
-OS, Linux and Windows, pt-BR UI. **Out:** discovery in other stores (Phase 6), flights (Phase 7), accounts, any server, auto-update, macOS, public distribution.
+OS, Linux and Windows, pt-BR UI. **Out:** discovery in other stores (Phase 6), flights (Phase 7), accounts, any server, auto-update, macOS, mobile (D24), public distribution.
 
 ## Phase 1: Foundation and UI shell
 

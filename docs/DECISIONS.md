@@ -152,3 +152,16 @@ its alerts are a `new_low` (at least 1% under every earlier check, D19's step) w
 real route (then Travelpayouts as the fallback), or flights need goals and alerts shaped like a product's (then share
 the rules).
 
+
+## D24 — Android is possible but not built: the core compiles, the background job does not exist
+
+Spike (2026-11-28): `watch`, `storage-sqlite`, `source-store` (wreq + BoringSSL) and `notify-telegram` pass
+`cargo check --target aarch64-linux-android` with NDK 26 (`CC_`/`AR_aarch64_linux_android` pointed at the NDK's clang).
+Only `cargo check`: nothing linked or ran on a device. The blocker is not the code but the model: the scheduler lives in
+the app process, and Android kills it in the background; tray, autostart and single instance do not exist there. A real
+port needs `cfg(desktop)` around those in the shell and a WorkManager job (Kotlin, ~15 min at best, inexact) that calls
+the check use case, which is acceptable for the low-frequency, gentle-to-stores rule. iOS is out: it does not allow
+periodic background fetching like this. Until then, Telegram (D20) is how alerts reach the phone, at no cost.
+**Revisit when:** someone wants to read the list or get alerts on a phone and Telegram is not enough, then start with
+`pnpm tauri android init` and the WorkManager job. If a phone only needs to *view* the list, that needs sync between
+devices and breaks D1 (no server), so it is its own decision.
