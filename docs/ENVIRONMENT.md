@@ -69,6 +69,9 @@ Versão nova: substitua o arquivo pelo novo, com o Baixou fechado (Sair no ícon
 ```
 
 Autostart points at the AppImage's path, so it must stay where it was when "Abrir com o computador" was turned on.
+So does the dock icon: an AppImage is not installed, so on start it writes `~/.local/share/applications/baixou.desktop`
+and an icon (`desktop_entry.rs`, rewritten if the file moves); without it GNOME on Wayland shows a generic icon. The
+`.deb`, `.rpm` and AUR packages install their own, and a `pnpm dev` binary has none (it shows the generic icon).
 
 Consequences that shape the design:
 
