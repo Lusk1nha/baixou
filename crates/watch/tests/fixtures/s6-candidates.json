@@ -1,0 +1,580 @@
+{
+  "about": "Spike S6 (2026-11-27): seed items from shop.samsung.com (VTEX) and the candidates their searches returned at Kabum and Amazon, with the true answer labelled by hand. Test set for the matching policy (docs/SOURCES.md).",
+  "items": {
+    "buds3pro": {
+      "name": "Samsung Galaxy Buds3 Pro, Fone de Ouvido sem fio",
+      "mpn": "SM-R630",
+      "price": 2199,
+      "gtin": "8806095646763",
+      "brand": "Samsung"
+    },
+    "budscore": {
+      "name": "Samsung Galaxy Buds Core, Fone de Ouvido sem fio",
+      "mpn": "SM-R410",
+      "price": 349,
+      "gtin": "8806097349976",
+      "brand": "Samsung"
+    },
+    "buds3fe": {
+      "name": "Samsung Galaxy Buds3 FE, Fone de Ouvido sem Fio",
+      "mpn": "SM-R420N",
+      "price": 1099,
+      "gtin": "8806097745112",
+      "brand": "Samsung"
+    },
+    "q600h": {
+      "name": "Soundbar Samsung Série Q HW-Q600H 3.1.2 canais Subwoofer",
+      "mpn": "HW-Q600H",
+      "price": 2699,
+      "gtin": "8806099027193",
+      "brand": "Samsung"
+    },
+    "g5": {
+      "name": "Monitor Gamer Samsung Odyssey G5 27\", QHD, 165Hz, 1ms, Freesync, HDMI",
+      "mpn": null,
+      "price": 1156.85,
+      "gtin": "7892509137195",
+      "brand": "Samsung"
+    },
+    "s3": {
+      "name": "Monitor Gamer Samsung 24\" FHD,120 Hz, HDMI, Preto, S3",
+      "mpn": null,
+      "price": 577.9,
+      "gtin": "7892509141048",
+      "brand": "Samsung"
+    }
+  },
+  "candidates": [
+    {
+      "item": "buds3fe",
+      "store": "kabum",
+      "query": "mpn",
+      "id": "1066681",
+      "title": "Fone De Ouvido Sem Fio Samsung Galaxy Buds3 Fe Sm-r420 Bluetooth 5.4 Cancelamento Ruído Ativo Preto",
+      "price": 1375.08,
+      "same": true
+    },
+    {
+      "item": "buds3pro",
+      "store": "kabum",
+      "query": "mpn",
+      "id": "1067311",
+      "title": "Fone De Ouvido Sem Fio Samsung Galaxy Buds4 Pro Sm-r640 Bluetooth Cancelamento De Ruído Anc Preto Áudio Hi-fi Ipx7",
+      "price": 2858.53,
+      "same": false
+    },
+    {
+      "item": "buds3pro",
+      "store": "kabum",
+      "query": "mpn",
+      "id": "1065680",
+      "title": "Fone De Ouvido Samsung Galaxy Buds4 Pro Sm-r640 Sem Fio Bluetooth Anc Cancelamento Ruído Áudio Hi-fi Ipx7 Branco",
+      "price": 2858.53,
+      "same": false
+    },
+    {
+      "item": "budscore",
+      "store": "kabum",
+      "query": "mpn",
+      "id": "1067317",
+      "title": "Fone De Ouvido Sem Fio Samsung Galaxy Buds Core Sm-r410 Bluetooth Preto Touch Microfone Cancelamento De Ruído Áudio Hi-fi Ipx2",
+      "price": 736.85,
+      "same": true
+    },
+    {
+      "item": "budscore",
+      "store": "kabum",
+      "query": "mpn",
+      "id": "1066681",
+      "title": "Fone De Ouvido Sem Fio Samsung Galaxy Buds3 Fe Sm-r420 Bluetooth 5.4 Cancelamento Ruído Ativo Preto",
+      "price": 1375.08,
+      "same": false
+    },
+    {
+      "item": "q600h",
+      "store": "kabum",
+      "query": "mpn",
+      "id": "1049647",
+      "title": "Soundbar Samsung Série Q HW-Q600H, Bluetooth, 360W, com Subwoofer Sem Fio, 3.1.2 Canais, Dolby Atmos, Preto - HWQ600HZD",
+      "price": 3239.99,
+      "same": true
+    },
+    {
+      "item": "q600h",
+      "store": "kabum",
+      "query": "mpn",
+      "id": "1087985",
+      "title": "Soundbar Samsung HW-Q600H 3.1.2 Canais Wi-Fi Bluetooth com Subwoofer 380W Preto",
+      "price": 2579.0,
+      "same": true
+    },
+    {
+      "item": "q600h",
+      "store": "kabum",
+      "query": "mpn",
+      "id": "1047829",
+      "title": "Soundbar Samsung Série Q Com 3.1.2 Canais, Subwoofer E Dolby Atmos - Hw-q600h Bivolt",
+      "price": 2368.05,
+      "same": true
+    },
+    {
+      "item": "q600h",
+      "store": "kabum",
+      "query": "mpn",
+      "id": "1049646",
+      "title": "Soundbar Samsung Série Q HW-Q800H, Bluetooth, 360W, com Subwoofer Sem Fio, 5.1.2 Canais, Dolby Atmos, Preto - HWQ800HZD",
+      "price": 4559.99,
+      "same": false
+    },
+    {
+      "item": "g5",
+      "store": "kabum",
+      "query": "title",
+      "id": "715967",
+      "title": "Monitor Gamer Samsung Odyssey G5, 27”, Qhd, 165hz, 1ms,  Freesync, HDMI, Dp Preto",
+      "price": 1059.9,
+      "same": true
+    },
+    {
+      "item": "g5",
+      "store": "kabum",
+      "query": "title",
+      "id": "602367",
+      "title": "Monitor Gamer Curva Ultrawide Samsung Odyssey G5 34” Uwqhd, 165Hz, 1ms, Hdr10, HDMI, Dp, Freesync Premium Preto",
+      "price": 1881.06,
+      "same": false
+    },
+    {
+      "item": "g5",
+      "store": "kabum",
+      "query": "title",
+      "id": "1050600",
+      "title": "Monitor Samsung Odyssey 27\" Qhd 180hz 0.03ms OLED Dp HDMI - Ls27fg500slmzd",
+      "price": 3099.9,
+      "same": false
+    },
+    {
+      "item": "g5",
+      "store": "kabum",
+      "query": "title",
+      "id": "882693",
+      "title": "Monitor Gamer Samsung Odyssey 3D 27\", 4K, 165Hz, 1ms, IPS, FreeSync Premium, HDR10+, Ajuste de Altura, Som Interado - LS27FG900XLXZD",
+      "price": 12000.0,
+      "same": false
+    },
+    {
+      "item": "g5",
+      "store": "kabum",
+      "query": "title",
+      "id": "715966",
+      "title": "Monitor Gamer Samsung Odyssey G5, 32\", QHD, 165Hz, 1ms,  Freesync, HDMI E DP, Preto - Ls32cg552elmzd",
+      "price": 1210.49,
+      "same": false
+    },
+    {
+      "item": "g5",
+      "store": "kabum",
+      "query": "title",
+      "id": "1023251",
+      "title": "Monitor Gamer Samsung Odyssey G5, 34p, Ultrawide, 165hz, 1ms, Hdr10, HDMI, Freesync Premium",
+      "price": 2249.99,
+      "same": false
+    },
+    {
+      "item": "s3",
+      "store": "kabum",
+      "query": "title",
+      "id": "883651",
+      "title": "Monitor Gamer Samsung Essential S3, 24 Pol, Full Hd, Ips, 120hz, HDMI, Ls24f320galmzd",
+      "price": 570.57,
+      "same": true
+    },
+    {
+      "item": "s3",
+      "store": "kabum",
+      "query": "title",
+      "id": "724790",
+      "title": "Monitor Gamer Samsung 24\" Essential S3, Full HD, 100Hz, 5ms, HDMI, VGA, Preto - Ls24d300galmzd",
+      "price": 720.0,
+      "same": false
+    },
+    {
+      "item": "s3",
+      "store": "kabum",
+      "query": "title",
+      "id": "916681",
+      "title": "Monitor Gamer Samsung 27\" FHD,120 Hz, HDMI, Preto, S3",
+      "price": 734.9,
+      "same": false
+    },
+    {
+      "item": "s3",
+      "store": "kabum",
+      "query": "title",
+      "id": "724789",
+      "title": "Monitor Gamer Samsung 27\" FHD,100 Hz, HDMI, VGA,Preto, S3",
+      "price": 1019.99,
+      "same": false
+    },
+    {
+      "item": "s3",
+      "store": "kabum",
+      "query": "title",
+      "id": "461715",
+      "title": "Monitor Gamer Samsung Odyssey G30 24\", FULL HD, Tela Plana, Painel VA, 144Hz, 1Ms, HDMI, FreeSync Premium",
+      "price": 1500.0,
+      "same": false
+    },
+    {
+      "item": "s3",
+      "store": "kabum",
+      "query": "title",
+      "id": "985491",
+      "title": "Monitor Gamer Samsung 27\" Fhd,100 Hz, HDMI, Vga,preto, S3 Ls27d300galmzd",
+      "price": 1500.0,
+      "same": false
+    },
+    {
+      "item": "buds3fe",
+      "store": "amazon",
+      "query": "gtin",
+      "id": "B0FSGL8YCN",
+      "title": "Samsung Galaxy Buds3 FE,Fone de Ouvido,Galaxy AI,Preto",
+      "price": 538.53,
+      "same": true
+    },
+    {
+      "item": "buds3pro",
+      "store": "amazon",
+      "query": "gtin",
+      "id": "B0D933Z6FS",
+      "title": "Samsung Galaxy Buds3 Pro, Fone de Ouvido sem fio,Alto-Falantes Duplos, Cancelamento Ativo de Ruído Inteligente, Áudio Hi-Fi, Áudio 360, Tradução Simultanêa com Galaxy AI, Equalizador Adaptativo, Cinza",
+      "price": 2199.0,
+      "same": true
+    },
+    {
+      "item": "budscore",
+      "store": "amazon",
+      "query": "gtin",
+      "id": "B0FP8T2RDC",
+      "title": "Samsung Galaxy Buds Core, Fone de Ouvido, sem fio, cancelamento de ruído, interprete inteligente",
+      "price": 214.0,
+      "same": true
+    },
+    {
+      "item": "g5",
+      "store": "amazon",
+      "query": "gtin",
+      "id": "B0DWQK1Q8S",
+      "title": "Monitor Gamer Samsung Odyssey G5 27, Resolução QHD, Taxa de atualização de 165Hz & 1ms de tempo de resposta (MPRT), Curvatura com 1000R, HDR 10, AMD FreeSync, Eye Saver Mode & Flicker Free Mode",
+      "price": 969.0,
+      "same": true
+    },
+    {
+      "item": "g5",
+      "store": "amazon",
+      "query": "gtin",
+      "id": "B0G1TNZVPV",
+      "title": "Monitor Gamer Samsung Odyssey G5 27'' com Cabo DisplayPort Premium ELG",
+      "price": 1058.9,
+      "same": false
+    },
+    {
+      "item": "q600h",
+      "store": "amazon",
+      "query": "gtin",
+      "id": "B0H2N8RJWX",
+      "title": "Soundbar Série Q HW-Q600H 3.1.2 canais Subwoofer 2026",
+      "price": 2099.9,
+      "same": true
+    },
+    {
+      "item": "s3",
+      "store": "amazon",
+      "query": "gtin",
+      "id": "B0FBRZ1ZPB",
+      "title": "Monitor Gamer Samsung 24\" FHD, 120 Hz, HDMI, Preto, S3",
+      "price": 483.55,
+      "same": true
+    },
+    {
+      "item": "buds3fe",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0GXYSBVJF",
+      "title": "ALXCD Pontas auriculares de espuma compatíveis com fones de ouvido Galaxy Buds 3 FE SM-R420N, 6 pares P/M/G, pontas de substituição de fones de ouvido de espuma de memória, compatíveis com Galaxy Buds",
+      "price": 112.66,
+      "same": false
+    },
+    {
+      "item": "buds3fe",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0GXYCDP1P",
+      "title": "ALXCD Pontas auriculares de espuma compatíveis com fones de ouvido Galaxy Buds 3 FE SM-R420N, 6 pares P/M/G, pontas de substituição de fones de ouvido de espuma de memória, compatíveis com Galaxy Buds",
+      "price": 82.7,
+      "same": false
+    },
+    {
+      "item": "buds3fe",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0GXYTDBM1",
+      "title": "ALXCD Pontas de ouvido compatíveis com Galaxy Buds 3 FE SM-R420N, 3 pares P/M/G, pontas de silicone de substituição, compatíveis com Galaxy Buds 3 FE 3 pares, preto",
+      "price": 80.49,
+      "same": false
+    },
+    {
+      "item": "buds3pro",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0FPXLVD67",
+      "title": "Caixa de carregamento preta com cabo para peças de fones de ouvido Galaxy Buds3 Pro SM-R630",
+      "price": 188.55,
+      "same": false
+    },
+    {
+      "item": "buds3pro",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0G57GYJ2Z",
+      "title": "Fabater Buds 3 Pro SM-R630 Estojo de Carregamento de Fone de Ouvido Carregamento Duplo Rápido para Treino, Caixa de Carregador Sem Fio para Deslocamento, Ajuste de Material ABS para PC (#11)",
+      "price": 187.55,
+      "same": false
+    },
+    {
+      "item": "buds3pro",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0G57L1PSL",
+      "title": "Fabater Buds 3 Pro SM-R630 Estojo de Carregamento de Fone de Ouvido Carregamento Duplo Rápido para Treino, Caixa de Carregador Sem Fio para Deslocamento, Ajuste de Material ABS para PC (#12)",
+      "price": 188.76,
+      "same": false
+    },
+    {
+      "item": "buds3pro",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0D9C8VNSN",
+      "title": "Samsung Fones de ouvido Galaxy Buds 3 Pro AI True Wireless Bluetooth, cancelamento de ruído, otimização de som, intérprete em tempo real, ajuste confortável redesenhado",
+      "price": 1899.99,
+      "same": true
+    },
+    {
+      "item": "buds3pro",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0FWVTSCZW",
+      "title": "Dpofirs Estojo de Carregamento de Substituição para Buds 3 Pro SM-R630, Base de Carregamento Rápido Sem Fio e Tipo C Com Indicador LED, Bateria de 590mAh, Estojo Protetor Transparente (Branco)",
+      "price": 182.69,
+      "same": false
+    },
+    {
+      "item": "buds3pro",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0D934ZJH7",
+      "title": "Samsung Galaxy Buds3 Pro, Fone de Ouvido sem fio,Alto-Falantes Duplos, Cancelamento Ativo de Ruído Inteligente, Áudio Hi-Fi, Áudio 360, Tradução Simultanêa com Galaxy AI, Equalizador Adaptativo,Branco",
+      "price": 1519.05,
+      "same": true
+    },
+    {
+      "item": "budscore",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0FP8T2RDC",
+      "title": "Samsung Galaxy Buds Core, Fone de Ouvido, sem fio, cancelamento de ruído, interprete inteligente",
+      "price": 214.0,
+      "same": true
+    },
+    {
+      "item": "budscore",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0FP8KDP36",
+      "title": "Samsung Galaxy Buds Core, Fone de Ouvido, sem fio, cancelamento de ruído, interprete inteligente",
+      "price": 226.14,
+      "same": true
+    },
+    {
+      "item": "budscore",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0H3FB84QF",
+      "title": "ALXCD Kit de orelhas compatível com Galaxy Buds Core SM-R410, silicone macio, 3 pares de pontas P/M/G e 2 pares de ganchos de orelha de tamanhos P/G, compatível com fones de ouvido Galaxy Buds Core",
+      "price": 76.56,
+      "same": false
+    },
+    {
+      "item": "budscore",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0HJ7KBJMW",
+      "title": "ALXCD Kit de orelhas compatível com Galaxy Buds Core SM-R410, silicone macio, 3 pares de pontas P/M/G e 2 pares de ganchos de orelha de tamanhos P/G, compatível com fones de ouvido Galaxy Buds Core",
+      "price": 93.77,
+      "same": false
+    },
+    {
+      "item": "q600h",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0H2N8RJWX",
+      "title": "Soundbar Série Q HW-Q600H 3.1.2 canais Subwoofer 2026",
+      "price": 2099.9,
+      "same": true
+    },
+    {
+      "item": "q600h",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0FRJC5D97",
+      "title": "Soundbar Samsung HW-B650F 3.1 canais, 370W, Bluetooth, Subwoofer sem fio, Dolby Audio",
+      "price": 1099.0,
+      "same": false
+    },
+    {
+      "item": "q600h",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0H2NDTTDK",
+      "title": "Samsung Soundbar Série Q HW-Q800H com 5.1.2 Canais, Subwoofer, Dolby Atmos sem Fio, Preto",
+      "price": 3099.9,
+      "same": false
+    },
+    {
+      "item": "q600h",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0FRHSY74T",
+      "title": "Soundbar Samsung HW-B450F, com 2.1 canais, 300W, Bluetooth, Subwoofer sem fio e Dolby Audio",
+      "price": 899.0,
+      "same": false
+    },
+    {
+      "item": "q600h",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0G2SYDSQ7",
+      "title": "Soundbar TCL com Subwoofer sem fio Bluetooth 5.1 Canais 580W RMS HDMI ARC Q65H",
+      "price": 1481.05,
+      "same": false
+    },
+    {
+      "item": "q600h",
+      "store": "amazon",
+      "query": "mpn",
+      "id": "B0FZXTYQ3V",
+      "title": "JBL Cinema SB595 Soundbar 3.1.2 Canais com Subwoofer Sem Fio Preta",
+      "price": 1349.1,
+      "same": false
+    },
+    {
+      "item": "g5",
+      "store": "amazon",
+      "query": "title",
+      "id": "B0DWQK1Q8S",
+      "title": "Monitor Gamer Samsung Odyssey G5 27, Resolução QHD, Taxa de atualização de 165Hz & 1ms de tempo de resposta (MPRT), Curvatura com 1000R, HDR 10, AMD FreeSync, Eye Saver Mode & Flicker Free Mode",
+      "price": 969.0,
+      "same": true
+    },
+    {
+      "item": "g5",
+      "store": "amazon",
+      "query": "title",
+      "id": "B0DWQNS8TN",
+      "title": "Monitor Gamer Samsung Odyssey G5 32, Resolução QHD, Taxa de atualização de 165Hz & 1ms de tempo de resposta (MPRT), Curvatura com 1000R, HDR 10, AMD FreeSync, Eye Saver Mode & Flicker Free Mode",
+      "price": 1026.73,
+      "same": false
+    },
+    {
+      "item": "g5",
+      "store": "amazon",
+      "query": "title",
+      "id": "B0GVPH73XN",
+      "title": "Samsung Monitor Odyssey OLED G5 27\", QHD, 180Hz, 0.03ms, G-sync, FreeSync, DP, HDMI",
+      "price": 2974.37,
+      "same": false
+    },
+    {
+      "item": "g5",
+      "store": "amazon",
+      "query": "title",
+      "id": "B0FGDK8DJM",
+      "title": "Monitor Gamer AOC AGON QUAD 27\" QHD 180Hz 0.5ms IPS HDR10 Base Ajustável Q27G4F",
+      "price": 989.07,
+      "same": false
+    },
+    {
+      "item": "g5",
+      "store": "amazon",
+      "query": "title",
+      "id": "B0D3J76C63",
+      "title": "Monitor Gamer Curvo Samsung Odyssey 34’’, Ultra WQHD, 165Hz, 1ms, tela ultrawide, HDMI, Display Port, Freesync Premium, preto, série G5",
+      "price": null,
+      "same": false
+    },
+    {
+      "item": "g5",
+      "store": "amazon",
+      "query": "title",
+      "id": "B0B9PHQWPH",
+      "title": "SAMSUNG Monitor Gamer Odyssey 27\", FHD, 165Hz, 1ms, com ajuste de altura, HDMI, DP, Freesync, Preto, Série G32",
+      "price": 1277.77,
+      "same": false
+    },
+    {
+      "item": "s3",
+      "store": "amazon",
+      "query": "title",
+      "id": "B0FBRZ1ZPB",
+      "title": "Monitor Gamer Samsung 24\" FHD, 120 Hz, HDMI, Preto, S3",
+      "price": 483.55,
+      "same": true
+    },
+    {
+      "item": "s3",
+      "store": "amazon",
+      "query": "title",
+      "id": "B0F1C49115",
+      "title": "Monitor Gamer Samsung 24\" FHD,100 Hz, HDMI, VGA,Preto, S3",
+      "price": 449.65,
+      "same": false
+    },
+    {
+      "item": "s3",
+      "store": "amazon",
+      "query": "title",
+      "id": "B0FLS3QPZ8",
+      "title": "Monitor Gamer Samsung 27\" FHD, 120 Hz, HDMI, Preto, S3",
+      "price": 649.46,
+      "same": false
+    },
+    {
+      "item": "s3",
+      "store": "amazon",
+      "query": "title",
+      "id": "B0HB6GK6CK",
+      "title": "LG UltraGear Monitor Gamer 24\" IPS 144Hz nativo, 1ms (MBR), Full HD (1920x1080), HDR10, NVIDIA G-SYNC, AMD FreeSync sRGB, Preto - 24G411B",
+      "price": 599.0,
+      "same": false
+    },
+    {
+      "item": "s3",
+      "store": "amazon",
+      "query": "title",
+      "id": "B0HCVW2HPS",
+      "title": "Monitor LG 24\" IPS 144Hz 1ms 24U411B-B.AWZM",
+      "price": 458.15,
+      "same": false
+    },
+    {
+      "item": "s3",
+      "store": "amazon",
+      "query": "title",
+      "id": "B0DCC38VNW",
+      "title": "Monitor Gamer Aoc 24\", Full Hd, 100hz, 1ms, Adaptive-Sync, Hdr, Preto - 24b35hm2",
+      "price": 489.0,
+      "same": false
+    }
+  ]
+}

@@ -18,31 +18,17 @@ database, no sync between users: each person's install is independent.
 ## Schema
 
 The schema is [`crates/storage-sqlite/migrations/`](../crates/storage-sqlite/migrations/) (`0001_init.sql`, then
-`0002_offer_store_name.sql`: the store's display name on each offer, from the store registry):
+`0002_offer_store_name.sql`: the store's display name on each offer, from the store registry; `0003_candidates.sql`, below):
 `watch_items`, `offers` (one per store link, the unit that gets checked), `alert_rules`, `observations`, `checks`, `alerts`
 (the outbox), `host_profiles` (rung + circuit breaker) and `settings`. Times are **unix milliseconds (UTC) in `INTEGER`
 columns**; the shell turns them into ISO-8601 for the UI. Observations and checks carry `offer_id` and a denormalised
 `item_id`; an observation stores `price_minor` by the "Which price" rule (SOURCES.md) and `list_minor` when the page shows a
 card/list price. There is no `available` column: back-in-stock comes from the checks' outcomes.
 
-Phase 6 adds, in a new migration:
-
-```sql
-CREATE TABLE candidates (                     -- discovery results (Phase 6): what was found, and the user's verdict
-  id          TEXT PRIMARY KEY,
-  item_id     TEXT NOT NULL REFERENCES watch_items(id) ON DELETE CASCADE,
-  url         TEXT NOT NULL,                  -- canonical
-  host        TEXT NOT NULL,
-  title       TEXT NOT NULL,
-  price_minor INTEGER,
-  gtin        TEXT,
-  match       TEXT NOT NULL,                  -- same | probable | different
-  reasons     TEXT NOT NULL,                  -- JSON: codes, e.g. ["gtin_equal"] or ["storage_conflict:825gb/1tb"]
-  status      TEXT NOT NULL,                  -- pending | accepted | rejected
-  found_at    TEXT NOT NULL,
-  UNIQUE (item_id, url)                       -- a rejected link is never suggested again for that item
-);
-```
+`0003_candidates.sql` (Phase 6) adds `candidates`, what searches in other stores found for each item: URL, store, title,
+price, seller, the policy's verdict (`same | probable | different`) with its reason codes, and the user's (`pending |
+accepted | rejected`), unique per item and URL so a rejected link is never suggested again; and `watch_items.searched_at`
+for the weekly re-search.
 
 ## Rules
 
@@ -50,7 +36,7 @@ CREATE TABLE candidates (                     -- discovery results (Phase 6): wh
 - Observations are append-only and belong to an offer. The item's chart shows the **best price over time** (lowest fresh
   read across offers at each point), with each offer's line available on hover or toggle. An unchanged price is still stored (it proves the check ran); the chart collapses
   runs of equal values.
-- **Nothing is deleted by the user's actions.** Removing an item archives it; removing a store from an item marks the offer `dropped`; buying marks it `bought` with the price paid.
+- **Nothing is deleted by the user's actions.** Removing an item archives it; removing a store from an item marks the offer `dropped` (its observations stay, but no longer count toward the item's lowest price, goals or chart); buying marks it `bought` with the price paid.
   History stays, and "you saved R$ X" is computed from bought items.
 - **Retention:** keep observations for 1 year, then thin older ones to one per day. Checks are kept 90 days (the item page shows
   the last 30). Delivered alerts are kept 1 year.
@@ -59,6 +45,7 @@ CREATE TABLE candidates (                     -- discovery results (Phase 6): wh
 - **Migrations:** embedded, forward-only, run at boot (`PRAGMA user_version`); an applied migration is never edited. Before
   migrating an existing database, a copy is written next to it (`baixou.before-vN.sqlite`, `VACUUM INTO`), owner-only like the database.
 - **Backup/export:** "Export" writes history to CSV/JSON. The database file itself can be copied while the app is closed.
-- **Secrets:** the Telegram token lives in `settings`; the file is created with owner-only permissions (0600 on Linux,
+- **Secrets:** the Telegram token lives in `settings` (keys `telegram.token`, `telegram.bot`, `telegram.chat_id`,
+  `telegram.chat`; disconnecting removes them, they are settings, not history); the file is created with owner-only permissions (0600 on Linux,
   an equivalent ACL on Windows). Moving to the OS keyring is a possible later hardening (see SECURITY.md).
 - The database is not committed and not shared. `.baixou-data/` is git-ignored for dev runs.

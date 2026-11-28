@@ -74,10 +74,20 @@ export const strings = {
     'link.invalid': 'Isso não parece um link de produto.',
     'link.not_readable':
       'Não consegui ler o preço dessa página agora. Tente de novo em alguns minutos.',
+    'offer.duplicate': 'Esse link já está neste item.',
+    'offer.last': 'É a única loja do item. Para parar de acompanhar, arquive o item.',
     'input.invalid': 'Confira os valores e tente de novo.',
     'storage.failed':
       'Não consegui salvar no seu computador. Tente de novo; se continuar, reinicie o Baixou.',
-    'notify.unavailable': 'O Telegram chega na próxima versão do Baixou.',
+    'notify.telegram_unauthorized':
+      'O Telegram não reconheceu esse token. Copie de novo o que o @BotFather mandou (algo como 123456:ABC…).',
+    'notify.telegram_no_message':
+      'Ainda não chegou mensagem no seu bot. Abra o bot no Telegram, mande um "oi" e tente de novo.',
+    'notify.telegram_chat_not_found':
+      'O bot não consegue falar com você. Abra o bot no Telegram, toque em Iniciar e conecte de novo.',
+    'notify.telegram_offline':
+      'Não consegui falar com o Telegram agora. Confira a internet e tente de novo.',
+    'notify.telegram_failed': 'O Telegram recusou a mensagem. Tente de novo em alguns minutos.',
     'notify.failed':
       'O sistema não mostrou a notificação. Confira se o Baixou pode enviar notificações.',
     'network.offline':

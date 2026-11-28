@@ -5,7 +5,9 @@ and the effort goes into the product instead. The basics that cost almost nothin
 
 - **No secrets in git.** `.env*` is ignored; the Telegram token lives in the app's local settings, never in the repo.
 - **The optional AI key** (D16) is stored and masked like the Telegram token; only product listings are sent with it.
-- **The token is not shown back** in the UI after saving (masked, replace only) and is not written to logs.
+- **The token is not shown back** in the UI after saving (masked, replace only) and is not written to logs. It is part
+  of every Bot API URL, so `notify-telegram` never formats a transport error and only reports `notify.telegram_*` codes.
+  It is checked to look like a bot token before any request, since it goes into the URL path.
 - **Only `http(s)` links** are accepted when adding an item (rejects `file:` and the like).
 - **Parsed prices are sanity-checked** (positive, finite, known currency) before being stored, so a broken page cannot
   write garbage into the history.

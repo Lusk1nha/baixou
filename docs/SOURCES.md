@@ -114,7 +114,7 @@ before text, hard vetoes before scores, and the user confirms before anything is
 seed offer (pasted link, already read)
   └─▶ identity: validated GTIN · brand · MPN · title attributes          (from the extractor, free)
         └─▶ queries, best first: GTIN → "brand MPN" → cleaned title       (stop at the first that finds a "same")
-              └─▶ ProductSearch per enabled store, through RateLimited + CircuitBreaker
+              └─▶ PriceSource::search per store, through Polite + CircuitBreaker
                     └─▶ candidates (url, title, price, gtin?, seller?)
                           └─▶ matching policy: identifiers → vetoes → score → same | probable | different
                                 └─▶ probable only: optional MatchJudge (AI) → same | variant | different + reason
@@ -142,13 +142,15 @@ grátis", "lançamento", "promoção", "original", "lacrado", "com nf").
 
 ### 2. Search per store
 
-`ProductSearch` adapters, cheapest and most exact first:
+Each store's adapter knows its search (built in Phase 6), cheapest and most exact first:
 
 - **VTEX stores** (many Brazilian shops, Samsung among them): the public catalog API searches **by EAN**. Verified:
   `GET shop.samsung.com/br/api/catalog_system/pub/products/search?fq=alternateIds_Ean:8806099027193` → 200, exactly the
   soundbar, with price and stock. One adapter serves every VTEX store; adding a store is adding its host.
 - **Stores with their own search page** (Kabum, Amazon): the search results page, read like a product page (same fetch
-  ladder and rung per host), with a per-store parser for the result list. Query by GTIN first; many stores index it.
+  ladder and rung per host), with a per-store parser for the result list. S6 measured it: Amazon finds the exact product
+  by EAN; Kabum does not index EAN, so it is searched by model code, then by cleaned title. Searching Amazon by model code
+  returns mostly accessories.
 - **Mercado Livre:** the API's search, if S4 gives a token.
 - **Aggregator (optional, later):** Google Shopping through SerpAPI covers stores without an adapter, at ~100 free
   searches/month. Only if per-store search leaves real gaps.

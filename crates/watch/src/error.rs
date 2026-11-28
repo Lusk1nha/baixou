@@ -18,6 +18,12 @@ pub enum WatchError {
     /// The first check of a new item did not read a price, so nothing was saved.
     #[error("price not readable: {}", .0.as_str())]
     NotReadable(OutcomeKind),
+    /// The item already watches that link.
+    #[error("offer already watched")]
+    DuplicateOffer,
+    /// Dropping the only offer left (archive the item instead).
+    #[error("last offer")]
+    LastOffer,
     /// An input failed validation.
     #[error("invalid input: {0}")]
     InvalidInput(&'static str),
@@ -41,6 +47,8 @@ impl WatchError {
             Self::InvalidTransition => "item.invalid_transition",
             Self::InvalidLink => "link.invalid",
             Self::NotReadable(_) => "link.not_readable",
+            Self::DuplicateOffer => "offer.duplicate",
+            Self::LastOffer => "offer.last",
             Self::InvalidInput(_) => "input.invalid",
             Self::Offline => "network.offline",
             Self::Notify(_) => "notify.failed",

@@ -25,6 +25,15 @@ export function createTauriGateway(): Gateway {
       toLinkPreview(await call(wire.linkPreview, 'preview_link', { url })),
     addItem: async (input) => toItemSummary(await call(wire.itemSummary, 'add_item', { input })),
     checkNow: async (id) => toItemSummary(await call(wire.itemSummary, 'check_now', { id })),
+    addOffer: async (id, url) =>
+      toItemDetail(await call(wire.itemDetail, 'add_offer', { id, url })),
+    dropOffer: async (id, offerId) =>
+      toItemDetail(await call(wire.itemDetail, 'drop_offer', { id, offerId })),
+    findOffers: async (id) => toItemDetail(await call(wire.itemDetail, 'find_offers', { id })),
+    acceptCandidate: async (id, candidateId) =>
+      toItemDetail(await call(wire.itemDetail, 'accept_candidate', { id, candidateId })),
+    rejectCandidate: async (id, candidateId) =>
+      toItemDetail(await call(wire.itemDetail, 'reject_candidate', { id, candidateId })),
     setPaused: async (id, paused) => void (await call(wire.unit, 'set_paused', { id, paused })),
     archiveItem: async (id) => void (await call(wire.unit, 'archive_item', { id })),
     markBought: async (id, pricePaid) =>
@@ -37,11 +46,12 @@ export function createTauriGateway(): Gateway {
     pauseStore: async (host) => void (await call(wire.unit, 'pause_store', { host })),
     getSettings: () => call(wire.settings, 'get_settings'),
     updateSettings: async (patch) => {
-      const { telegramConfigured: _t, ...current } = await call(wire.settings, 'get_settings');
+      const { telegram: _t, ...current } = await call(wire.settings, 'get_settings');
       return call(wire.settings, 'update_settings', { settings: { ...current, ...patch } });
     },
-    saveTelegram: async (token, chatId) =>
-      void (await call(wire.unit, 'save_telegram', { token, chatId })),
+    connectTelegram: (token) => call(wire.telegramSetup, 'connect_telegram', { token }),
+    findTelegramChat: () => call(wire.telegramSetup, 'find_telegram_chat'),
+    disconnectTelegram: () => call(wire.telegramSetup, 'disconnect_telegram'),
     sendTestNotification: async (channel) =>
       void (await call(wire.unit, 'send_test_notification', { channel })),
     getDiagnostics: () => call(wire.diagnostics, 'get_diagnostics'),

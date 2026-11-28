@@ -94,7 +94,9 @@ export function WatchTable({ items, selectedId, onSelect, onOpen }: WatchTablePr
                 <ProductImage category={item.category} className="size-9 rounded-lg" />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{item.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">{item.store}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {item.offerCount > 1 ? s.storeIn(item.store, item.offerCount) : item.store}
+                  </p>
                 </div>
               </div>
               <p

@@ -123,10 +123,13 @@ async fn a_blocked_host_climbs_one_rung_and_remembers_it() {
 #[tokio::test]
 async fn a_drop_below_the_goal_writes_one_alert() {
     let w = world();
-    w.source
-        .script(URL, 1, [read(428_900), read(399_000), read(398_000)]);
+    w.source.script(
+        URL,
+        1,
+        [read(428_900), read(399_000), read(398_000), read(390_000)],
+    );
     let id = ok(w.watch.add_item(new_item(Some(400_000)), None).await);
-    for _ in 0..2 {
+    for _ in 0..3 {
         w.clock.advance(6 * HOUR_MS);
         ok(w.watch.check_item(&id).await);
     }
@@ -135,10 +138,12 @@ async fn a_drop_below_the_goal_writes_one_alert() {
         .iter()
         .map(|a| (a.kind.as_str(), a.price, a.previous_price))
         .collect();
-    // 399_000 meets the goal and is a new low; 398_000 is lower still but both goals already fired. Newest first.
+    // 399_000 meets the goal and is a new low; 398_000 is lower still but under 1% below the last new low (noise);
+    // 390_000 is a new low again. The goal does not repeat. Newest first.
     assert_eq!(
         kinds,
         vec![
+            ("new_low", Some(390_000), Some(398_000)),
             ("new_low", Some(399_000), Some(428_900)),
             ("below_target", Some(399_000), Some(428_900))
         ]
@@ -149,7 +154,7 @@ async fn a_drop_below_the_goal_writes_one_alert() {
     let row = &ok(w.db.watchlist(w.clock_now()))[0];
     assert_eq!(
         (row.price, row.previous_price, row.lowest_price),
-        (Some(398_000), Some(399_000), Some(398_000))
+        (Some(390_000), Some(398_000), Some(390_000))
     );
 }
 
@@ -400,4 +405,182 @@ impl World {
         use kernel::Clock;
         self.clock.now_ms()
     }
+}
+
+#[test]
+fn telegram_setup_goes_token_then_chat_and_a_new_token_starts_over() {
+    let w = world();
+    let setup = |db: &Database| ok(db.telegram());
+    assert_eq!(setup(&w.db), storage_sqlite::TelegramSetup::default());
+    ok(w.db.save_telegram_bot("1:tok", "baixou_bot"));
+    assert_eq!(ok(w.db.telegram_target()), None, "no chat yet: no channel");
+    ok(w.db.save_telegram_chat("42", "Ana"));
+    assert_eq!(
+        (setup(&w.db).bot.as_deref(), setup(&w.db).chat.as_deref()),
+        (Some("baixou_bot"), Some("Ana"))
+    );
+    assert_eq!(
+        ok(w.db.telegram_target()),
+        Some(("1:tok".into(), "42".into()))
+    );
+    ok(w.db.save_telegram_bot("2:tok", "other_bot"));
+    assert_eq!(setup(&w.db).chat, None, "a new bot needs its own chat");
+    ok(w.db.clear_telegram());
+    assert_eq!(ok(w.db.telegram_token()), None);
+}
+
+#[tokio::test]
+async fn a_cheaper_store_becomes_the_best_price_and_dropping_it_keeps_its_history() {
+    const AMAZON: &str = "https://www.amazon.com.br/dp/B0CL5KNB9M";
+    let w = world();
+    w.source.script(URL, 1, [read(428_900)]);
+    w.source.script(AMAZON, 1, [read(399_900)]);
+    let id = ok(w.watch.add_item(new_item(None), None).await);
+
+    w.clock.advance(HOUR_MS);
+    let offer = ok(w.watch.add_offer(&id, AMAZON, None).await);
+    assert!(matches!(
+        w.watch.add_offer(&id, AMAZON, None).await,
+        Err(WatchError::DuplicateOffer)
+    ));
+    assert_eq!(
+        w.source.calls().len(),
+        2,
+        "a duplicate is refused before any request"
+    );
+
+    let row = &ok(w.db.watchlist(w.clock_now()))[0];
+    assert_eq!(
+        (row.store.as_str(), row.price, row.offer_count),
+        ("amazon.com.br", Some(399_900), 2)
+    );
+    let detail = ok(w.db.item_detail(&id, w.clock_now())).unwrap_or_else(|| panic!("no detail"));
+    let best: Vec<_> = detail
+        .offers
+        .iter()
+        .map(|o| (o.store.as_str(), o.best))
+        .collect();
+    assert_eq!(best, vec![("kabum.com.br", false), ("amazon.com.br", true)]);
+    let series: Vec<_> = detail.history.iter().map(|p| p.price).collect();
+    assert_eq!(
+        series,
+        vec![Some(428_900), Some(399_900)],
+        "best price over time"
+    );
+    let kinds: Vec<_> = ok(w.db.alerts_feed())
+        .iter()
+        .map(|a| a.kind.clone())
+        .collect();
+    assert_eq!(
+        kinds,
+        vec!["new_low".to_owned()],
+        "a cheaper store is a new low"
+    );
+
+    // A dropped store no longer counts (it may have been the wrong product), but its reads stay stored.
+    ok(w.watch.drop_offer(&id, &offer));
+    let row = &ok(w.db.watchlist(w.clock_now()))[0];
+    assert_eq!(
+        (row.price, row.lowest_price, row.offer_count),
+        (Some(428_900), Some(428_900), 1)
+    );
+    let kabum = &ok(w.db.item_detail(&id, w.clock_now()))
+        .unwrap_or_else(|| panic!("no detail"))
+        .offers[0];
+    assert!(matches!(
+        w.watch.drop_offer(&id, &kabum.id),
+        Err(WatchError::LastOffer)
+    ));
+    assert_eq!(
+        ok(w.db.item_detail(&id, w.clock_now())).map(|d| d.history.len()),
+        Some(1)
+    );
+}
+
+#[tokio::test]
+async fn discovery_finds_judges_and_remembers_the_users_verdicts() {
+    use kernel::DAY_MS;
+    use watch::{Candidate, SearchOutcome};
+    const AMAZON: &str = "https://www.amazon.com.br/dp/B0FPGF9J2J";
+    const CASE: &str = "https://www.amazon.com.br/dp/B0CAPA0001";
+    let candidate = |url: &str, title: &str, price| Candidate {
+        url: url.into(),
+        host: "amazon.com.br".into(),
+        store: "Amazon".into(),
+        title: title.into(),
+        price_minor: Some(price),
+        seller: None,
+    };
+    let w = world();
+    w.source.script(URL, 1, [read(428_900)]);
+    w.source.script(AMAZON, 1, [read(419_900)]);
+    w.source.script_search(
+        "amazon.com.br",
+        "title",
+        SearchOutcome::Found(vec![
+            candidate(CASE, "Capa para PS5 Slim Digital", 9_900),
+            candidate(AMAZON, "Console PS5 Slim Digital 825GB", 419_900),
+        ]),
+    );
+    w.source
+        .script_search("kabum.com.br", "title", SearchOutcome::Found(vec![]));
+    w.source.script_search(
+        "loja.com.br",
+        "title",
+        SearchOutcome::Blocked {
+            signal: "http_403".into(),
+        },
+    );
+    let id = ok(w.watch.add_item(new_item(None), None).await);
+
+    let report = ok(w.watch.find_offers(&id).await);
+    assert_eq!(
+        (report.stores, report.found, report.same),
+        (2, 2, 0),
+        "the item's own store is not searched"
+    );
+    let detail =
+        |w: &World| ok(w.db.item_detail(&id, w.clock_now())).unwrap_or_else(|| panic!("no detail"));
+    let found: Vec<_> = detail(&w)
+        .candidates
+        .iter()
+        .map(|c| (c.url.clone(), c.verdict.clone(), c.reasons.clone()))
+        .collect();
+    assert_eq!(
+        found,
+        vec![
+            (
+                AMAZON.to_owned(),
+                "probable".to_owned(),
+                vec!["title_similar".to_owned()]
+            ),
+            (
+                CASE.to_owned(),
+                "different".to_owned(),
+                vec!["accessory".to_owned()]
+            ),
+        ]
+    );
+    assert!(detail(&w).searched_at.is_some());
+
+    let [probable, case] = [0, 1].map(|i| detail(&w).candidates[i].id.clone());
+    ok(w.watch.accept_candidate(&id, &probable).await);
+    ok(w.watch.reject_candidate(&id, &case));
+    let after = detail(&w);
+    assert_eq!((after.offers.len(), after.candidates.len()), (2, 0));
+    assert_eq!(
+        after.summary.price,
+        Some(419_900),
+        "the accepted store is now the best price"
+    );
+
+    ok(w.watch.find_offers(&id).await);
+    assert!(
+        detail(&w).candidates.is_empty(),
+        "a rejected link is never suggested again"
+    );
+
+    assert_eq!(ok(w.watch.search_due().await), None, "searched today");
+    w.clock.advance(8 * DAY_MS);
+    assert!(ok(w.watch.search_due().await).is_some(), "a week later");
 }

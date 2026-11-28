@@ -1,6 +1,8 @@
 //! Read side: one query per screen, returning the DTO the screen needs (docs/ARCHITECTURE.md, "Read side").
 //! Field names follow the frontend contract (`apps/desktop/src/shared/gateway/types.ts`).
 
+use std::collections::HashMap;
+
 use kernel::{DAY_MS, iso_utc};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
@@ -42,6 +44,56 @@ pub struct ItemSummary {
     pub last_seen_at: Option<String>,
     /// Last check.
     pub last_checked_at: Option<String>,
+    /// Stores watched for this item ("em 3 lojas").
+    pub offer_count: usize,
+}
+
+/// One store of the item page (dropped ones are not shown).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OfferView {
+    /// Offer id.
+    pub id: String,
+    /// Store display name.
+    pub store: String,
+    /// Host.
+    pub host: String,
+    /// Link.
+    pub url: String,
+    /// `active | broken`.
+    pub status: String,
+    /// Derived health of this offer.
+    pub health: &'static str,
+    /// Last price read.
+    pub price: Option<i64>,
+    /// Last good read.
+    pub last_seen_at: Option<String>,
+    /// Holds the item's best price.
+    pub best: bool,
+    /// Every read of this store, oldest first.
+    pub history: Vec<PricePoint>,
+}
+
+/// A search result waiting for the user's verdict (Phase 6 review card).
+#[derive(Debug, Clone, Serialize)]
+pub struct CandidateView {
+    /// Candidate id.
+    pub id: String,
+    /// Store display name.
+    pub store: String,
+    /// Link.
+    pub url: String,
+    /// The store's title.
+    pub title: String,
+    /// Price in the results.
+    pub price: Option<i64>,
+    /// Marketplace seller.
+    pub seller: Option<String>,
+    /// `same | probable | different`.
+    #[serde(rename = "match")]
+    pub verdict: String,
+    /// Reason codes.
+    pub reasons: Vec<String>,
 }
 
 /// A point of the price chart.
@@ -77,6 +129,12 @@ pub struct ItemDetail {
     pub checks: Vec<CheckEntry>,
     /// Goals.
     pub rules: Vec<AlertRule>,
+    /// Stores, in the order they were added.
+    pub offers: Vec<OfferView>,
+    /// Pending search results: proven first, then probable, then discarded.
+    pub candidates: Vec<CandidateView>,
+    /// Last search in other stores.
+    pub searched_at: Option<String>,
 }
 
 /// An entry of the alerts feed.
@@ -137,7 +195,9 @@ pub struct Diagnostics {
     pub database_bytes: u64,
 }
 
+#[derive(Clone)]
 struct OfferRow {
+    id: String,
     url: String,
     host: String,
     store: String,
@@ -171,18 +231,38 @@ impl Database {
     /// `Storage`.
     pub fn item_detail(&self, id: &str, now: i64) -> Result<Option<ItemDetail>> {
         self.read(|c| {
-            let Some(summary) = summary(c, id, now)? else { return Ok(None) };
+            let Some((summary, rows)) = summary_and_offers(c, id, now)? else { return Ok(None) };
             let created_at: i64 = c.query_row("SELECT created_at FROM watch_items WHERE id = ?1", [id], |r| r.get(0))?;
             let mut stmt = c.prepare_cached(
-                "SELECT observed_at, price_minor FROM observations WHERE item_id = ?1 AND observed_at >= ?2
-                 ORDER BY observed_at, rowid",
+                "SELECT ob.offer_id, ob.observed_at, ob.price_minor, o.interval_minutes
+                 FROM observations ob JOIN offers o ON o.id = ob.offer_id
+                 WHERE ob.item_id = ?1 AND o.status != 'dropped' AND ob.observed_at >= ?2 ORDER BY ob.observed_at, ob.rowid",
             )?;
-            // ponytail: one series of every read; with several offers (Phase 6) this becomes the best-price series.
-            let history = stmt
-                .query_map(params![id, now - 365 * DAY_MS], |r| {
-                    Ok(PricePoint { at: iso_utc(r.get(0)?), price: Some(r.get(1)?) })
-                })?
+            let reads: Vec<(String, i64, i64, i64)> = stmt
+                .query_map(params![id, now - 365 * DAY_MS], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
                 .collect::<rusqlite::Result<_>>()?;
+            let history = best_series(&reads);
+            let best_url = (!summary.url.is_empty() && summary.health == Health::Healthy.as_str()).then_some(&summary.url);
+            let offers = rows
+                .iter()
+                .map(|o| OfferView {
+                    id: o.id.clone(),
+                    store: o.store.clone(),
+                    host: o.host.clone(),
+                    url: o.url.clone(),
+                    status: o.status.clone(),
+                    health: offer_health(summary.status == "paused", o.last_outcome, o.last_read_at, o.interval, now)
+                        .as_str(),
+                    price: o.last_price,
+                    last_seen_at: o.last_read_at.map(iso_utc),
+                    best: rows.len() > 1 && best_url == Some(&o.url),
+                    history: reads
+                        .iter()
+                        .filter(|r| r.0 == o.id)
+                        .map(|r| PricePoint { at: iso_utc(r.1), price: Some(r.2) })
+                        .collect(),
+                })
+                .collect();
             let mut stmt = c.prepare_cached(
                 "SELECT checked_at, outcome FROM checks WHERE item_id = ?1 ORDER BY checked_at DESC, rowid DESC LIMIT 30",
             )?;
@@ -196,7 +276,38 @@ impl Database {
                 })?
                 .collect::<rusqlite::Result<_>>()?;
             checks.reverse();
-            Ok(Some(ItemDetail { summary, created_at: iso_utc(created_at), history, checks, rules: rules(c, id)? }))
+            let mut stmt = c.prepare_cached(
+                "SELECT id, store, url, title, price_minor, seller, match, reasons FROM candidates
+                 WHERE item_id = ?1 AND status = 'pending'
+                 ORDER BY CASE match WHEN 'same' THEN 0 WHEN 'probable' THEN 1 ELSE 2 END, price_minor",
+            )?;
+            let candidates = stmt
+                .query_map([id], |r| {
+                    let reasons: String = r.get(7)?;
+                    Ok(CandidateView {
+                        id: r.get(0)?,
+                        store: r.get(1)?,
+                        url: r.get(2)?,
+                        title: r.get(3)?,
+                        price: r.get(4)?,
+                        seller: r.get(5)?,
+                        verdict: r.get(6)?,
+                        reasons: serde_json::from_str(&reasons).unwrap_or_default(),
+                    })
+                })?
+                .collect::<rusqlite::Result<_>>()?;
+            let searched_at: Option<i64> =
+                c.query_row("SELECT searched_at FROM watch_items WHERE id = ?1", [id], |r| r.get(0))?;
+            Ok(Some(ItemDetail {
+                summary,
+                candidates,
+                searched_at: searched_at.map(iso_utc),
+                created_at: iso_utc(created_at),
+                history,
+                checks,
+                rules: rules(c, id)?,
+                offers,
+            }))
         })
     }
 
@@ -298,6 +409,36 @@ impl Database {
 }
 
 fn summary(c: &Connection, id: &str, now: i64) -> rusqlite::Result<Option<ItemSummary>> {
+    Ok(summary_and_offers(c, id, now)?.map(|(summary, _)| summary))
+}
+
+/// The best price over time (D15): after each read, the lowest price among the offers whose last read is still
+/// fresh at that moment. Input: `(offer_id, observed_at, price, interval_minutes)` in time order.
+fn best_series(reads: &[(String, i64, i64, i64)]) -> Vec<PricePoint> {
+    let mut last: HashMap<&str, (i64, i64, i64)> = HashMap::new();
+    reads
+        .iter()
+        .map(|(offer, at, price, interval)| {
+            last.insert(offer, (*at, *price, *interval));
+            let best = last
+                .values()
+                .filter(|(read_at, _, interval)| is_fresh(Some(*read_at), *interval, *at))
+                .map(|(_, price, _)| *price)
+                .min();
+            PricePoint {
+                at: iso_utc(*at),
+                price: best,
+            }
+        })
+        .collect()
+}
+
+/// The row of an item plus its live offers (in the order they were added).
+fn summary_and_offers(
+    c: &Connection,
+    id: &str,
+    now: i64,
+) -> rusqlite::Result<Option<(ItemSummary, Vec<OfferRow>)>> {
     let Some((name, status)) = c
         .query_row(
             "SELECT name, status FROM watch_items WHERE id = ?1",
@@ -312,7 +453,7 @@ fn summary(c: &Connection, id: &str, now: i64) -> rusqlite::Result<Option<ItemSu
         "SELECT o.url, o.host, o.status, o.interval_minutes, ob.price_minor, ob.observed_at,
                 (SELECT outcome FROM checks WHERE offer_id = o.id ORDER BY checked_at DESC, rowid DESC LIMIT 1),
                 (SELECT MAX(checked_at) FROM checks WHERE offer_id = o.id),
-                COALESCE(NULLIF(o.store, ''), o.host)
+                COALESCE(NULLIF(o.store, ''), o.host), o.id
          FROM offers o
          LEFT JOIN observations ob ON ob.rowid = (SELECT rowid FROM observations WHERE offer_id = o.id
                                                   ORDER BY observed_at DESC, rowid DESC LIMIT 1)
@@ -322,6 +463,7 @@ fn summary(c: &Connection, id: &str, now: i64) -> rusqlite::Result<Option<ItemSu
         .query_map([id], |r| {
             let outcome: Option<String> = r.get(6)?;
             Ok(OfferRow {
+                id: r.get(9)?,
                 url: r.get(0)?,
                 host: r.get(1)?,
                 store: r.get(8)?,
@@ -345,6 +487,7 @@ fn summary(c: &Connection, id: &str, now: i64) -> rusqlite::Result<Option<ItemSu
         .min_by_key(|o| o.last_price)
         .map(|o| o.url.clone());
     let all_broken = !offers.is_empty() && offers.iter().all(|o| o.status == "broken");
+    let in_order = offers.clone();
     offers.sort_by_key(|o| std::cmp::Reverse(o.last_checked_at));
     let health = item_health(
         paused,
@@ -357,20 +500,23 @@ fn summary(c: &Connection, id: &str, now: i64) -> rusqlite::Result<Option<ItemSu
         .or_else(|| offers.iter().max_by_key(|o| o.last_read_at))
         .or(offers.first());
 
+    // "Since the last check" compares the shown store with itself, never one store with another.
     let recent: Vec<i64> = c
-        .prepare_cached("SELECT price_minor FROM observations WHERE item_id = ?1 ORDER BY observed_at DESC, rowid DESC LIMIT 2")?
-        .query_map([id], |r| r.get(0))?
+        .prepare_cached("SELECT price_minor FROM observations WHERE offer_id = ?1 ORDER BY observed_at DESC, rowid DESC LIMIT 2")?
+        .query_map([shown.map(|o| o.id.as_str()).unwrap_or_default()], |r| r.get(0))?
         .collect::<rusqlite::Result<_>>()?;
+    // A week ago: the lowest price of the last day with a read at least 7 days old.
     let week_ago_price = c
         .query_row(
-            "SELECT price_minor FROM observations WHERE item_id = ?1 AND observed_at <= ?2
-             ORDER BY observed_at DESC, rowid DESC LIMIT 1",
-            params![id, now - 7 * DAY_MS],
+            "SELECT MIN(price_minor) FROM observations WHERE item_id = ?1 AND offer_id NOT IN (SELECT id FROM offers WHERE status = 'dropped') AND observed_at / ?3 =
+               (SELECT MAX(observed_at) / ?3 FROM observations WHERE item_id = ?1 AND offer_id NOT IN (SELECT id FROM offers WHERE status = 'dropped') AND observed_at <= ?2)",
+            params![id, now - 7 * DAY_MS, DAY_MS],
             |r| r.get(0),
         )
-        .optional()?;
+        .optional()?
+        .flatten();
     let lowest_price = c.query_row(
-        "SELECT MIN(price_minor) FROM observations WHERE item_id = ?1",
+        "SELECT MIN(price_minor) FROM observations WHERE item_id = ?1 AND offer_id NOT IN (SELECT id FROM offers WHERE status = 'dropped')",
         [id],
         |r| r.get(0),
     )?;
@@ -378,7 +524,7 @@ fn summary(c: &Connection, id: &str, now: i64) -> rusqlite::Result<Option<ItemSu
     let mut sparkline = vec![None; 30];
     let mut stmt = c.prepare_cached(
         "SELECT observed_at / ?3 AS day, MIN(price_minor) FROM observations
-         WHERE item_id = ?1 AND observed_at >= ?2 GROUP BY day",
+         WHERE item_id = ?1 AND offer_id NOT IN (SELECT id FROM offers WHERE status = 'dropped') AND observed_at >= ?2 GROUP BY day",
     )?;
     for row in stmt.query_map(params![id, (today - 29) * DAY_MS, DAY_MS], |r| {
         Ok((r.get::<_, i64>(0)?, r.get(1)?))
@@ -396,7 +542,7 @@ fn summary(c: &Connection, id: &str, now: i64) -> rusqlite::Result<Option<ItemSu
         _ => None,
     });
 
-    Ok(Some(ItemSummary {
+    let summary = ItemSummary {
         id: id.to_owned(),
         name,
         host: shown.map(|o| o.host.clone()).unwrap_or_default(),
@@ -430,7 +576,9 @@ fn summary(c: &Connection, id: &str, now: i64) -> rusqlite::Result<Option<ItemSu
             .filter_map(|o| o.last_checked_at)
             .max()
             .map(iso_utc),
-    }))
+        offer_count: offers.len(),
+    };
+    Ok(Some((summary, in_order)))
 }
 
 fn rules(c: &Connection, item_id: &str) -> rusqlite::Result<Vec<AlertRule>> {
@@ -463,14 +611,15 @@ fn rules(c: &Connection, item_id: &str) -> rusqlite::Result<Vec<AlertRule>> {
 }
 
 impl Database {
-    /// Whether some item has an offer with this canonical URL (the shell only opens known links).
+    /// Whether some item has an offer or a search result with this canonical URL (the shell only opens known links).
     ///
     /// # Errors
     /// `Storage`.
     pub fn is_offer_url(&self, url: &str) -> Result<bool> {
         self.read(|c| {
             c.query_row(
-                "SELECT EXISTS (SELECT 1 FROM offers WHERE url = ?1)",
+                "SELECT EXISTS (SELECT 1 FROM offers WHERE url = ?1)
+                     OR EXISTS (SELECT 1 FROM candidates WHERE url = ?1)",
                 [url],
                 |r| r.get(0),
             )

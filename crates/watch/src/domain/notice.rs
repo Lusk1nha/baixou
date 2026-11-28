@@ -15,6 +15,8 @@ pub struct AlertNotice {
     pub item_name: String,
     /// Store of the offer behind the alert.
     pub store: String,
+    /// Page of that offer (empty when unknown), so a notification can open it.
+    pub url: String,
     /// Kind.
     pub kind: AlertKind,
     /// Price when it fired.
@@ -86,6 +88,7 @@ mod tests {
             item_id: item.into(),
             item_name: item.into(),
             store: String::new(),
+            url: String::new(),
             kind,
             price_minor: None,
             previous_minor: None,

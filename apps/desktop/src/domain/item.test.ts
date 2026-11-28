@@ -19,6 +19,7 @@ const item = (over: Partial<WatchItemSummary>): WatchItemSummary => ({
   sparkline: [10_000, 10_000],
   lastSeenAt: null,
   lastCheckedAt: null,
+  offerCount: 1,
   ...over,
 });
 

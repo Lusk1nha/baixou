@@ -90,7 +90,7 @@ crates/watch/src/
 │   ├── outcome.rs       # CheckOutcome (the discriminated result of a check), Listing
 │   ├── health.rs        # health derived from recent checks (healthy, stale, blocked, …)
 │   ├── rules.rs         # AlertRule policies (one enum variant each) + PriceWindow
-│   ├── matching/        # same-product policy: identifiers, attribute vetoes, score (Phase 6)
+│   ├── matching.rs      # same-product policy: queries, identifiers, attribute vetoes, score (Phase 6)
 │   └── ports.rs         # PriceSource, Storage + UnitOfWork
 ├── application/
 │   ├── mod.rs           # the Watch facade (dependency injection of the ports)
@@ -134,6 +134,8 @@ would talk to `watch` through that facade or through events, never through its `
 - **Best price.** The item's current price is the lowest **fresh** read among its active offers (fresh = the offer is Healthy,
   see `ItemHealth`). A stale offer never sets the best price, so an old low price from a store we can no longer read cannot
   fire an alert. The best price remembers which offer it came from; the UI shows "R$ 4.289 na Kabum · em 3 lojas".
+  A **dropped** offer stops counting everywhere (lowest price, goals' history, chart), since it may have been the wrong
+  product; its reads stay stored. `AddOffer` reads the link first and adds the offer with that read in one transaction.
 
 - **`CheckOutcome`** (what a source returns, see [SOURCES.md](SOURCES.md#check-outcomes-and-item-health)):
   `Read { price, availability, detail }`, `OutOfStock`, `Blocked { signal }`, `PriceNotFound`, `Gone`, `Network`.
@@ -144,6 +146,7 @@ would talk to `watch` through that facade or through events, never through its `
   One struct each, implementing `fn evaluate(&self, history: &PriceWindow, current: &Observation) -> bool`:
   `BelowTarget(Money)`, `DropPercent { pct, window_days }`, `NewLow`, `BackInStock`; every rule has an optional
   `min_change` to ignore noise. A rule fires on the **transition** into its condition (`armed` flag), not on every check.
+  `NewLow` is the exception (D19): it fires again each time the price goes at least 1% below the last new low it alerted on.
   A new rule is one new struct.
 - **Price sanity policy:** a read that moves more than ~40% from that **offer's** last good price is `Suspicious`: no alert,
   quick re-check; two matching reads confirm it.
@@ -153,8 +156,10 @@ would talk to `watch` through that facade or through events, never through its `
 
 Use cases are methods on the `Watch` facade (one method each; the names below are the use cases): `AddItem` (runs a first check before saving), `PreviewLink`, `UpdateItem`, `PauseItem`,
 `ResumeItem`, `ArchiveItem`, `MarkBought`, `AddOffer` (paste another store's link into an item), `DropOffer`, `CheckOffer`,
-`RunDueChecks`, `DeliverAlerts`, `GetSettings`, `UpdateSettings`, `TestNotification`. Discovery (Phase 6) adds `FindOffers`,
-`AcceptCandidate`, `RejectCandidate`. Screens read through queries (below), not use cases.
+`RunDueChecks`, `DeliverAlerts`, `GetSettings`, `UpdateSettings`, `TestNotification`. Discovery (Phase 6) adds `FindOffers`
+(searches the stores the item is not in, best query first, saves candidates with their verdicts), `AcceptCandidate` (reads
+the page and adds the offer, like a pasted link), `RejectCandidate` and `SearchDue` (the weekly re-search, one item per
+scheduler tick). Screens read through queries (below), not use cases.
 
 **`CheckOffer`, step by step:**
 
@@ -184,10 +189,13 @@ delivery. Delivery is idempotent by alert id.
 - **`SourceRegistry`** (across sources, **not built yet**): chooses between `source-store`, the Mercado Livre API and flight
   providers once a second source exists.
 - **Anti-corruption:** a store's HTML, JSON-LD or API payload never leaves the adapter; it is translated to a `CheckOutcome`.
-- **Discovery ports (Phase 6):** `ProductSearch` per store (`search(&Query) -> SearchOutcome`, a list of candidates or a
-  discriminated failure, like `CheckOutcome`) is picked by the same registry and goes through the same `Polite` and circuit
-  breaker, so searching never gets more aggressive than checking. `MatchJudge` is the optional AI port (D16) with a
-  deterministic fake. Matching itself is a pure domain policy in `watch` (`domain/matching/`), tested on saved candidates.
+- **Discovery (Phase 6, D21):** searching is part of the `PriceSource` port (`search_hosts`, `search(host, &SearchQuery,
+  rung) -> SearchOutcome`, a list of candidates or a discriminated failure, like `CheckOutcome`). Each `StoreAdapter`
+  says whether and how its store is searched (`search_host`, `search_url` per query kind, `search_results`): Amazon by
+  EAN or title, Kabum by model code or title, VTEX stores by EAN (spike S6). The call goes through the same `Polite`
+  slot and respects the circuit breaker, so searching never gets more aggressive than checking. Matching is a pure
+  domain policy in `watch` (`domain/matching.rs`), tested on the S6 candidates. `MatchJudge`, the optional AI port (D16),
+  is not built yet.
 - **Politeness and the ladder:**
   - `Polite` (decorator): one request at a time per host, at least 8 s apart plus 0–4 s of jitter.
   - **Fetch ladder:** the use case fetches at the host's learned rung (`host_profiles.rung`) and moves one rung up on
@@ -211,6 +219,7 @@ Two tokio tasks started by the shell (`apps/desktop/src-tauri/src/background/`):
 
 ```
 scheduler (every minute, or woken)
+  ├─▶ SearchDue (online only): the active item searched longest ago, if a week has passed (one per tick)
   └─▶ RunDueChecks: offers of active items with next_check_at <= now, most overdue first, alternating stores
         └─▶ one offer at a time: breaker → ladder → Polite → fetch (no transaction open)
               ├─▶ Network? ask the NetworkProbe: offline → stop the run, record nothing
@@ -218,7 +227,7 @@ scheduler (every minute, or woken)
                                                                         ├─▶ UI: `watch://changed` → refresh
                                                                         └─▶ wake the notifier
 notifier (when woken, or every minute)
-  └─▶ DeliverAlerts per enabled channel (desktop now, Telegram in Phase 5)
+  └─▶ DeliverAlerts per enabled channel (desktop if on; Telegram once its setup found a chat)
         ├─▶ quiet hours (22:00–08:00 local, if on): hold
         ├─▶ alerts older than a day: not pushed (they stay in the feed)
         ├─▶ one notification per item per check, the most important goal first
@@ -238,6 +247,11 @@ notifier (when woken, or every minute)
   (tauri-plugin-autostart), never assumed.
 - On GNOME/Wayland the tray needs the AppIndicator extension; indicators there ignore clicks, so everything is in the menu.
   The tooltip counts items that need attention.
+
+- **Telegram** (`notify-telegram`): a tiny Bot API client over `wreq` (`getMe`, `getUpdates`, `sendMessage`, plain
+  text with the store link) and the `TelegramNotifier`. Setup is two steps: the pasted token must answer `getMe`; after the
+  person writes to the bot, `getUpdates` finds the chat, so nobody types a chat id (D20). The token is in every request
+  path, so transport errors are never formatted; failures leave the crate as `notify.telegram_*` codes only.
 
 ## Error model
 
@@ -269,26 +283,26 @@ Index, cache or denormalisation only after measuring.
 
 Each pattern is here because it solves a problem this app has; the right column says which.
 
-| Pattern                    | Where                                                                                       | Problem it solves                                          |
-| -------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Hexagonal (ports/adapters) | ports in `watch/domain/ports.rs`; adapters `storage-sqlite`, `source-store`                 | Domain free of SQL, HTTP, Tauri; every port has a fake     |
-| Facade                     | `Watch` (`watch/application/mod.rs`)                                                        | One entry point for the shell; use cases stay one per file |
-| Aggregate + entity         | `WatchItem` owns its `Offer`s and `AlertRule`s                                              | Status changes from one place; invalid moves are errors    |
-| State machine              | `ItemStatus`, `OfferStatus`, `HostProfile` (breaker closed/open)                            | Each transition is a tested method, not scattered `if`s    |
-| Factory method             | `WatchItem::new_product`, `Offer::new`, `HostProfile::new`, `StoreSource::new`              | Creation rules live with the type, not in the use case     |
-| Value object               | `Money`, `ProductLink`, `ProductIdentity`, `PriceWindow`                                    | Validation once (http only, valid GTIN, minor units)       |
-| Discriminated result       | `PriceSource::fetch → CheckOutcome`                                                         | Blocked or out of stock are data to show, not exceptions   |
-| Strategy + registry        | `StoreAdapter` + `StoreRegistry` (Amazon, Mercado Livre, JSON-LD stores)                    | New store = one adapter or one registry line               |
-| Strategy (ordered)         | `Fetcher` per rung: `PlainFetcher`, `ChromeFetcher` (the fetch ladder)                      | Rung 3 (webview) = one more `Fetcher`                      |
-| Decorator                  | `Polite` (per-host gap + jitter), `Fallback` (Phase 7)                                      | Politeness and fallback without bloating adapters          |
-| Policy                     | `Policy` variants of `AlertRule`, price sanity in `Offer`                                   | New goal type = one variant; rules testable alone          |
-| Anti-corruption layer      | `source-store/src/page.rs` + adapters                                                       | Store payloads never leak into the domain                  |
-| Unit of Work + outbox      | `Storage::begin` → `UnitOfWork`; `alerts.delivered`                                         | One short transaction per check; no alert lost or repeated |
-| Repository                 | `UnitOfWork::item` / `save_item` (one per aggregate root)                                   | Aggregates load and save whole, no `find_all`              |
-| Read-side queries (CQRS)   | `storage-sqlite/src/queries.rs`                                                             | Fast screens; aggregates stay about rules                  |
-| Dependency injection       | `apps/desktop/src-tauri/src/lib.rs` (`compose`), Tauri managed `AppState`                   | One instance of each adapter without a Singleton           |
-| Observer                   | `EventSink` + `WatchEvent` → `TauriEvents` (UI, notifier); `subscribe` on the frontend port | Background checks refresh screens and wake delivery        |
-| Fakes for every port       | `watch::testing::FakeSource`, in-memory SQLite, fake gateway, `fake-store`                  | Whole app runs and is tested without network               |
+| Pattern                    | Where                                                                      | Problem it solves                                          |
+| -------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Hexagonal (ports/adapters) | ports in `watch/domain/ports.rs`; adapters `storage-sqlite`, `source-store`, `notify-telegram`, the shell's `DesktopNotifier` | Domain free of SQL, HTTP, Tauri; every port has a fake     |
+| Facade                     | `Watch` (`watch/application/mod.rs`)                                        | One entry point for the shell; use cases stay one per file |
+| Aggregate + entity         | `WatchItem` owns its `Offer`s and `AlertRule`s                              | Status changes from one place; invalid moves are errors    |
+| State machine              | `ItemStatus`, `OfferStatus`, `HostProfile` (breaker closed/open)            | Each transition is a tested method, not scattered `if`s    |
+| Factory method             | `WatchItem::new_product`, `Offer::new`, `HostProfile::new`, `StoreSource::new` | Creation rules live with the type, not in the use case  |
+| Value object               | `Money`, `ProductLink`, `ProductIdentity`, `PriceWindow`                    | Validation once (http only, valid GTIN, minor units)       |
+| Discriminated result       | `PriceSource::fetch → CheckOutcome`                                         | Blocked or out of stock are data to show, not exceptions   |
+| Strategy + registry        | `StoreAdapter` + `StoreRegistry` (Amazon, Mercado Livre, JSON-LD stores)    | New store = one adapter or one registry line               |
+| Strategy (ordered)         | `Fetcher` per rung: `PlainFetcher`, `ChromeFetcher` (the fetch ladder)      | Rung 3 (webview) = one more `Fetcher`                      |
+| Decorator                  | `Polite` (per-host gap + jitter), `Fallback` (Phase 7)                      | Politeness and fallback without bloating adapters          |
+| Policy                     | `Policy` variants of `AlertRule`, price sanity in `Offer`                   | New goal type = one variant; rules testable alone          |
+| Anti-corruption layer      | `source-store/src/page.rs` + adapters                                       | Store payloads never leak into the domain                  |
+| Unit of Work + outbox      | `Storage::begin` → `UnitOfWork`; `alerts.delivered`                         | One short transaction per check; no alert lost or repeated |
+| Repository                 | `UnitOfWork::item` / `save_item` (one per aggregate root)                   | Aggregates load and save whole, no `find_all`              |
+| Read-side queries (CQRS)   | `storage-sqlite/src/queries.rs`                                             | Fast screens; aggregates stay about rules                  |
+| Dependency injection       | `apps/desktop/src-tauri/src/lib.rs` (`compose`), Tauri managed `AppState`   | One instance of each adapter without a Singleton           |
+| Observer                   | `EventSink` + `WatchEvent` → `TauriEvents` (UI, notifier); `subscribe` on the frontend port | Background checks refresh screens and wake delivery |
+| Fakes for every port       | `watch::testing::FakeSource`, in-memory SQLite, fake gateway, `fake-store`  | Whole app runs and is tested without network               |
 
 ## Planned evolution (do not build now, do not block)
 

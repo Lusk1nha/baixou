@@ -40,7 +40,8 @@ pub enum Policy {
         #[serde(rename = "windowDays")]
         window_days: i64,
     },
-    /// Best price lower than any price seen before.
+    /// Best price lower than any price seen before, and at least [`NEW_LOW_STEP_PCT`]% below the last new low
+    /// it alerted on, so a price that keeps falling alerts again without alerting on every cent.
     NewLow,
     /// In stock again after every offer was out of stock.
     BackInStock,
@@ -53,7 +54,12 @@ pub struct PriceWindow {
     pub lowest_ever: Option<i64>,
     /// `(day number since epoch, lowest read that day across offers)` for the last 90 days.
     pub daily_best: Vec<(i64, i64)>,
+    /// Price of the last `NewLow` alert for the item, if any.
+    pub last_new_low: Option<i64>,
 }
+
+/// How far below the last alerted new low a price must go to alert again.
+pub const NEW_LOW_STEP_PCT: i64 = 1;
 
 /// The facts a rule decides on.
 #[derive(Debug, Clone, Copy)]
@@ -87,7 +93,13 @@ impl Policy {
                     .max()
                     .is_some_and(|reference| best * 100 <= reference * (100 - percent))
             }
-            Self::NewLow => facts.window.lowest_ever.is_some_and(|low| best < low),
+            Self::NewLow => {
+                facts.window.lowest_ever.is_some_and(|low| best < low)
+                    && facts
+                        .window
+                        .last_new_low
+                        .is_none_or(|last| best * 100 <= last * (100 - NEW_LOW_STEP_PCT))
+            }
             Self::BackInStock => true,
         }
     }
@@ -166,6 +178,7 @@ mod tests {
         let window = PriceWindow {
             lowest_ever: Some(90_000),
             daily_best: vec![(80, 200_000), (95, 100_000), (99, 98_000)],
+            last_new_low: None,
         };
         let rule = Policy::DropPercent {
             percent: 10,
@@ -193,9 +206,24 @@ mod tests {
         let window = PriceWindow {
             lowest_ever: Some(5_000),
             daily_best: vec![],
+            last_new_low: None,
         };
         assert!(!Policy::NewLow.holds(facts(5_000, &window)));
         assert!(Policy::NewLow.holds(facts(4_999, &window)));
+    }
+
+    #[test]
+    fn new_low_alerts_again_only_one_step_below_the_last_alerted_low() {
+        let window = PriceWindow {
+            lowest_ever: Some(99_500),
+            daily_best: vec![],
+            last_new_low: Some(99_500),
+        };
+        assert!(
+            !Policy::NewLow.holds(facts(99_000, &window)),
+            "0.5% lower: noise"
+        );
+        assert!(Policy::NewLow.holds(facts(98_505, &window)), "1% lower");
     }
 
     #[test]

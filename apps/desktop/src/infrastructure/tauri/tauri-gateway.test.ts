@@ -28,9 +28,18 @@ describe('tauri gateway', () => {
     expect(items[0]?.category).toBe('console');
     const detail = await gateway.getItem(fixture.detail.id);
     expect(detail.rules.map((r) => r.kind)).toEqual(['below_target', 'new_low']);
+    expect(detail.offers.map((o) => o.best)).toEqual([false, true]);
+    expect(detail.offerCount).toBe(2);
+
+    // A real item after a search in other stores (Amazon by title): the review card's candidates.
+    invokeMock.mockResolvedValueOnce(fixture.detailReal);
+    const real = await gateway.findOffers(fixture.detailReal.id);
+    expect(real.candidates.map((c) => c.match)).toContain('probable');
+    expect(real.searchedAt).not.toBeNull();
     expect((await gateway.listAlerts()).every((a) => a.store === '127.0.0.1')).toBe(true);
     expect((await gateway.listStores()).map((s) => s.store)).toEqual(['127.0.0.1', 'Kabum']);
-    expect((await gateway.getDiagnostics()).pendingAlerts).toBe(3);
+    // the second store was cheaper: a new low on top of the goal alerts
+    expect((await gateway.getDiagnostics()).pendingAlerts).toBe(4);
   });
 
   it('rejects a reply that drifted from the contract', async () => {

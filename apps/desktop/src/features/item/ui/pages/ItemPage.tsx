@@ -23,6 +23,7 @@ import { HealthPanel } from '../components/HealthPanel';
 import { ItemActionsMenu } from '../components/ItemActionsMenu';
 import { MarkBoughtDialog } from '../components/MarkBoughtDialog';
 import { GoalProgress } from '../components/GoalProgress';
+import { OffersPanel } from '../components/OffersPanel';
 import { PriceChart } from '../components/PriceChart';
 import { useItemActions } from '../../application/useItemActions';
 import { useItem } from '../../application/item-queries';
@@ -102,7 +103,9 @@ export function ItemPage({ id }: { id: string }) {
         <div className="tile">
           {notFound ? (
             <EmptyState icon={PackageSearch} title={s.notFoundTitle} description={s.notFoundBody}>
-              <Button render={<Link to="/" />}>{s.backToList}</Button>
+              <Button nativeButton={false} render={<Link to="/" />}>
+                {s.backToList}
+              </Button>
             </EmptyState>
           ) : (
             <ErrorState onRetry={() => void query.refetch()} />
@@ -136,7 +139,10 @@ export function ItemPage({ id }: { id: string }) {
                       {item.name}
                     </h1>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                      <span>{item.store}</span>
+                      <span>
+                        {item.store}
+                        {item.offerCount > 1 ? ` · ${s.inStores(item.offerCount)}` : null}
+                      </span>
                       <HealthBadge health={item.health} />
                     </div>
                   </div>
@@ -245,7 +251,11 @@ export function ItemPage({ id }: { id: string }) {
         </Rise>
 
         <Rise>
-          <PriceChart history={item.history} target={item.target} />
+          <PriceChart history={item.history} target={item.target} offers={item.offers} />
+        </Rise>
+
+        <Rise>
+          <OffersPanel item={item} />
         </Rise>
 
         <Rise className="grid gap-4 sm:gap-6 lg:grid-cols-2">

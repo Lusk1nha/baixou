@@ -21,7 +21,12 @@ export function App() {
       new QueryClient({
         defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
         // Every failed action says what happened in plain words; screens handle failed reads themselves.
-        mutationCache: new MutationCache({ onError: (error) => toast.error(errorText(error)) }),
+        // (`meta.inlineError`: the screen shows the error next to the field instead).
+        mutationCache: new MutationCache({
+          onError: (error, _vars, _context, mutation) => {
+            if (mutation.meta?.inlineError !== true) toast.error(errorText(error));
+          },
+        }),
       }),
   );
 

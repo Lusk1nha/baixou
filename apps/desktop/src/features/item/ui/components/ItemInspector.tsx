@@ -143,6 +143,7 @@ export function ItemInspector({ id }: { id: string }) {
       <PriceChart
         history={item.history}
         target={item.target}
+        offers={item.offers}
         className="rounded-xl p-4 shadow-none"
       />
 
@@ -158,6 +159,7 @@ export function ItemInspector({ id }: { id: string }) {
         <Button
           variant="ghost"
           className="ml-auto"
+          nativeButton={false}
           render={<Link to="/item/$id" params={{ id: item.id }} />}
         >
           {s.details}

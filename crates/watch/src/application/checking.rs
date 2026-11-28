@@ -4,7 +4,8 @@
 use kernel::new_id;
 
 use crate::{
-    CheckOutcome, CheckRecord, ProductLink, Result, WatchError, WatchEvent, application::ladder,
+    CheckOutcome, CheckRecord, Offer, ProductLink, Result, WatchError, WatchEvent,
+    application::ladder::{self, Fetched},
 };
 
 use super::Watch;
@@ -35,12 +36,31 @@ impl Watch {
             tracing::info!(item_id, host = %link.host, "offline: check not recorded");
             return Ok(Checked::Offline);
         }
+        self.record_check(item_id, offer_id, link, fetched, None)?;
+        Ok(Checked::Recorded)
+    }
+
+    /// Records a fetched check in one transaction, then publishes events. With `new_offer`, the offer is added to
+    /// the item in the same transaction (AddOffer), so it never exists without its first read.
+    pub(crate) fn record_check(
+        &self,
+        item_id: &str,
+        offer_id: &str,
+        link: &ProductLink,
+        fetched: Fetched,
+        new_offer: Option<Offer>,
+    ) -> Result<()> {
         let now = self.clock.now_ms();
         let mut uow = self.storage.begin()?;
         let mut item = uow.item(item_id)?.ok_or(WatchError::NotFound)?;
+        if let Some(offer) = new_offer {
+            item.add_offer(offer)?;
+        }
         let window = uow.price_window(item_id, now)?;
         ladder::learn(uow.as_mut(), &link.host, &fetched, now)?;
         let recorded = item.record_outcome(offer_id, fetched.outcome, &window, now)?;
+        // The item first: a new offer must exist before its check and alerts point at it.
+        uow.save_item(&item)?;
         uow.insert_check(&CheckRecord {
             id: new_id(),
             item_id: item_id.to_owned(),
@@ -54,7 +74,6 @@ impl Watch {
         for alert in &recorded.alerts {
             uow.insert_alert(item_id, alert, now)?;
         }
-        uow.save_item(&item)?;
         uow.commit()?;
         tracing::info!(
             item_id,
@@ -74,6 +93,6 @@ impl Watch {
                 count: recorded.alerts.len(),
             });
         }
-        Ok(Checked::Recorded)
+        Ok(())
     }
 }

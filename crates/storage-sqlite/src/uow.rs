@@ -5,9 +5,9 @@ use std::sync::MutexGuard;
 use kernel::{DAY_MS, Money, new_id};
 use rusqlite::{Connection, OptionalExtension, params};
 use watch::{
-    AlertKind, AlertNotice, AlertRule, Bought, CheckRecord, DueOffer, HostProfile, ItemStatus,
-    NewAlert, Offer, OfferStatus, OutcomeKind, Policy, PriceAt, PriceWindow, ProductIdentity,
-    ProductLink, Result, Storage, UnitOfWork, WatchError, WatchItem,
+    AlertKind, AlertNotice, AlertRule, Bought, Candidate, CheckRecord, DueOffer, HostProfile,
+    ItemStatus, Match, NewAlert, Offer, OfferStatus, OutcomeKind, Policy, PriceAt, PriceWindow,
+    ProductIdentity, ProductLink, Result, Storage, UnitOfWork, WatchError, WatchItem,
 };
 
 use crate::database::{Database, storage};
@@ -95,7 +95,7 @@ impl UnitOfWork for Uow<'_> {
         let lowest_ever = self
             .conn
             .query_row(
-                "SELECT MIN(price_minor) FROM observations WHERE item_id = ?1",
+                "SELECT MIN(price_minor) FROM observations WHERE item_id = ?1 AND offer_id NOT IN (SELECT id FROM offers WHERE status = 'dropped')",
                 [item_id],
                 |r| r.get(0),
             )
@@ -104,7 +104,7 @@ impl UnitOfWork for Uow<'_> {
             .conn
             .prepare_cached(
                 "SELECT observed_at / ?3 AS day, MIN(price_minor) FROM observations
-                 WHERE item_id = ?1 AND observed_at >= ?2 GROUP BY day ORDER BY day",
+                 WHERE item_id = ?1 AND offer_id NOT IN (SELECT id FROM offers WHERE status = 'dropped') AND observed_at >= ?2 GROUP BY day ORDER BY day",
             )
             .map_err(storage)?;
         let daily_best = stmt
@@ -113,9 +113,21 @@ impl UnitOfWork for Uow<'_> {
             })
             .and_then(Iterator::collect)
             .map_err(storage)?;
+        let last_new_low = self
+            .conn
+            .query_row(
+                "SELECT price_minor FROM alerts WHERE item_id = ?1 AND kind = 'new_low' AND offer_id NOT IN (SELECT id FROM offers WHERE status = 'dropped')
+                 ORDER BY created_at DESC LIMIT 1",
+                [item_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(storage)?
+            .flatten();
         Ok(PriceWindow {
             lowest_ever,
             daily_best,
+            last_new_low,
         })
     }
 
@@ -302,7 +314,7 @@ impl UnitOfWork for Uow<'_> {
                 "SELECT a.id, a.item_id, i.name, COALESCE(NULLIF(o.store, ''), o.host, ''), a.kind, a.price_minor,
                         (SELECT price_minor FROM observations WHERE item_id = a.item_id AND observed_at < a.created_at
                          ORDER BY observed_at DESC, rowid DESC LIMIT 1),
-                        a.created_at
+                        a.created_at, COALESCE(o.url, '')
                  FROM alerts a JOIN watch_items i ON i.id = a.item_id LEFT JOIN offers o ON o.id = a.offer_id
                  WHERE a.created_at >= ?2 AND json_extract(a.delivered, '$.' || ?1) IS NULL
                  ORDER BY a.created_at, a.rowid",
@@ -319,6 +331,7 @@ impl UnitOfWork for Uow<'_> {
                 price_minor: r.get(5)?,
                 previous_minor: r.get(6)?,
                 created_at: r.get(7)?,
+                url: r.get(8)?,
             })
         })
         .and_then(Iterator::collect)
@@ -332,6 +345,91 @@ impl UnitOfWork for Uow<'_> {
                 params![alert_id, channel, at],
             )
             .map(drop)
+            .map_err(storage)
+    }
+
+    fn save_candidates(
+        &mut self,
+        item_id: &str,
+        found: &[(Candidate, Match)],
+        now: i64,
+    ) -> Result<()> {
+        let mut stmt = self
+            .conn
+            .prepare_cached(
+                "INSERT INTO candidates (id, item_id, url, host, store, title, price_minor, seller, match, reasons,
+                                         status, found_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'pending', ?11)
+                 ON CONFLICT (item_id, url) DO UPDATE SET title = ?6, price_minor = ?7, seller = ?8, match = ?9,
+                   reasons = ?10, found_at = ?11
+                 WHERE status = 'pending'",
+            )
+            .map_err(storage)?;
+        for (c, m) in found {
+            let reasons = serde_json::to_string(&m.reasons).map_err(storage)?;
+            stmt.execute(params![
+                new_id(),
+                item_id,
+                c.url,
+                c.host,
+                c.store,
+                c.title,
+                c.price_minor,
+                c.seller,
+                m.verdict.as_str(),
+                reasons,
+                now
+            ])
+            .map_err(storage)?;
+        }
+        Ok(())
+    }
+
+    fn candidate_url(&mut self, item_id: &str, candidate_id: &str) -> Result<Option<String>> {
+        self.conn
+            .query_row(
+                "SELECT url FROM candidates WHERE id = ?1 AND item_id = ?2 AND status = 'pending'",
+                params![candidate_id, item_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(storage)
+    }
+
+    fn set_candidate_status(
+        &mut self,
+        item_id: &str,
+        candidate_id: &str,
+        status: &str,
+    ) -> Result<()> {
+        self.conn
+            .execute(
+                "UPDATE candidates SET status = ?3 WHERE id = ?1 AND item_id = ?2",
+                params![candidate_id, item_id, status],
+            )
+            .map(drop)
+            .map_err(storage)
+    }
+
+    fn mark_searched(&mut self, item_id: &str, now: i64) -> Result<()> {
+        self.conn
+            .execute(
+                "UPDATE watch_items SET searched_at = ?2 WHERE id = ?1",
+                params![item_id, now],
+            )
+            .map(drop)
+            .map_err(storage)
+    }
+
+    fn due_search(&mut self, before: i64) -> Result<Option<String>> {
+        self.conn
+            .query_row(
+                "SELECT id FROM watch_items WHERE status = 'active' AND COALESCE(searched_at, 0) < ?1
+                 ORDER BY COALESCE(searched_at, 0), created_at LIMIT 1",
+                [before],
+                |r| r.get(0),
+            )
+            .optional()
             .map_err(storage)
     }
 

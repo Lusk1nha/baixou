@@ -231,7 +231,7 @@ export function SettingsPage() {
                     onCheckedChange={(checked) => update.mutate({ quietHours: checked })}
                   />
                 </SettingRow>
-                <TelegramSettings configured={settings.data.telegramConfigured} />
+                <TelegramSettings setup={settings.data.telegram} />
               </SettingsSection>
 
               <SettingsSection title={s.system.title}>

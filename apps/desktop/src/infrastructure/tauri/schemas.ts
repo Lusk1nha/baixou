@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { Alert, AlertRule, Diagnostics, Settings, StoreHealth } from '@/domain';
+import type { Alert, AlertRule, Diagnostics, Settings, StoreHealth, TelegramSetup } from '@/domain';
 
 // The wire format: what the Rust shell's commands return (apps/desktop/src-tauri/src/commands), validated at the
 // boundary. Where it equals the domain type, `satisfies` keeps the two in step; where it differs, `mappers.ts`
@@ -45,6 +45,7 @@ export const itemSummary = z.object({
   sparkline: z.array(money.nullable()),
   lastSeenAt: iso.nullable(),
   lastCheckedAt: iso.nullable(),
+  offerCount: z.number(),
 });
 export type ItemSummaryWire = z.infer<typeof itemSummary>;
 
@@ -72,6 +73,33 @@ export const itemDetail = itemSummary.extend({
   history: z.array(z.object({ at: iso, price: money.nullable() })),
   checks: z.array(z.object({ at: iso, outcome })),
   rules: z.array(alertRule),
+  offers: z.array(
+    z.object({
+      id: z.string(),
+      store: z.string(),
+      host: z.string(),
+      url: z.string(),
+      status: z.enum(['active', 'broken']),
+      health,
+      price: money.nullable(),
+      lastSeenAt: iso.nullable(),
+      best: z.boolean(),
+      history: z.array(z.object({ at: iso, price: money.nullable() })),
+    }),
+  ),
+  candidates: z.array(
+    z.object({
+      id: z.string(),
+      store: z.string(),
+      url: z.string(),
+      title: z.string(),
+      price: money.nullable(),
+      seller: z.string().nullable(),
+      match: z.enum(['same', 'probable', 'different']),
+      reasons: z.array(z.string()),
+    }),
+  ),
+  searchedAt: iso.nullable(),
 });
 
 /** `LinkPreviewDto`: the domain preview without the icon category. */
@@ -121,10 +149,15 @@ export const storeHealth = z.object({
   state: z.enum(['ok', 'blocked', 'paused']),
 }) satisfies z.ZodType<StoreHealth>;
 
+export const telegramSetup = z.object({
+  bot: z.string().nullable(),
+  chat: z.string().nullable(),
+}) satisfies z.ZodType<TelegramSetup>;
+
 export const settings = z.object({
   checkIntervalHours: z.union([z.literal(3), z.literal(6), z.literal(12), z.literal(24)]),
   desktopNotifications: z.boolean(),
-  telegramConfigured: z.boolean(),
+  telegram: telegramSetup,
   startWithSystem: z.boolean(),
   closeToTray: z.boolean(),
   quietHours: z.boolean(),

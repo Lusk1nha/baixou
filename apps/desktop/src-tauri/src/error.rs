@@ -23,6 +23,13 @@ impl From<WatchError> for AppError {
     }
 }
 
+impl From<notify_telegram::TelegramError> for AppError {
+    fn from(e: notify_telegram::TelegramError) -> Self {
+        tracing::warn!(code = e.code(), "telegram command failed");
+        Self::new(e.code(), "telegram")
+    }
+}
+
 impl AppError {
     pub fn new(code: &'static str, message: impl Into<String>) -> Self {
         Self {

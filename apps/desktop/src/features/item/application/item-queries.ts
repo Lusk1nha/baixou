@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useGateway } from '@/shared/application/use-gateway';
 import { keys } from '@/shared/application/query-keys';
-import type { AlertRule, Money } from '@/domain';
+import type { AlertRule, Gateway, Money, WatchItemDetail } from '@/domain';
 
 export function useItem(id: string) {
   const gateway = useGateway();
@@ -56,6 +56,57 @@ export function useMarkBought() {
     onSuccess: (_r, { id }) => invalidate(id),
   });
 }
+
+/** Adds a store to the item. The error shows next to the link field, not as a toast. */
+export function useAddOffer() {
+  const gateway = useGateway();
+  const client = useQueryClient();
+  const invalidate = useInvalidateItem();
+  return useMutation({
+    mutationFn: ({ id, url }: { id: string; url: string }) => gateway.addOffer(id, url),
+    meta: { inlineError: true },
+    onSuccess: (item, { id }) => {
+      client.setQueryData(keys.item(id), item);
+      return invalidate(id);
+    },
+  });
+}
+
+export function useDropOffer() {
+  const gateway = useGateway();
+  const client = useQueryClient();
+  const invalidate = useInvalidateItem();
+  return useMutation({
+    mutationFn: ({ id, offerId }: { id: string; offerId: string }) =>
+      gateway.dropOffer(id, offerId),
+    onSuccess: (item, { id }) => {
+      client.setQueryData(keys.item(id), item);
+      return invalidate(id);
+    },
+  });
+}
+
+/** Discovery (Phase 6): search other stores, then accept or discard what was found. */
+function useCandidateStep<V>(
+  run: (gateway: Gateway, id: string, value: V) => Promise<WatchItemDetail>,
+) {
+  const gateway = useGateway();
+  const client = useQueryClient();
+  const invalidate = useInvalidateItem();
+  return useMutation({
+    mutationFn: ({ id, value }: { id: string; value: V }) => run(gateway, id, value),
+    onSuccess: (item, { id }) => {
+      client.setQueryData(keys.item(id), item);
+      return invalidate(id);
+    },
+  });
+}
+
+export const useFindOffers = () => useCandidateStep<void>((gateway, id) => gateway.findOffers(id));
+export const useAcceptCandidate = () =>
+  useCandidateStep((gateway, id, candidateId: string) => gateway.acceptCandidate(id, candidateId));
+export const useRejectCandidate = () =>
+  useCandidateStep((gateway, id, candidateId: string) => gateway.rejectCandidate(id, candidateId));
 
 export function useUpdateRules() {
   const gateway = useGateway();

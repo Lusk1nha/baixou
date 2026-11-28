@@ -24,12 +24,21 @@ import {
   formatMoneyShort,
   formatPercent,
 } from '@/shared/format/format';
-import type { Money, PricePoint } from '@/domain';
+import type { Money, Offer, PricePoint } from '@/domain';
 
-import { chartPoints, lowestPoint, periods, periodStats, type Period } from '../../domain/item';
+import {
+  chartPoints,
+  lowestPoint,
+  periods,
+  periodStats,
+  withStores,
+  type Period,
+} from '../../domain/item';
 import { itemStrings as s } from '../../strings';
 
-const config = { price: { label: s.chartPrice, color: 'var(--foreground)' } } satisfies ChartConfig;
+/** Store lines stay apart from the meanings around them: green and red are "down" and "up", the neutral line is the best
+ * price, the accent colour is the goal and the first store. */
+const storeColors = ['var(--primary)', 'var(--chart-3)', 'var(--muted-foreground)'];
 
 const reais = (value: number) => formatMoney(Math.round(value * 100));
 
@@ -50,21 +59,37 @@ function Stat({
   );
 }
 
-export function PriceChart({
-  history,
-  target,
-  className,
-}: {
+type PriceChartProps = {
   history: PricePoint[];
   target: Money | null;
+  offers: Offer[];
   className?: string;
-}) {
+};
+
+export function PriceChart({ history, target, offers, className }: PriceChartProps) {
   const [period, setPeriod] = useState<Period>(90);
-  const data = chartPoints(history, period);
-  const lowest = lowestPoint(data);
-  const stats = periodStats(data);
-  const lastSeen = data.findLast((p) => p.price !== null);
-  const prices = data.flatMap((p) => (p.price === null ? [] : [p.price]));
+  const [byStore, setByStore] = useState(false);
+  const stores = offers.length > 1 && byStore ? offers : [];
+  const best = chartPoints(history, period);
+  const data = withStores(best, stores);
+  const lowest = lowestPoint(best);
+  const stats = periodStats(best);
+  const lastSeen = best.findLast((p) => p.price !== null);
+  const config: ChartConfig = {
+    price: {
+      label: offers.length > 1 ? s.chartBest : s.chartPrice,
+      color: 'var(--foreground)',
+    },
+    ...Object.fromEntries(
+      stores.map((o, i) => [
+        `s${i}`,
+        { label: o.store, color: storeColors[i % storeColors.length] },
+      ]),
+    ),
+  };
+  const prices = data.flatMap((row) =>
+    Object.entries(row).flatMap(([key, v]) => (key !== 'at' && typeof v === 'number' ? [v] : [])),
+  );
   const goal = target === null ? null : target / 100;
   const min = Math.min(...prices, goal ?? Infinity);
   const max = Math.max(...prices, goal ?? -Infinity);
@@ -77,26 +102,41 @@ export function PriceChart({
     <section className={cn('@container tile p-5', className)}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-medium">{s.chartTitle}</h2>
-        <div
-          className="inline-flex rounded-lg border p-0.5"
-          role="radiogroup"
-          aria-label={s.chartTitle}
-        >
-          {periods.map((p) => (
+        <div className="flex flex-wrap items-center gap-2">
+          {offers.length > 1 ? (
             <button
-              key={p}
               type="button"
-              role="radio"
-              aria-checked={period === p}
-              onClick={() => setPeriod(p)}
+              aria-pressed={byStore}
+              onClick={() => setByStore(!byStore)}
               className={cn(
-                'h-7 rounded-md px-2.5 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
-                period === p && 'bg-foreground/10 text-foreground',
+                'h-8 rounded-lg border px-2.5 text-xs font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
+                byStore && 'bg-foreground/10 text-foreground',
               )}
             >
-              {s.periods[p]}
+              {s.chartStores}
             </button>
-          ))}
+          ) : null}
+          <div
+            className="inline-flex rounded-lg border p-0.5"
+            role="radiogroup"
+            aria-label={s.chartTitle}
+          >
+            {periods.map((p) => (
+              <button
+                key={p}
+                type="button"
+                role="radio"
+                aria-checked={period === p}
+                onClick={() => setPeriod(p)}
+                className={cn(
+                  'h-7 rounded-md px-2.5 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
+                  period === p && 'bg-foreground/10 text-foreground',
+                )}
+              >
+                {s.periods[p]}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -121,7 +161,7 @@ export function PriceChart({
 
       {stats ? (
         <motion.div
-          key={period}
+          key={`${period}-${stores.length}`}
           initial={{ clipPath: 'inset(0 100% 0 0)' }}
           animate={{ clipPath: 'inset(0 0% 0 0)' }}
           transition={{ duration: 1, ease }}
@@ -163,8 +203,15 @@ export function PriceChart({
                       const at = payload[0]?.payload?.at as number | undefined;
                       return at ? formatDayMonth(new Date(at).toISOString()) : '';
                     }}
-                    formatter={(value) => (
-                      <span className="font-medium tabular-nums">{reais(Number(value))}</span>
+                    formatter={(value, name) => (
+                      <span className="flex w-full justify-between gap-3">
+                        {stores.length ? (
+                          <span className="text-muted-foreground">
+                            {config[String(name)]?.label}
+                          </span>
+                        ) : null}
+                        <span className="font-medium tabular-nums">{reais(Number(value))}</span>
+                      </span>
                     )}
                   />
                 }
@@ -182,6 +229,20 @@ export function PriceChart({
                   }}
                 />
               ) : null}
+              {stores.map((o, i) => (
+                <Area
+                  key={o.id}
+                  dataKey={`s${i}`}
+                  type="stepAfter"
+                  stroke={`var(--color-s${i})`}
+                  strokeWidth={1.5}
+                  strokeDasharray="4 3"
+                  fill="none"
+                  connectNulls={false}
+                  isAnimationActive={false}
+                  activeDot={{ r: 3 }}
+                />
+              ))}
               <Area
                 dataKey="price"
                 type="stepAfter"
@@ -239,6 +300,16 @@ export function PriceChart({
           <span className="size-2 rounded-full bg-foreground" aria-hidden />
           {s.chartNow}
         </span>
+        {stores.map((o, i) => (
+          <span key={o.id} className="inline-flex items-center gap-1.5">
+            <span
+              className="w-4 border-t-2 border-dashed"
+              style={{ borderColor: storeColors[i % storeColors.length] }}
+              aria-hidden
+            />
+            {o.store}
+          </span>
+        ))}
         <span className="ml-auto">{s.chartGapHint}</span>
       </div>
     </section>

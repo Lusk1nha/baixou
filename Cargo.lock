@@ -260,6 +260,7 @@ version = "0.1.0"
 dependencies = [
  "jiff 1.0.3",
  "kernel",
+ "notify-telegram",
  "serde",
  "serde_json",
  "source-store",
@@ -2635,6 +2636,17 @@ dependencies = [
  "serde",
  "tauri-winrt-notification",
  "zbus 6.5.0",
+]
+
+[[package]]
+name = "notify-telegram"
+version = "0.1.0"
+dependencies = [
+ "kernel",
+ "serde_json",
+ "tokio",
+ "watch",
+ "wreq",
 ]
 
 [[package]]

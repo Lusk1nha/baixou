@@ -142,3 +142,97 @@ fn status_and_redirects_decide_before_the_body() {
     );
     assert!(matches!(none, CheckOutcome::PriceNotFound(l) if l.title.as_deref() == Some("Oi")));
 }
+
+// Search result pages saved during spike S6 (Phase 6 discovery).
+
+fn search(file: &str, url: &str) -> Vec<watch::Candidate> {
+    let body = std::fs::read_to_string(format!(
+        "{}/tests/fixtures/{file}",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap_or_else(|e| panic!("{file}: {e}"));
+    match source_store::read_search(
+        &StoreRegistry::default(),
+        &Page {
+            status: 200,
+            requested: url,
+            final_url: url,
+            body: &body,
+        },
+    ) {
+        watch::SearchOutcome::Found(c) => c,
+        other => panic!("{file}: {other:?}"),
+    }
+}
+
+#[test]
+fn amazon_search_lists_results_without_ads() {
+    let found = search(
+        "amazon-search.html",
+        "https://www.amazon.com.br/s?k=HW-Q600H",
+    );
+    let first = &found[0];
+    assert_eq!(first.url, "https://www.amazon.com.br/dp/B0H2N8RJWX");
+    assert_eq!(
+        first.title,
+        "Soundbar Série Q HW-Q600H 3.1.2 canais Subwoofer 2026"
+    );
+    assert_eq!(
+        (first.price_minor, first.store.as_str()),
+        (Some(209_990), "Amazon")
+    );
+    assert!(found.iter().all(|c| !c.title.contains("patrocinado")));
+    assert_eq!(found.len(), 6, "8 blocks, 2 of them sponsored");
+}
+
+#[test]
+fn kabum_search_reads_next_data_with_seller_and_cash_price() {
+    let found = search(
+        "kabum-search.html",
+        "https://www.kabum.com.br/busca/hw-q600h",
+    );
+    let first = &found[0];
+    assert_eq!(first.url, "https://www.kabum.com.br/produto/1049647");
+    assert!(first.title.starts_with("Soundbar Samsung Série Q HW-Q600H"));
+    assert_eq!(
+        (first.price_minor, first.store.as_str()),
+        (Some(323_999), "Kabum")
+    );
+    assert_eq!(found[1].seller.as_deref(), Some("Magalu"));
+}
+
+#[test]
+fn vtex_search_builds_the_storefront_url_and_takes_the_in_stock_price() {
+    let url = "https://shop.samsung.com/br/api/catalog_system/pub/products/search?fq=alternateIds_Ean:8806095646763";
+    let found = search("samsung-search.json", url);
+    assert_eq!(
+        found[0].url,
+        "https://shop.samsung.com/br/galaxy-buds3-pro/p"
+    );
+    assert_eq!(
+        (found[0].price_minor, found[0].store.as_str()),
+        (Some(219_900), "Samsung")
+    );
+}
+
+#[test]
+fn each_store_is_asked_only_what_it_can_answer() {
+    use watch::SearchQuery::{Gtin, Model, Title};
+    let registry = StoreRegistry::default();
+    let url = |host: &str, q| registry.for_host(host).search_url(&q);
+    assert_eq!(url("kabum.com.br", Gtin("7892509137195".into())), None);
+    assert_eq!(
+        url("kabum.com.br", Model("HW-Q600H".into())).as_deref(),
+        Some("https://www.kabum.com.br/busca/hw-q600h")
+    );
+    assert_eq!(url("amazon.com.br", Model("SM-R630".into())), None);
+    assert_eq!(
+        url("amazon.com.br", Title("galaxy buds3 fe".into())).as_deref(),
+        Some("https://www.amazon.com.br/s?k=galaxy+buds3+fe")
+    );
+    assert_eq!(url("shop.samsung.com", Title("buds".into())), None);
+    assert_eq!(
+        registry.search_hosts(),
+        vec!["amazon.com.br", "kabum.com.br", "shop.samsung.com"]
+    );
+}

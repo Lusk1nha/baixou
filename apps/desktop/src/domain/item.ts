@@ -33,6 +33,8 @@ export type WatchItemSummary = {
   sparkline: (Money | null)[];
   lastSeenAt: string | null;
   lastCheckedAt: string | null;
+  /** Stores watched for this item ("em 3 lojas"). */
+  offerCount: number;
 };
 
 export type PricePoint = { at: string; price: Money | null };
@@ -40,12 +42,49 @@ export type PricePoint = { at: string; price: Money | null };
 /** One slot in the health strip: a check, or a slot where the computer was off. */
 export type CheckEntry = { at: string; outcome: CheckOutcome | 'missed' };
 
-/** The item page: the summary plus its history, checks and goals. */
+/** One store of an item (D15): where the price is read. */
+export type Offer = {
+  id: string;
+  store: string;
+  host: string;
+  url: string;
+  status: 'active' | 'broken';
+  health: ItemHealth;
+  price: Money | null;
+  lastSeenAt: string | null;
+  /** Holds the item's best price (only marked when there is more than one store). */
+  best: boolean;
+  /** Every read of this store, oldest first. */
+  history: PricePoint[];
+};
+
+/** How sure the matching policy is that a search result is the same product (D16). */
+export type MatchVerdict = 'same' | 'probable' | 'different';
+
+/** A search result in another store, waiting for the user's verdict. */
+export type Candidate = {
+  id: string;
+  store: string;
+  url: string;
+  title: string;
+  price: Money | null;
+  seller: string | null;
+  match: MatchVerdict;
+  /** Codes from the matching policy (`mpn_equal`, `inch_conflict`, …); the UI words them. */
+  reasons: string[];
+};
+
+/** The item page: the summary plus its history (best price over time), checks, goals and stores. */
 export type WatchItemDetail = WatchItemSummary & {
   createdAt: string;
   history: PricePoint[];
   checks: CheckEntry[];
   rules: AlertRule[];
+  offers: Offer[];
+  /** Pending search results, proven first. */
+  candidates: Candidate[];
+  /** Last search in other stores. */
+  searchedAt: string | null;
 };
 
 // Item rules: facts about one item, used by every screen that shows it.

@@ -11,6 +11,8 @@ import { formatMoney, formatRelative } from '@/shared/format/format';
 import { isLowestEver, isOnGoal, trendOf, type WatchItemSummary } from '@/domain';
 import { strings } from '@/shared/i18n/strings';
 
+import { watchlistStrings as s } from '../../strings';
+
 export function GoalBadge({ item }: { item: WatchItemSummary }) {
   if (item.health !== 'healthy') return <HealthBadge health={item.health} />;
   const mark = (dot: string, label: string) => (
@@ -43,7 +45,9 @@ export function WatchCard({ item }: { item: WatchItemSummary }) {
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <ProductImage category={item.category} className="size-8 rounded-full" />
-          <span className="truncate text-xs text-muted-foreground">{item.store}</span>
+          <span className="truncate text-xs text-muted-foreground">
+            {item.offerCount > 1 ? s.storeIn(item.store, item.offerCount) : item.store}
+          </span>
         </div>
         <div className="relative z-10 -mr-1">
           <ItemActionsMenu item={item} />

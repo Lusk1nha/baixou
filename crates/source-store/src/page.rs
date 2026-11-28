@@ -1,7 +1,7 @@
 //! The reading pipeline for one fetched page: HTTP status → redirects → generic bot challenges → the store's
 //! adapter → JSON-LD → "price not found". Every step returns a [`CheckOutcome`]; nothing here errors.
 
-use watch::{CheckOutcome, Listing, ProductLink};
+use watch::{CheckOutcome, Listing, ProductLink, SearchOutcome};
 
 use crate::{
     html,
@@ -81,4 +81,37 @@ pub fn read_page(registry: &StoreRegistry, page: &Page<'_>) -> CheckOutcome {
                 ..Listing::default()
             })
         })
+}
+
+/// Reads a search results page with the store's adapter; candidates get the store's display name.
+#[must_use]
+pub fn read_search(registry: &StoreRegistry, page: &Page<'_>) -> SearchOutcome {
+    let blocked = |signal: &str| SearchOutcome::Blocked {
+        signal: signal.into(),
+    };
+    match page.status {
+        403 | 429 => return blocked(&format!("http_{}", page.status)),
+        500.. => return SearchOutcome::Network,
+        _ => {}
+    }
+    let body = page.body;
+    if body.contains("<title>Just a moment...</title>") || body.contains("cf-chl-") {
+        return blocked("challenge");
+    }
+    if body.contains("captcha-delivery.com") || body.contains("px-captcha") {
+        return blocked("captcha");
+    }
+    let host = ProductLink::parse(page.final_url)
+        .map(|l| l.host)
+        .unwrap_or_default();
+    match registry.for_host(&host).search_results(page) {
+        Some(SearchOutcome::Found(mut candidates)) => {
+            for c in &mut candidates {
+                c.store = registry.name(&c.host);
+            }
+            SearchOutcome::Found(candidates)
+        }
+        Some(other) => other,
+        None => blocked("not_results"),
+    }
 }

@@ -1,5 +1,6 @@
 //! Background tasks (docs/ARCHITECTURE.md, "Background execution"): the scheduler runs due checks every minute; the
-//! notifier delivers the outbox when woken by an `AlertsRaised` event or once a minute. Both stop on quit, after
+//! notifier delivers the outbox (desktop, and Telegram once set up) when woken by an `AlertsRaised` event or once a
+//! minute. Both stop on quit, after
 //! the current check.
 
 mod events;
@@ -13,6 +14,7 @@ use std::{
     time::Duration,
 };
 
+use notify_telegram::TelegramNotifier;
 use storage_sqlite::Database;
 use tauri::AppHandle;
 use tokio::sync::Notify;
@@ -75,8 +77,10 @@ pub fn spawn(
     let (notifier_watch, notifier_status) = (watch.clone(), status.clone());
     let (scheduler_db, scheduler_app) = (db.clone(), app.clone());
     tauri::async_runtime::spawn(async move {
+        let mut telegram = Telegram::default();
         while !notifier_status.is_stopping() {
-            deliver(&notifier_watch, &db, &desktop).await;
+            telegram.refresh(&db);
+            deliver(&notifier_watch, &db, &desktop, telegram.channel()).await;
             let _ = tokio::time::timeout(TICK, notifier_status.wake_notifier.notified()).await;
         }
     });
@@ -96,6 +100,13 @@ pub fn spawn(
                 }
                 Err(e) => tracing::error!(code = e.code(), message = %e, "scheduler run failed"),
             }
+            // The weekly re-search in other stores: at most one item per tick, online only.
+            if status.online()
+                && !status.is_stopping()
+                && let Err(e) = watch.search_due().await
+            {
+                tracing::warn!(code = e.code(), "weekly search failed");
+            }
             status.last_run_at.store(now_ms(), Ordering::Relaxed);
             if let Ok(items) = scheduler_db.watchlist(now_ms()) {
                 let attention = items
@@ -114,7 +125,35 @@ pub fn spawn(
     })
 }
 
-async fn deliver(watch: &Watch, db: &Database, desktop: &DesktopNotifier) {
+/// The Telegram channel, rebuilt only when setup changes (the HTTP client is not rebuilt every minute).
+#[derive(Default)]
+struct Telegram {
+    target: Option<(String, String)>,
+    notifier: Option<TelegramNotifier>,
+}
+
+impl Telegram {
+    fn refresh(&mut self, db: &Database) {
+        let target = db.telegram_target().unwrap_or_default();
+        if target != self.target {
+            self.notifier = crate::commands::settings::telegram_notifier(db)
+                .ok()
+                .flatten();
+            self.target = target;
+        }
+    }
+
+    fn channel(&self) -> Option<&dyn Notifier> {
+        self.notifier.as_ref().map(|n| n as &dyn Notifier)
+    }
+}
+
+async fn deliver(
+    watch: &Watch,
+    db: &Database,
+    desktop: &DesktopNotifier,
+    telegram: Option<&dyn Notifier>,
+) {
     let settings = match db.settings() {
         Ok(s) => s,
         Err(e) => return tracing::error!(message = %e, "notifier: settings unreadable"),
@@ -123,6 +162,7 @@ async fn deliver(watch: &Watch, db: &Database, desktop: &DesktopNotifier) {
     if settings.desktop_notifications {
         channels.push(desktop);
     }
+    channels.extend(telegram);
     let hour = jiff::ZonedDateTime::now().hour();
     let quiet = settings.quiet_hours && u8::try_from(hour).is_ok_and(is_quiet_hour);
     match watch.deliver_alerts(&channels, quiet).await {

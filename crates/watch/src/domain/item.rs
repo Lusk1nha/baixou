@@ -201,7 +201,8 @@ impl WatchItem {
         let mut fired = Vec::new();
         for rule in self.rules.iter_mut().filter(|r| r.enabled) {
             if rule.policy.holds(facts) {
-                if rule.armed
+                // A new low re-fires by itself, each step lower (see `Policy::NewLow`).
+                if (rule.armed || rule.policy == Policy::NewLow)
                     && let Some((offer_id, price)) = &best
                 {
                     fired.push(NewAlert {
@@ -235,6 +236,56 @@ impl WatchItem {
                 rule
             })
             .collect();
+    }
+
+    /// Adds another store's offer (D15). Checked right away by the caller, so its first read is recorded with it.
+    ///
+    /// # Errors
+    /// `InvalidTransition` for an archived or bought item; `DuplicateOffer` when a live offer has the same link.
+    pub fn add_offer(&mut self, offer: Offer) -> Result<()> {
+        if !matches!(self.status, ItemStatus::Active | ItemStatus::Paused) {
+            return Err(WatchError::InvalidTransition);
+        }
+        if self
+            .offers
+            .iter()
+            .any(|o| o.status != OfferStatus::Dropped && o.url == offer.url)
+        {
+            return Err(WatchError::DuplicateOffer);
+        }
+        self.offers.push(offer);
+        Ok(())
+    }
+
+    /// Active | Broken → Dropped: no longer checked, history kept. The last live offer cannot be dropped.
+    ///
+    /// # Errors
+    /// `NotFound` for an unknown or already dropped offer; `LastOffer` when it is the only one left.
+    pub fn drop_offer(&mut self, offer_id: &str) -> Result<()> {
+        let live = self
+            .offers
+            .iter()
+            .filter(|o| o.status != OfferStatus::Dropped)
+            .count();
+        let offer = self
+            .offers
+            .iter_mut()
+            .find(|o| o.id == offer_id && o.status != OfferStatus::Dropped)
+            .ok_or(WatchError::NotFound)?;
+        if live == 1 {
+            return Err(WatchError::LastOffer);
+        }
+        offer.status = OfferStatus::Dropped;
+        Ok(())
+    }
+
+    /// Check interval for a new offer: the item's current one.
+    #[must_use]
+    pub fn interval_minutes(&self) -> Option<i64> {
+        self.offers
+            .iter()
+            .find(|o| o.status != OfferStatus::Dropped)
+            .map(|o| o.interval_minutes)
     }
 
     /// Active → Paused.

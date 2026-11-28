@@ -1,6 +1,7 @@
 import {
   guessCategory,
   type Alert,
+  type Candidate,
   type DemoScenario,
   type Diagnostics,
   type Gateway,
@@ -12,7 +13,16 @@ import {
 } from '@/domain';
 
 import { demoControls } from './scenario';
-import { HOUR, iso, random, seedAlerts, seedItems, storePrice, summarise } from './seed';
+import {
+  bestSeries,
+  HOUR,
+  iso,
+  random,
+  seedAlerts,
+  seedItems,
+  storePrice,
+  summarise,
+} from './seed';
 import { storeName } from './store-names';
 
 function nameFromUrl(url: URL): string {
@@ -30,6 +40,9 @@ const toSummary = ({
   checks: _c,
   rules: _r,
   createdAt: _a,
+  offers: _o,
+  candidates: _cd,
+  searchedAt: _s,
   ...summary
 }: WatchItemDetail) => summary satisfies WatchItemSummary;
 
@@ -49,11 +62,13 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
   let settings: Settings = {
     checkIntervalHours: 6,
     desktopNotifications: true,
-    telegramConfigured: false,
+    telegram: { bot: null, chat: null },
     startWithSystem: true,
     closeToTray: true,
     quietHours: true,
   };
+
+  let telegramLooks = 0;
 
   const latency = scenario === 'slow' ? 2500 : 250;
   const wait = <T>(value: T): Promise<T> =>
@@ -76,6 +91,31 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
     items = items.map((i) => (i.id === next.id ? next : i));
     return next;
   };
+
+  /** Candidates the user accepted or rejected: a new search does not bring them back. */
+  const gone = new Set<string>();
+
+  /** Adds a store to the item at `price`, as if its page had just been read. */
+  function watchStore(item: WatchItemDetail, url: URL, price: number): WatchItemDetail {
+    const host = url.hostname.replace(/^www\./, '');
+    const at = iso(Date.now());
+    const offers = [
+      ...item.offers,
+      {
+        id: `offer-${at}`,
+        store: storeName(host),
+        host,
+        url: url.toString(),
+        status: 'active' as const,
+        health: 'healthy' as const,
+        price,
+        lastSeenAt: at,
+        best: false,
+        history: [{ at, price }],
+      },
+    ];
+    return summarise({ ...item, offers, history: bestSeries(offers) });
+  }
 
   return {
     listItems: () =>
@@ -127,7 +167,23 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
         health: 'healthy',
         createdAt: at,
         history: [{ at, price }],
+        offers: [
+          {
+            id: `offer-${at}`,
+            store: storeName(host),
+            host,
+            url: input.url,
+            status: 'active',
+            health: 'healthy',
+            price,
+            lastSeenAt: at,
+            best: false,
+            history: [{ at, price }],
+          },
+        ],
         checks: [{ at, outcome: 'read' }],
+        candidates: [],
+        searchedAt: null,
         rules: [
           ...(input.target === null
             ? []
@@ -154,15 +210,124 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
         const checks = [...item.checks.slice(1), { at, outcome }];
         return wait(toSummary(replace({ ...item, checks, lastCheckedAt: at })));
       }
-      const drift = Math.round((rand() - 0.6) * 0.03 * (item.price ?? 0));
-      const price = storePrice(((item.price ?? 0) + drift) / 100);
+      const offers = item.offers.map((o) => {
+        const drift = Math.round((rand() - 0.6) * 0.03 * (o.price ?? 0));
+        const price = storePrice(((o.price ?? item.price ?? 0) + drift) / 100);
+        return {
+          ...o,
+          health: 'healthy' as const,
+          price,
+          lastSeenAt: at,
+          history: [...o.history, { at, price }],
+        };
+      });
       const next = summarise({
         ...item,
         health: 'healthy',
-        history: [...item.history, { at, price }],
+        offers,
+        history: bestSeries(offers),
         checks: [...item.checks.slice(1), { at, outcome: 'read' }],
       });
       return wait(toSummary(replace(next)));
+    },
+
+    // Like the real backend: Mercado Livre and "sem-preco" links read no price; a link already watched is refused.
+    addOffer: async (id, raw) => {
+      const item = find(id);
+      const url = new URL(raw.trim());
+      const host = url.hostname.replace(/^www\./, '');
+      await wait(undefined);
+      if (item.offers.some((o) => o.url === url.toString())) throw new Error('offer.duplicate');
+      if (host.includes('mercadolivre') || raw.includes('sem-preco')) {
+        throw new Error('link.not_readable');
+      }
+      const price = storePrice(((item.price ?? 100_000) / 100) * (0.92 + rand() * 0.16));
+      return wait(replace(watchStore(item, url, price)));
+    },
+
+    // A search finds the item at a store it is not in yet (same), a look-alike (probable) and an accessory.
+    findOffers: async (id) => {
+      const item = find(id);
+      await wait(undefined);
+      await wait(undefined);
+      const taken = new Set(item.offers.map((o) => o.host));
+      const host = ['kabum.com.br', 'amazon.com.br', 'casasbahia.com.br'].find(
+        (h) => !taken.has(h),
+      );
+      const base = item.price ?? 100_000;
+      const candidates: Candidate[] = host
+        ? [
+            {
+              id: `${id}-found-${host}`,
+              store: storeName(host),
+              url: `https://www.${host}/produto/${id}`,
+              title: item.name,
+              price: storePrice((base / 100) * 0.97),
+              seller: null,
+              match: 'same',
+              reasons: ['mpn_equal'],
+            },
+            {
+              id: `${id}-found-similar`,
+              store: 'Casas Bahia',
+              url: `https://www.casasbahia.com.br/produto/${id}-similar`,
+              title: `${item.name} - Vitrine`,
+              price: storePrice((base / 100) * 0.81),
+              seller: 'Outlet Parceiro',
+              match: 'probable',
+              reasons: ['title_similar', 'price_outlier'],
+            },
+            {
+              id: `${id}-found-case`,
+              store: storeName(host),
+              url: `https://www.${host}/produto/capa-${id}`,
+              title: `Capa protetora para ${item.name}`,
+              price: 8_990,
+              seller: null,
+              match: 'different',
+              reasons: ['accessory'],
+            },
+          ]
+        : [];
+      const known = new Set(item.candidates.map((c) => c.id));
+      return wait(
+        replace({
+          ...item,
+          candidates: [
+            ...item.candidates,
+            ...candidates.filter((c) => !known.has(c.id) && !gone.has(c.id)),
+          ],
+          searchedAt: iso(Date.now()),
+        }),
+      );
+    },
+
+    acceptCandidate: async (id, candidateId) => {
+      const item = find(id);
+      const candidate = item.candidates.find((c) => c.id === candidateId);
+      if (!candidate) throw new Error('item.not_found');
+      await wait(undefined);
+      gone.add(candidateId);
+      const next = watchStore(item, new URL(candidate.url), candidate.price ?? item.price ?? 0);
+      return wait(
+        replace({ ...next, candidates: item.candidates.filter((c) => c.id !== candidateId) }),
+      );
+    },
+
+    rejectCandidate: async (id, candidateId) => {
+      const item = find(id);
+      gone.add(candidateId);
+      return wait(
+        replace({ ...item, candidates: item.candidates.filter((c) => c.id !== candidateId) }),
+      );
+    },
+
+    dropOffer: async (id, offerId) => {
+      const item = find(id);
+      await wait(undefined);
+      if (item.offers.length === 1) throw new Error('offer.last');
+      const offers = item.offers.filter((o) => o.id !== offerId);
+      return wait(replace(summarise({ ...item, offers, history: bestSeries(offers) })));
     },
 
     setPaused: async (id, paused) => {
@@ -230,9 +395,28 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
       return wait(settings);
     },
 
-    saveTelegram: async () => {
-      settings = { ...settings, telegramConfigured: true };
-      return wait(undefined);
+    // A token shaped like BotFather's works; the first "Já mandei" finds no message yet, so both setup states show.
+    connectTelegram: async (token) => {
+      if (!/^\d+:[\w-]{20,}$/.test(token.trim())) {
+        await wait(undefined);
+        throw new Error('notify.telegram_unauthorized');
+      }
+      settings = { ...settings, telegram: { bot: 'baixou_demo_bot', chat: null } };
+      telegramLooks = 0;
+      return wait(settings.telegram);
+    },
+    findTelegramChat: async () => {
+      telegramLooks += 1;
+      if (telegramLooks === 1) {
+        await wait(undefined);
+        throw new Error('notify.telegram_no_message');
+      }
+      settings = { ...settings, telegram: { ...settings.telegram, chat: 'Lucas' } };
+      return wait(settings.telegram);
+    },
+    disconnectTelegram: async () => {
+      settings = { ...settings, telegram: { bot: null, chat: null } };
+      return wait(settings.telegram);
     },
 
     sendTestNotification: () => wait(undefined),

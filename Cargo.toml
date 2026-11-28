@@ -41,6 +41,7 @@ kernel = { path = "crates/kernel" }
 watch = { path = "crates/watch" }
 storage-sqlite = { path = "crates/storage-sqlite" }
 source-store = { path = "crates/source-store" }
+notify-telegram = { path = "crates/notify-telegram" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

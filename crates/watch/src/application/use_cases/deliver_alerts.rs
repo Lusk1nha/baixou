@@ -52,6 +52,7 @@ impl Watch {
             item_id: "test".into(),
             item_name: "PlayStation 5".into(),
             store: "Baixou".into(),
+            url: String::new(),
             kind: AlertKind::BelowTarget,
             price_minor: Some(379_900),
             previous_minor: Some(429_900),
