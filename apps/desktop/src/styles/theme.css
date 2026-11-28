@@ -13,7 +13,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ─── 1. BRAND ─────────────────────────────────────────────────────────── */
-/* Palettes: the default is Ocean; the others only override --hue (neutral tint) and the brand scale. */
+/* Palettes: the default is Ocean; the others only override --hue (neutral tint) and the brand scale.
+   `[data-swatch]` lets a small colour dot show a palette's own colours (command palette) from these same values. */
 :root {
   --hue: 258;
   --brand-50: oklch(0.97 0.014 255);
@@ -157,7 +158,8 @@
   --ambient: var(--background);
 }
 
-:root[data-palette='indigo'] {
+:root[data-palette='indigo'],
+[data-swatch='indigo'] {
   --hue: 270;
   --brand-50: oklch(0.962 0.018 272.3);
   --brand-100: oklch(0.93 0.034 272.8);
@@ -170,7 +172,8 @@
   --brand-950: oklch(0.257 0.09 281.3);
 }
 
-:root[data-palette='aurora'] {
+:root[data-palette='aurora'],
+[data-swatch='aurora'] {
   --hue: 305;
   --brand-50: oklch(0.977 0.014 308.3);
   --brand-100: oklch(0.946 0.033 307.2);
@@ -184,7 +187,8 @@
 }
 
 /* Volt: lime on matte dark, in the spirit of the dense scheduling tools; dark text on the accent. */
-:root[data-palette='volt'] {
+:root[data-palette='volt'],
+[data-swatch='volt'] {
   --hue: 260;
   --brand-300: oklch(0.91 0.12 122);
   --brand-400: oklch(0.88 0.145 122);
@@ -199,6 +203,11 @@
 }
 :root.dark[data-palette='volt'] {
   --goal: oklch(0.87 0.15 122);
+}
+
+/* Ocean is the base `:root`, so its swatch repeats the one value it shows (the other palettes share their blocks above). */
+[data-swatch='ocean'] {
+  --brand-500: oklch(0.62 0.19 260);
 }
 
 /* ─── 3. BRIDGE ────────────────────────────────────────────────────────── */
