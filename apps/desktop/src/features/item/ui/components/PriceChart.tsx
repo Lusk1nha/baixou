@@ -26,7 +26,15 @@ import { itemStrings as s } from '../../strings';
 
 const config = { price: { label: s.chartPrice, color: 'var(--chart-1)' } } satisfies ChartConfig;
 
-export function PriceChart({ history, target }: { history: PricePoint[]; target: Money | null }) {
+export function PriceChart({
+  history,
+  target,
+  className,
+}: {
+  history: PricePoint[];
+  target: Money | null;
+  className?: string;
+}) {
   const [period, setPeriod] = useState<Period>(90);
   const data = chartPoints(history, period);
   const lowest = lowestPoint(data);
@@ -37,7 +45,7 @@ export function PriceChart({ history, target }: { history: PricePoint[]; target:
   const pad = (max - min) * 0.15 || max * 0.05;
 
   return (
-    <section className="tile p-5 sm:p-6">
+    <section className={cn('tile p-5 sm:p-6', className)}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-medium">{s.chartTitle}</h2>
         <div

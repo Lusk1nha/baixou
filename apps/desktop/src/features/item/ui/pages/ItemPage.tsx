@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router';
-import { motion } from 'motion/react';
 import { ArrowLeft, ExternalLink, PackageSearch, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -23,6 +22,7 @@ import { GoalsPanel } from '../components/GoalsPanel';
 import { HealthPanel } from '../components/HealthPanel';
 import { ItemActionsMenu } from '../components/ItemActionsMenu';
 import { MarkBoughtDialog } from '../components/MarkBoughtDialog';
+import { GoalProgress } from '../components/GoalProgress';
 import { PriceChart } from '../components/PriceChart';
 import { useItemActions } from '../../application/useItemActions';
 import { useItem } from '../../application/item-queries';
@@ -56,25 +56,6 @@ function Fact({
       <p className="text-xs text-muted-foreground">{label}</p>
       <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{children}</div>
       {hint ? <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div> : null}
-    </div>
-  );
-}
-
-/** How close today's price is to the goal. Hatched once the goal is reached. */
-function GoalProgress({ target, price }: { target: number; price: number }) {
-  const reached = price <= target;
-  const ratio = reached ? 1 : Math.max(0.04, target / price);
-  return (
-    <div className="mt-3 mb-2 h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
-      <motion.div
-        className={cn(
-          'h-full rounded-full',
-          reached ? 'bg-price-down/25 hatch text-price-down' : 'bg-goal',
-        )}
-        initial={{ width: 0 }}
-        animate={{ width: `${ratio * 100}%` }}
-        transition={{ duration: 1, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      />
     </div>
   );
 }

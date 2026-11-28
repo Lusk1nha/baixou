@@ -253,7 +253,7 @@
 
 /* ─── 4. SURFACES ──────────────────────────────────────────────────────── */
 @utility tile {
-  border-radius: 1.75rem;
+  border-radius: 1rem;
   border: 1px solid var(--tile-border);
   background: var(--tile-bg);
   box-shadow: var(--tile-shadow);
@@ -263,7 +263,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border-radius: 1.75rem;
+  border-radius: 1rem;
   background: var(--ink);
   color: var(--ink-foreground);
   box-shadow: var(--tile-shadow);
@@ -291,6 +291,7 @@
   }
   html {
     @apply font-sans antialiased;
+    font-size: 15px;
     color-scheme: light;
   }
   html.dark {

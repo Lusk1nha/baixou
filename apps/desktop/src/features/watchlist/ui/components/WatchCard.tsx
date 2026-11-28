@@ -11,7 +11,7 @@ import { formatMoney, formatRelative } from '@/shared/format/format';
 import { isLowestEver, isOnGoal, trendOf, type WatchItemSummary } from '@/domain';
 import { strings } from '@/shared/i18n/strings';
 
-function GoalBadge({ item }: { item: WatchItemSummary }) {
+export function GoalBadge({ item }: { item: WatchItemSummary }) {
   if (item.health !== 'healthy') return <HealthBadge health={item.health} />;
   if (isOnGoal(item)) {
     return (
@@ -58,7 +58,7 @@ export function WatchCard({ item }: { item: WatchItemSummary }) {
       <Link
         to="/item/$id"
         params={{ id: item.id }}
-        className="line-clamp-2 min-h-10 leading-5 font-medium text-balance outline-none after:absolute after:inset-0 after:rounded-[1.75rem] focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+        className="line-clamp-2 min-h-10 leading-5 font-medium text-balance outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
       >
         {item.name}
       </Link>

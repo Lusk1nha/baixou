@@ -195,7 +195,7 @@ function PreviewReady({
 }
 
 /** Paste a link → preview with the price we just read → choose a goal → watch. */
-export function AddItemBar({ autoFocus }: { autoFocus?: boolean }) {
+export function AddItemBar({ autoFocus, onDone }: { autoFocus?: boolean; onDone?: () => void }) {
   const preview = usePreviewLink();
   const [url, setUrl] = useState('');
   const [error, setError] = useState(false);
@@ -275,7 +275,10 @@ export function AddItemBar({ autoFocus }: { autoFocus?: boolean }) {
                 key={preview.data.url}
                 preview={preview.data}
                 onCancel={reset}
-                onAdded={reset}
+                onAdded={() => {
+                  reset();
+                  onDone?.();
+                }}
               />
             ) : null}
           </motion.div>

@@ -29,14 +29,14 @@ export function WatchFilters({ value, counts, onChange }: WatchFiltersProps) {
             aria-checked={active}
             onClick={() => onChange(filter)}
             className={cn(
-              'relative inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+              'relative inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
               active ? 'text-background' : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {active ? (
               <motion.span
                 layoutId="filter-pill"
-                className="absolute inset-0 rounded-full bg-foreground"
+                className="absolute inset-0 rounded-lg bg-foreground"
                 transition={{ type: 'spring', stiffness: 420, damping: 34 }}
               />
             ) : null}

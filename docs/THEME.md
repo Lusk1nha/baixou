@@ -44,6 +44,12 @@ palette. Price down/up and status colours are the same in every palette because 
 
 Shape tokens next to the brand: `--radius`, `--elevation-card` (class `shadow-card`), `--ease-out`.
 
+## Desktop workbench
+
+The app is a desktop tool, not a page: an icon rail (`app/shell/Rail.tsx`; a bottom bar on a phone), and the list fills the
+window as a workbench: toolbar (filters, search, add), a KPI strip, a dense table and, from 1280px, an inspector of the
+selected row (`ItemInspector`). Arrows move the selection, Enter or double click opens the item. Other screens scroll as pages.
+
 ## Surfaces and motion
 
 Bento layout: glass `tile`s over an ambient background (`--ambient`), a dark `tile-ink` for the number that matters, `hatch`
