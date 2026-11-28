@@ -13,6 +13,9 @@ A release is a tag. CI builds the installers; publishing the draft is what reach
 4. Read the draft, try an installer, **publish it**. Publishing triggers `aur.yml`, and from then on
    `releases/latest` (what the app's daily update check reads) points at it.
 
+After the **first release built by this pipeline** (all three formats, AUR published), delete the "NOTE" about availability
+in `README.md` and `README.pt-BR.md`.
+
 ## What each file is for
 
 | File          | For                                                                                                 |
