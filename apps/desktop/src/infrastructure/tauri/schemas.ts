@@ -191,6 +191,7 @@ export const flight = z.object({
   id: z.string(),
   origin: z.string(),
   destination: z.string(),
+  targetDate: z.string().nullable(),
   windowStart: z.string(),
   windowEnd: z.string(),
   tripDays: z.number().nullable(),
@@ -204,6 +205,7 @@ export const flight = z.object({
     z.object({
       departDate: z.string(),
       returnDate: z.string().nullable(),
+      outcome: z.enum(['read', 'not_found', 'blocked', 'network']),
       fare: fare.nullable(),
       options: z.array(fare),
     }),

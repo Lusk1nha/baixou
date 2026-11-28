@@ -8,7 +8,7 @@ use watch::{
     AlertKind, AlertNotice, AlertRule, Bought, Candidate, CheckRecord, DueOffer, FlightDayResult,
     FlightStatus, FlightVerdict, FlightWatch, HostProfile, ItemStatus, Match, NewAlert, NewFlight,
     Offer, OfferStatus, Opinion, OpinionVerdict, OutcomeKind, Policy, PriceAt, PriceWindow,
-    ProductIdentity, ProductLink, Result, Storage, UnitOfWork, WatchError, WatchItem, pick_day,
+    ProductIdentity, ProductLink, Result, Storage, UnitOfWork, WatchError, WatchItem, choose_day,
 };
 
 use crate::database::{Database, storage};
@@ -513,7 +513,7 @@ impl UnitOfWork for Uow<'_> {
         self.conn
             .query_row(
                 "SELECT origin, destination, window_start, window_end, trip_days, depart_after, passengers, status,
-                        created_at, next_check_at
+                        created_at, next_check_at, target_date
                  FROM flight_watches WHERE id = ?1",
                 [id],
                 |r| {
@@ -525,6 +525,7 @@ impl UnitOfWork for Uow<'_> {
                             window_start: r.get(2)?,
                             window_end: r.get(3)?,
                             trip_days: r.get(4)?,
+                            target_date: r.get(10)?,
                             depart_after: r.get(5)?,
                             passengers: r.get(6)?,
                         },
@@ -542,8 +543,9 @@ impl UnitOfWork for Uow<'_> {
         self.conn
             .execute(
                 "INSERT INTO flight_watches (id, origin, destination, window_start, window_end, trip_days,
-                                             depart_after, passengers, status, created_at, next_check_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+                                             depart_after, passengers, status, created_at, next_check_at,
+                                             target_date)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
                  ON CONFLICT (id) DO UPDATE SET status = ?9, next_check_at = ?11",
                 params![
                     f.id,
@@ -556,7 +558,8 @@ impl UnitOfWork for Uow<'_> {
                     f.route.passengers,
                     f.status.as_str(),
                     f.created_at,
-                    f.next_check_at
+                    f.next_check_at,
+                    f.route.target_date
                 ],
             )
             .map(drop)
@@ -623,35 +626,64 @@ impl UnitOfWork for Uow<'_> {
     }
 
     fn flight_last_verdict(&mut self, flight_id: &str) -> Result<Option<String>> {
+        let target: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT target_date FROM flight_watches WHERE id = ?1",
+                [flight_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(storage)?
+            .flatten();
         let mut stmt = self
             .conn
             .prepare_cached(
-                "SELECT price_minor, verdict FROM flight_fares
+                "SELECT price_minor, verdict, depart_date FROM flight_fares
                  WHERE flight_id = ?1 AND checked_at = (SELECT MAX(checked_at) FROM flight_fares WHERE flight_id = ?1)
                  ORDER BY depart_date",
             )
             .map_err(storage)?;
         let rows = stmt
             .query_map([flight_id], |r| {
-                Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, Option<String>>(1)?))
+                Ok((
+                    r.get::<_, Option<i64>>(0)?,
+                    r.get::<_, Option<String>>(1)?,
+                    r.get::<_, String>(2)?,
+                ))
             })
             .map_err(storage)?
             .collect::<rusqlite::Result<Vec<_>>>()
             .map_err(storage)?;
-        let prices: Vec<Option<i64>> = rows.iter().map(|(p, _)| *p).collect();
-        Ok(pick_day(&prices).and_then(|i| rows[i].1.clone()))
+        let prices: Vec<Option<i64>> = rows.iter().map(|(p, _, _)| *p).collect();
+        let dates: Vec<&str> = rows.iter().map(|(_, _, d)| d.as_str()).collect();
+        Ok(choose_day(&dates, &prices, target.as_deref()).and_then(|i| rows[i].1.clone()))
     }
 
     fn flight_picks(&mut self, flight_id: &str) -> Result<Vec<i64>> {
+        let target: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT target_date FROM flight_watches WHERE id = ?1",
+                [flight_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(storage)?
+            .flatten();
         let mut stmt = self
             .conn
             .prepare_cached(
-                "SELECT checked_at, price_minor FROM flight_fares WHERE flight_id = ?1 ORDER BY checked_at, depart_date",
+                "SELECT checked_at, price_minor, depart_date FROM flight_fares WHERE flight_id = ?1 ORDER BY checked_at, depart_date",
             )
             .map_err(storage)?;
         let rows = stmt
             .query_map([flight_id], |r| {
-                Ok((r.get::<_, i64>(0)?, r.get::<_, Option<i64>>(1)?))
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, Option<i64>>(1)?,
+                    r.get::<_, String>(2)?,
+                ))
             })
             .map_err(storage)?
             .collect::<rusqlite::Result<Vec<_>>>()
@@ -659,8 +691,9 @@ impl UnitOfWork for Uow<'_> {
         Ok(rows
             .chunk_by(|a, b| a.0 == b.0)
             .filter_map(|check| {
-                let prices: Vec<Option<i64>> = check.iter().map(|(_, p)| *p).collect();
-                pick_day(&prices).and_then(|i| prices[i])
+                let prices: Vec<Option<i64>> = check.iter().map(|(_, p, _)| *p).collect();
+                let dates: Vec<&str> = check.iter().map(|(_, _, d)| d.as_str()).collect();
+                choose_day(&dates, &prices, target.as_deref()).and_then(|i| prices[i])
             })
             .collect())
     }

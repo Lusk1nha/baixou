@@ -3,7 +3,7 @@
 use kernel::iso_utc;
 use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
-use watch::{FLIGHT_EVERY_MS, Result, pick_day};
+use watch::{FLIGHT_EVERY_MS, Result, choose_day};
 
 use crate::Database;
 
@@ -17,6 +17,8 @@ pub struct FlightView {
     pub window_start: String,
     pub window_end: String,
     pub trip_days: Option<i64>,
+    /// The departure date the person wants; `None` for watches from before exact dates.
+    pub target_date: Option<String>,
     pub depart_after: Option<String>,
     pub passengers: i64,
     /// `healthy | stale | blocked | price_not_found`.
@@ -35,6 +37,8 @@ pub struct FlightDayView {
     pub depart_date: String,
     pub return_date: Option<String>,
     pub fare: Option<FareView>,
+    /// `read | not_found | blocked | network`: why `fare` is empty.
+    pub outcome: String,
     /// Every flight kept for this date at the last check, cheapest first (empty for the older checks).
     pub options: Vec<FareView>,
 }
@@ -54,6 +58,16 @@ pub struct FareView {
 pub struct FlightPricePoint {
     pub at: String,
     pub price: Option<i64>,
+}
+
+/// The index of the day a check is about (see `watch::choose_day`).
+fn chosen(check: &[Row], target: Option<&str>) -> Option<usize> {
+    let prices: Vec<Option<i64>> = check
+        .iter()
+        .map(|r| r.fare.as_ref().map(|f| f.price))
+        .collect();
+    let dates: Vec<&str> = check.iter().map(|r| r.depart_date.as_str()).collect();
+    choose_day(&dates, &prices, target)
 }
 
 struct Row {
@@ -85,8 +99,7 @@ impl Database {
     }
 }
 
-const WATCH_COLUMNS: &str =
-    "id, origin, destination, window_start, window_end, trip_days, depart_after, passengers";
+const WATCH_COLUMNS: &str = "id, origin, destination, window_start, window_end, trip_days, depart_after, passengers, target_date";
 
 fn watch_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<FlightView> {
     Ok(FlightView {
@@ -98,6 +111,7 @@ fn watch_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<FlightView> {
         trip_days: r.get(5)?,
         depart_after: r.get(6)?,
         passengers: r.get(7)?,
+        target_date: r.get(8)?,
         health: "stale",
         last_checked_at: None,
         verdict: None,
@@ -159,11 +173,10 @@ impl Database {
             let checks = rows(c, id)?
                 .chunk_by(|a, b| a.checked_at == b.checked_at)
                 .map(|check| {
-                    let prices: Vec<Option<i64>> =
-                        check.iter().map(|r| r.fare.as_ref().map(|f| f.price)).collect();
                     FlightCheckView {
                         at: iso_utc(check[0].checked_at),
-                        verdict: pick_day(&prices).and_then(|i| check[i].verdict.clone()),
+                        verdict: chosen(check, summary.target_date.as_deref())
+                            .and_then(|i| check[i].verdict.clone()),
                         days: check.iter().map(day_view).collect(),
                     }
                 })
@@ -196,6 +209,7 @@ fn day_view(r: &Row) -> FlightDayView {
         depart_date: r.depart_date.clone(),
         return_date: r.return_date.clone(),
         fare: r.fare.clone(),
+        outcome: r.outcome.clone(),
         options: Vec::new(),
     }
 }
@@ -255,24 +269,17 @@ fn fill(c: &Connection, mut view: FlightView, now: i64) -> rusqlite::Result<Flig
     let rows = rows(c, &view.id)?;
     // ponytail: every check is read to draw the history; keep the last N checks if a watch runs for years.
     for check in rows.chunk_by(|a, b| a.checked_at == b.checked_at) {
-        let prices: Vec<Option<i64>> = check
-            .iter()
-            .map(|r| r.fare.as_ref().map(|f| f.price))
-            .collect();
         view.history.push(FlightPricePoint {
             at: iso_utc(check[0].checked_at),
-            price: pick_day(&prices).and_then(|i| prices[i]),
+            price: chosen(check, view.target_date.as_deref())
+                .and_then(|i| check[i].fare.as_ref().map(|f| f.price)),
         });
     }
     let Some(last) = rows.chunk_by(|a, b| a.checked_at == b.checked_at).last() else {
         return Ok(view);
     };
     let checked_at = last[0].checked_at;
-    let prices: Vec<Option<i64>> = last
-        .iter()
-        .map(|r| r.fare.as_ref().map(|f| f.price))
-        .collect();
-    let chosen = pick_day(&prices).map(|i| &last[i]);
+    let chosen = chosen(last, view.target_date.as_deref()).map(|i| &last[i]);
     view.health = if now - checked_at > 2 * FLIGHT_EVERY_MS {
         "stale"
     } else if chosen.is_some() {

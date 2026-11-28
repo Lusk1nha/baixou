@@ -11,8 +11,8 @@ use source_flights::GoogleFlights;
 use source_store::{StoreSource, TcpProbe};
 use storage_sqlite::Database;
 use watch::{
-    Candidate, EventSink, MatchJudge, NewFlight, NewItem, Opinion, Polite, Ports, Seed, Watch,
-    WatchEvent,
+    Candidate, EventSink, MatchJudge, NewFlight, NewItem, Opinion, Polite, Ports, Seed, Trip,
+    Watch, WatchEvent,
 };
 
 struct Quiet;
@@ -124,17 +124,24 @@ async fn fake_store_and_a_real_store_end_to_end() {
         .unwrap_or_else(|e| panic!("{e}"));
     println!("SEARCH {report:?}");
 
-    // Flights (Phase 7): one real search on Google Flights, a single date (S3's route).
+    // Flights (Phase 7, exact dates): the owner's trip through the picked airports' codes (spike S8): out 4 Feb, back
+    // 10 Feb 2027, one day of slack either side, leaving after 18h.
     let flight = watch
-        .add_flight(NewFlight {
-            origin: "São Paulo (GRU)".into(),
-            destination: "Salvador".into(),
-            window_start: "2027-01-27".into(),
-            window_end: "2027-01-27".into(),
-            trip_days: None,
-            depart_after: Some("18:00".into()),
-            passengers: 1,
-        })
+        .add_flight(
+            NewFlight::around(
+                Trip {
+                    origin: "São Paulo (GRU)".into(),
+                    destination: "Calama (CJC)".into(),
+                    depart_date: "2027-02-04".into(),
+                    return_date: Some("2027-02-10".into()),
+                    flex_days: 1,
+                    depart_after: Some("18:00".into()),
+                    passengers: 1,
+                },
+                clock.now_ms(),
+            )
+            .unwrap_or_else(|e| panic!("{e}")),
+        )
         .unwrap_or_else(|e| panic!("{e}"));
     watch
         .check_flight(&flight)

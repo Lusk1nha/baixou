@@ -259,3 +259,16 @@ stored and nothing leaves the machine with Ollama; with a hosted endpoint those 
 listings, as before). The judge still only ticks or unticks probable ones. **Revisit when:** a wrong tick follows from an
 example (then examples only from the same store or category), or a larger model makes the examples useless. With
 `qwen2.5:14b` they help more, not less: 12 of 17 without, 16 of 17 with, no false "same" (now the suggested model).
+
+## D31 — A flight watch is the dates the person wants; the window around them is the plus
+
+D23 modelled a watch as a window of departure dates plus a fixed trip length, and picked the earliest date near the
+cheapest. The owner's real trip (GRU → Calama, out 4 Feb, back 10 Feb) is one pair of dates, so the form turned it into a
+7-day window and the page led with another day. Now a watch holds the wanted departure (`target_date`), the trip length
+follows the return date, and 0–3 days of slack either side are searched for comparison only: the pick, the alerts and the
+chart follow the wanted date; a cheaper neighbour is a hint. Places are picked from a bundled airport list and the query
+carries the code as `XXX airport` (spike S8: a city name can mean another place, `Roma` found no fares, `Rome` did; a bare `CJC`
+is not understood, `CJC airport` is). Watches made before keep the early-pick rule (`target_date` NULL). **Revisit when:** the
+list lacks an airport people need (then a free-text fallback sent as typed), Google changes how it reads `XXX airport`, or
+the sales horizon is measured (now 330 days, a guess between 310 listed and 352 not).
+

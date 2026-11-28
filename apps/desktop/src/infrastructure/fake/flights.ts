@@ -1,5 +1,6 @@
 import {
   addDays,
+  daysBetween,
   pickDay,
   type AddFlightInput,
   type FlightDay,
@@ -32,6 +33,7 @@ const days = (start: string, tripDays: number | null, fares: (FlightFare | null)
     return {
       departDate,
       returnDate: tripDays === null ? null : addDays(departDate, tripDays),
+      outcome: f ? 'read' : 'not_found',
       fare: f,
       // A pricier, earlier flight too, so the page's list of flights has something to show in the demo.
       options: f ? [f, { ...f, price: f.price + 25_000, departs: '09:15', arrives: '23:50' }] : [],
@@ -45,9 +47,10 @@ export function seedFlights(rand: Rand, now: number): FlightWatch[] {
     {
       id: 'calama',
       origin: 'São Paulo (GRU)',
-      destination: 'Calama',
-      windowStart: '2027-02-04',
-      windowEnd: '2027-02-04',
+      destination: 'Calama (CJC)',
+      targetDate: '2027-02-04',
+      windowStart: '2027-02-03',
+      windowEnd: '2027-02-05',
       tripDays: 6,
       departAfter: '19:00',
       passengers: 1,
@@ -55,13 +58,18 @@ export function seedFlights(rand: Rand, now: number): FlightWatch[] {
       lastCheckedAt: checked,
       verdict: 'normal',
       verdictAmount: null,
-      days: days('2027-02-04', 6, [fare(321_200, 'LATAM', 1, '19:30', '06:39')]),
+      days: days('2027-02-03', 6, [
+        fare(298_400, 'LATAM', 1, '19:30', '06:39'),
+        fare(321_200, 'LATAM', 1, '19:30', '06:39'),
+        fare(367_900, 'LATAM', 1, '22:45', '07:09'),
+      ]),
       history: history(rand, now, 321_200),
     },
     {
       id: 'roma',
       origin: 'São Paulo (GRU)',
       destination: 'Roma (FCO)',
+      targetDate: null,
       windowStart: '2027-10-01',
       windowEnd: '2027-10-07',
       tripDays: 10,
@@ -86,6 +94,7 @@ export function seedFlights(rand: Rand, now: number): FlightWatch[] {
       id: 'salvador',
       origin: 'São Paulo (GRU)',
       destination: 'Salvador (SSA)',
+      targetDate: '2027-01-27',
       windowStart: '2027-01-27',
       windowEnd: '2027-01-27',
       tripDays: null,
@@ -105,8 +114,11 @@ const airlines = ['LATAM', 'Gol', 'Azul', 'Iberia', 'TAP', 'Air Europa'];
 
 /** A new watch after its first search: one believable fare per date, some dates with nothing after the time filter. */
 export function searchFlight(rand: Rand, now: number, input: AddFlightInput): FlightWatch {
-  const length = (Date.parse(input.windowEnd) - Date.parse(input.windowStart)) / (24 * HOUR) + 1;
-  const base = (input.tripDays === null ? 60_000 : 150_000) + Math.round(rand() * 300_000);
+  const start = addDays(input.departDate, -input.flexDays);
+  const length = input.flexDays * 2 + 1;
+  const tripDays =
+    input.returnDate === null ? null : daysBetween(input.departDate, input.returnDate);
+  const base = (tripDays === null ? 60_000 : 150_000) + Math.round(rand() * 300_000);
   const fares = Array.from({ length }, () =>
     rand() < 0.12
       ? null
@@ -118,27 +130,29 @@ export function searchFlight(rand: Rand, now: number, input: AddFlightInput): Fl
           '18:05',
         ),
   );
-  const first = fares.find((f) => f !== null);
+  const wanted = fares[input.flexDays] ?? null;
   return {
-    ...input,
     id: `flight-${Math.round(now)}`,
-    health: first ? 'healthy' : 'price_not_found',
+    origin: input.origin,
+    destination: input.destination,
+    targetDate: input.departDate,
+    windowStart: start,
+    windowEnd: addDays(input.departDate, input.flexDays),
+    tripDays,
+    departAfter: input.departAfter,
+    passengers: input.passengers,
+    health: wanted ? 'healthy' : 'price_not_found',
     lastCheckedAt: iso(now),
-    verdict: first ? 'normal' : null,
+    verdict: wanted ? 'normal' : null,
     verdictAmount: null,
-    days: days(input.windowStart, input.tripDays, fares),
-    history: [
-      {
-        at: iso(now),
-        price: first ? Math.min(...fares.flatMap((f) => (f ? [f.price] : []))) : null,
-      },
-    ],
+    days: days(start, tripDays, fares),
+    history: [{ at: iso(now), price: wanted?.price ?? null }],
   };
 }
 
 /** The flight page from the card: each history point becomes a check whose dates moved with the chosen price. */
 export function flightDetail(flight: FlightWatch): FlightDetail {
-  const chosen = pickDay(flight.days)?.pick.fare?.price ?? null;
+  const chosen = pickDay(flight.days, flight.targetDate)?.pick.fare?.price ?? null;
   const checks = flight.history.map((point, i) => {
     const ratio = point.price === null || chosen === null ? 1 : point.price / chosen;
     const last = i === flight.history.length - 1;

@@ -18,7 +18,8 @@ import { ErrorState } from '@/shared/ui/states/ErrorState';
 
 import { FlightChart } from '../components/FlightChart';
 import { FlightDates } from '../components/FlightDates';
-import { Verdict } from '../components/FlightCard';
+import { DealBadge } from '../components/Deal';
+import { dealFor, dealReasons, noFareText } from '../components/deal';
 import { summary } from '../components/flight-summary';
 import { useFlight } from '../../application/flight-queries';
 import { flightsStrings as s } from '../../strings';
@@ -71,8 +72,9 @@ export function FlightPage({ id }: { id: string }) {
   }
 
   const flight = query.data;
-  const chosen = pickDay(flight.days);
+  const chosen = pickDay(flight.days, flight.targetDate);
   const fare = chosen?.pick.fare ?? null;
+  const deal = fare ? dealFor(flight, fare.price) : null;
 
   return (
     <>
@@ -94,7 +96,7 @@ export function FlightPage({ id }: { id: string }) {
             {fare && chosen ? (
               <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground">{s.best}</p>
+                  <p className="text-xs font-medium text-muted-foreground">{s.yourDates}</p>
                   <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">
                     {formatMoneyShort(fare.price)}
                   </p>
@@ -106,21 +108,37 @@ export function FlightPage({ id }: { id: string }) {
                     {' · '}
                     {[fare.airline, s.stops(fare.stops), s.leaves(fare.departs)].join(' · ')}
                   </p>
-                  {chosen.cheapest !== chosen.pick && chosen.cheapest.fare ? (
+                  {flight.targetDate !== null &&
+                  chosen.cheapest !== chosen.pick &&
+                  chosen.cheapest.fare ? (
                     <p className="mt-2 text-xs text-muted-foreground">
-                      {s.earlier(
+                      {s.nearby.cheaper(
                         formatCalendarDay(chosen.cheapest.departDate),
                         formatMoney(fare.price - chosen.cheapest.fare.price),
                       )}
                     </p>
                   ) : null}
                 </div>
-                <Verdict flight={flight} />
+                {deal ? (
+                  <div className="max-w-xs space-y-1.5 sm:text-right">
+                    <DealBadge deal={deal} />
+                    {dealReasons(deal, flight.verdictAmount).map((line) => (
+                      <p key={line} className="text-xs text-muted-foreground">
+                        {line}
+                      </p>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             ) : (
-              <p className="mt-5 text-sm text-muted-foreground">
-                {flight.lastCheckedAt === null ? s.searching : s.noFare}
-              </p>
+              <div className="mt-5">
+                <p className="text-sm font-medium">
+                  {flight.lastCheckedAt === null ? s.searching : s.noFare}
+                </p>
+                {flight.lastCheckedAt === null ? null : (
+                  <p className="mt-0.5 text-sm text-muted-foreground">{noFareText(flight)}</p>
+                )}
+              </div>
             )}
             <p className="mt-4 flex flex-wrap items-center gap-3 border-t pt-3 text-xs text-muted-foreground">
               <HealthBadge health={flight.health} />
@@ -134,12 +152,17 @@ export function FlightPage({ id }: { id: string }) {
             checks={flight.checks}
             dates={flight.days.map((d) => d.departDate)}
             picked={chosen?.pick.departDate ?? null}
+            targetDate={flight.targetDate}
           />
         </Rise>
 
         {flight.days.length > 0 ? (
           <Rise>
-            <FlightDates days={flight.days} departAfter={flight.departAfter} />
+            <FlightDates
+              days={flight.days}
+              departAfter={flight.departAfter}
+              targetDate={flight.targetDate}
+            />
           </Rise>
         ) : null}
 

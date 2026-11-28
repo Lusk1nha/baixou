@@ -29,10 +29,71 @@ pub struct NewFlight {
     pub window_end: String,
     /// Days between going and coming back; `None` for one way.
     pub trip_days: Option<u16>,
+    /// The departure date the person wants; the rest of the window is the "plus". `None` for watches made before
+    /// exact dates existed (they keep the early-pick rule).
+    pub target_date: Option<String>,
     /// Only flights leaving at or after this local time, `HH:MM`.
     pub depart_after: Option<String>,
     /// Adults.
     pub passengers: u8,
+}
+
+/// Most days around the wanted date that are also searched (7 searches at most: [`MAX_WINDOW_DAYS`]).
+pub const MAX_FLEX_DAYS: u8 = 3;
+
+/// What the person asked for, before it becomes a window: exact dates plus slack.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Trip {
+    /// City or airport, as typed or picked.
+    pub origin: String,
+    /// City or airport.
+    pub destination: String,
+    /// The departure date wanted, `YYYY-MM-DD`.
+    pub depart_date: String,
+    /// The return date wanted; `None` for one way.
+    pub return_date: Option<String>,
+    /// Days searched either side of the departure (at most [`MAX_FLEX_DAYS`]).
+    pub flex_days: u8,
+    /// Only flights leaving at or after this local time, `HH:MM`.
+    pub depart_after: Option<String>,
+    /// Adults.
+    pub passengers: u8,
+}
+
+impl NewFlight {
+    /// The exact dates a person asked for, plus `flex_days` either side as the "plus": the target is the departure
+    /// date, the window reaches `flex_days` around it (never into the past), and the trip length follows the return.
+    ///
+    /// # Errors
+    /// `InvalidInput` naming the field.
+    pub fn around(trip: Trip, now: i64) -> Result<Self> {
+        let depart = day_number(&trip.depart_date).ok_or(WatchError::InvalidInput("date"))?;
+        let trip_days = match trip.return_date.as_deref() {
+            None => None,
+            Some(back) => {
+                let back = day_number(back).ok_or(WatchError::InvalidInput("date"))?;
+                Some(
+                    u16::try_from(back - depart)
+                        .map_err(|_| WatchError::InvalidInput("trip_days"))?,
+                )
+            }
+        };
+        if trip.flex_days > MAX_FLEX_DAYS {
+            return Err(WatchError::InvalidInput("window"));
+        }
+        let flex = i64::from(trip.flex_days);
+        let start = (depart - flex).max(now.div_euclid(DAY_MS)).min(depart);
+        Ok(Self {
+            origin: trip.origin,
+            destination: trip.destination,
+            window_start: date_of(start),
+            window_end: date_of(depart + flex),
+            trip_days,
+            target_date: Some(trip.depart_date),
+            depart_after: trip.depart_after,
+            passengers: trip.passengers,
+        })
+    }
 }
 
 /// Active or archived (never deleted).
@@ -110,6 +171,13 @@ impl FlightWatch {
         if !(0..MAX_WINDOW_DAYS).contains(&(end - start)) {
             return Err(WatchError::InvalidInput("window"));
         }
+        if route
+            .target_date
+            .as_deref()
+            .is_some_and(|t| day_number(t).is_none_or(|t| !(start..=end).contains(&t)))
+        {
+            return Err(WatchError::InvalidInput("date"));
+        }
         if route.trip_days.is_some_and(|d| !(1..=60).contains(&d)) {
             return Err(WatchError::InvalidInput("trip_days"));
         }
@@ -128,7 +196,8 @@ impl FlightWatch {
         })
     }
 
-    /// One search per departure date of the window, with its return date.
+    /// One search per departure date of the window, with its return date; the wanted date goes first, so a block
+    /// in the middle of the window never costs the one date that matters.
     #[must_use]
     pub fn searches(&self) -> Vec<FlightQuery> {
         let (Some(start), Some(end)) = (
@@ -137,7 +206,11 @@ impl FlightWatch {
         ) else {
             return Vec::new();
         };
-        (start..=end)
+        let first = self.route.target_date.as_deref().and_then(day_number);
+        let order = first
+            .into_iter()
+            .chain((start..=end).filter(move |d| Some(*d) != first));
+        order
             .map(|day| FlightQuery {
                 origin: self.route.origin.clone(),
                 destination: self.route.destination.clone(),
@@ -275,6 +348,19 @@ pub fn pick_day(prices: &[Option<i64>]) -> Option<usize> {
         .position(|p| p.is_some_and(|p| p * 100 <= cheapest * (100 + PREFER_EARLY_PERCENT)))
 }
 
+/// The day a check is about: the wanted date when the watch has one (`None` when that date has no fare, so the
+/// screen says so instead of quietly showing another day), else [`pick_day`]. `dates` and `prices` are parallel.
+#[must_use]
+pub fn choose_day(dates: &[&str], prices: &[Option<i64>], target: Option<&str>) -> Option<usize> {
+    match target {
+        Some(t) => dates
+            .iter()
+            .position(|d| *d == t)
+            .filter(|i| prices.get(*i).is_some_and(Option::is_some)),
+        None => pick_day(prices),
+    }
+}
+
 /// How many of a date's flights are kept (the cheapest ones): enough to compare, not a copy of the page.
 pub const LISTED_PER_DATE: usize = 10;
 
@@ -344,6 +430,7 @@ mod tests {
             window_start: "2027-10-01".into(),
             window_end: "2027-10-07".into(),
             trip_days: Some(10),
+            target_date: None,
             depart_after: None,
             passengers: 1,
         }
@@ -357,6 +444,59 @@ mod tests {
         assert_eq!(searches[0].depart_date, "2027-10-01");
         assert_eq!(searches[6].return_date.as_deref(), Some("2027-10-17"));
         assert_eq!(flight.next_check_at, NOW + FLIGHT_EVERY_MS);
+    }
+
+    fn trip(depart: &str, back: Option<&str>, flex: u8) -> Trip {
+        Trip {
+            origin: "São Paulo (GRU)".into(),
+            destination: "Calama (CJC)".into(),
+            depart_date: depart.into(),
+            return_date: back.map(Into::into),
+            flex_days: flex,
+            depart_after: None,
+            passengers: 1,
+        }
+    }
+
+    #[test]
+    fn exact_dates_search_the_wanted_day_first_and_flex_days_around() {
+        // The owner's trip: out 4 Feb, back 10 Feb, one day of slack either side.
+        let route = |flex| NewFlight::around(trip("2027-02-04", Some("2027-02-10"), flex), NOW);
+        let exact = FlightWatch::new("f".into(), route(0).unwrap_or_else(|e| panic!("{e}")), NOW)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let q = exact.searches();
+        assert_eq!(q.len(), 1);
+        assert_eq!(
+            (q[0].depart_date.as_str(), q[0].return_date.as_deref()),
+            ("2027-02-04", Some("2027-02-10"))
+        );
+        let flex = FlightWatch::new("f".into(), route(1).unwrap_or_else(|e| panic!("{e}")), NOW)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let dates: Vec<_> = flex.searches().into_iter().map(|q| q.depart_date).collect();
+        assert_eq!(dates, ["2027-02-04", "2027-02-03", "2027-02-05"]);
+        assert!(matches!(route(4), Err(WatchError::InvalidInput("window"))));
+        // Back before going is not a trip.
+        let bad = NewFlight::around(trip("2027-02-10", Some("2027-02-04"), 0), NOW);
+        assert!(matches!(bad, Err(WatchError::InvalidInput("trip_days"))));
+    }
+
+    #[test]
+    fn flex_never_reaches_into_the_past() {
+        let near =
+            NewFlight::around(trip("2026-11-28", None, 3), NOW).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(near.window_start, "2026-11-27");
+    }
+
+    #[test]
+    fn the_wanted_day_is_the_pick_even_when_a_neighbour_is_cheaper() {
+        let dates = ["2027-02-03", "2027-02-04", "2027-02-05"];
+        let prices = [Some(250_000), Some(300_000), Some(280_000)];
+        assert_eq!(choose_day(&dates, &prices, Some("2027-02-04")), Some(1));
+        assert_eq!(
+            choose_day(&dates, &[Some(1), None, Some(1)], Some("2027-02-04")),
+            None
+        );
+        assert_eq!(choose_day(&dates, &prices, None), Some(0));
     }
 
     #[test]

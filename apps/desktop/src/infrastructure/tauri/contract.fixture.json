@@ -632,7 +632,8 @@
               "departs": "20:55",
               "arrives": "23:15"
             }
-          ]
+          ],
+          "outcome": "read"
         }
       ],
       "history": [
@@ -640,7 +641,8 @@
           "at": "2026-11-28T15:33:40.422Z",
           "price": 31500
         }
-      ]
+      ],
+      "targetDate": "2027-01-27"
     }
   ],
   "flight": {
@@ -738,7 +740,8 @@
             "departs": "20:55",
             "arrives": "23:15"
           }
-        ]
+        ],
+        "outcome": "read"
       }
     ],
     "history": [
@@ -762,7 +765,8 @@
               "departs": "22:05",
               "arrives": "00:25"
             },
-            "options": []
+            "options": [],
+            "outcome": "read"
           }
         ]
       }
@@ -774,6 +778,246 @@
         "price": 31500,
         "previousPrice": 11600
       }
-    ]
+    ],
+    "targetDate": "2027-01-27"
+  },
+  "flightExact": {
+    "id": "01a22439-ba04-7341-81b0-53f5cc9969ec",
+    "origin": "São Paulo (GRU)",
+    "destination": "Calama (CJC)",
+    "windowStart": "2027-02-03",
+    "windowEnd": "2027-02-05",
+    "tripDays": 6,
+    "targetDate": "2027-02-04",
+    "departAfter": "18:00",
+    "passengers": 1,
+    "health": "healthy",
+    "lastCheckedAt": "2026-11-28T22:15:14.101Z",
+    "verdict": "normal",
+    "verdictAmount": null,
+    "days": [
+      {
+        "departDate": "2027-02-03",
+        "returnDate": "2027-02-09",
+        "fare": {
+          "price": 288000,
+          "airline": "LATAM",
+          "stops": 1,
+          "departs": "18:00",
+          "arrives": "06:47"
+        },
+        "outcome": "read",
+        "options": [
+          {
+            "price": 288000,
+            "airline": "LATAM",
+            "stops": 1,
+            "departs": "07:10",
+            "arrives": "16:46"
+          },
+          {
+            "price": 288000,
+            "airline": "LATAM",
+            "stops": 1,
+            "departs": "18:00",
+            "arrives": "06:47"
+          },
+          {
+            "price": 308000,
+            "airline": "LATAM",
+            "stops": 1,
+            "departs": "07:10",
+            "arrives": "16:33"
+          },
+          {
+            "price": 313500,
+            "airline": "LATAM",
+            "stops": 1,
+            "departs": "10:40",
+            "arrives": "19:44"
+          },
+          {
+            "price": 313500,
+            "airline": "LATAM",
+            "stops": 1,
+            "departs": "13:25",
+            "arrives": "22:01"
+          }
+        ]
+      },
+      {
+        "departDate": "2027-02-04",
+        "returnDate": "2027-02-10",
+        "fare": {
+          "price": 312400,
+          "airline": "LATAM",
+          "stops": 1,
+          "departs": "19:30",
+          "arrives": "08:08"
+        },
+        "outcome": "read",
+        "options": [
+          {
+            "price": 312400,
+            "airline": "LATAM",
+            "stops": 1,
+            "departs": "08:40",
+            "arrives": "17:41"
+          },
+          {
+            "price": 312400,
+            "airline": "LATAM",
+            "stops": 1,
+            "departs": "19:30",
+            "arrives": "08:08"
+          },
+          {
+            "price": 324100,
+            "airline": "LATAM",
+            "stops": 1,
+            "departs": "07:10",
+            "arrives": "16:28"
+          },
+          {
+            "price": 324100,
+            "airline": "LATAM",
+            "stops": 1,
+            "departs": "13:25",
+            "arrives": "23:08"
+          },
+          {
+            "price": 335700,
+            "airline": "LATAM",
+            "stops": 1,
+            "departs": "10:40",
+            "arrives": "20:34"
+          },
+          {
+            "price": 361200,
+            "airline": "LATAM",
+            "stops": 1,
+            "departs": "22:45",
+            "arrives": "07:10"
+          }
+        ]
+      },
+      {
+        "departDate": "2027-02-05",
+        "returnDate": "2027-02-11",
+        "fare": {
+          "price": 331800,
+          "airline": "LATAM",
+          "stops": 1,
+          "departs": "18:00",
+          "arrives": "09:08"
+        },
+        "outcome": "read",
+        "options": [
+          {
+            "price": 331800,
+            "airline": "LATAM",
+            "stops": 1,
+            "departs": "18:00",
+            "arrives": "09:08"
+          },
+          {
+            "price": 348500,
+            "airline": "LATAM",
+            "stops": 1,
+            "departs": "07:10",
+            "arrives": "17:02"
+          },
+          {
+            "price": 348500,
+            "airline": "LATAM",
+            "stops": 1,
+            "departs": "18:00",
+            "arrives": "06:40"
+          },
+          {
+            "price": 386200,
+            "airline": "LATAM",
+            "stops": 1,
+            "departs": "08:40",
+            "arrives": "17:02"
+          },
+          {
+            "price": 409400,
+            "airline": "LATAM",
+            "stops": 1,
+            "departs": "10:40",
+            "arrives": "20:19"
+          },
+          {
+            "price": 409400,
+            "airline": "LATAM",
+            "stops": 1,
+            "departs": "13:25",
+            "arrives": "23:01"
+          },
+          {
+            "price": 409400,
+            "airline": "LATAM",
+            "stops": 1,
+            "departs": "21:30",
+            "arrives": "06:40"
+          }
+        ]
+      }
+    ],
+    "history": [
+      {
+        "at": "2026-11-28T22:15:14.101Z",
+        "price": 312400
+      }
+    ],
+    "checks": [
+      {
+        "at": "2026-11-28T22:15:14.101Z",
+        "verdict": "normal",
+        "days": [
+          {
+            "departDate": "2027-02-03",
+            "returnDate": "2027-02-09",
+            "fare": {
+              "price": 288000,
+              "airline": "LATAM",
+              "stops": 1,
+              "departs": "18:00",
+              "arrives": "06:47"
+            },
+            "outcome": "read",
+            "options": []
+          },
+          {
+            "departDate": "2027-02-04",
+            "returnDate": "2027-02-10",
+            "fare": {
+              "price": 312400,
+              "airline": "LATAM",
+              "stops": 1,
+              "departs": "19:30",
+              "arrives": "08:08"
+            },
+            "outcome": "read",
+            "options": []
+          },
+          {
+            "departDate": "2027-02-05",
+            "returnDate": "2027-02-11",
+            "fare": {
+              "price": 331800,
+              "airline": "LATAM",
+              "stops": 1,
+              "departs": "18:00",
+              "arrives": "09:08"
+            },
+            "outcome": "read",
+            "options": []
+          }
+        ]
+      }
+    ],
+    "alerts": []
   }
 }

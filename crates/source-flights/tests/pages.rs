@@ -1,6 +1,6 @@
 //! The parser on Google Flights pages saved in spike S3 (2026-11-28, docs/spikes.md).
 
-use source_flights::{for_passengers, read_results, search_url};
+use source_flights::{for_passengers, place_query, read_results, search_url};
 use watch::{FlightOutcome, FlightQuery, FlightVerdict};
 
 fn page(name: &str) -> String {
@@ -118,4 +118,13 @@ fn a_party_of_two_pays_twice_the_one_adult_fare_and_the_verdict_amount_follows()
         for_passengers(FlightOutcome::NotFound, 3),
         FlightOutcome::NotFound
     );
+}
+
+#[test]
+fn a_picked_airport_goes_as_its_code_and_free_text_as_typed() {
+    // S8, 2026-11-28: "Roma" found no fares, "FCO airport" 18; bare "CJC" failed, "CJC airport" found 12.
+    assert_eq!(place_query("Calama (CJC)"), "CJC airport");
+    assert_eq!(place_query(" São Paulo (GRU) "), "GRU airport");
+    assert_eq!(place_query("Calama"), "Calama");
+    assert_eq!(place_query("Foo (bar)"), "Foo (bar)");
 }

@@ -5,9 +5,9 @@ use kernel::new_id;
 
 use crate::{
     AlertKind, FlightDayResult, FlightOutcome, FlightStatus, FlightVerdict, FlightWatch,
-    LISTED_PER_DATE, NewFlight, Result, WatchError, WatchEvent,
+    LISTED_PER_DATE, NewFlight, Result, WatchError, WatchEvent, choose_day,
     domain::flight::{FLIGHT_EVERY_MS, FLIGHT_RETRY_MS},
-    is_new_low, pick_day, verdict_turned_low,
+    is_new_low, verdict_turned_low,
 };
 
 use super::super::Watch;
@@ -68,6 +68,8 @@ impl Watch {
                 break;
             }
         }
+        // The wanted date is searched first; the records and the pick read in date order.
+        days.sort_by(|a, b| a.query.depart_date.cmp(&b.query.depart_date));
         let now = self.clock.now_ms();
         let offline = days.iter().all(|d| d.outcome == "network");
         flight.next_check_at = now
@@ -80,7 +82,9 @@ impl Watch {
             .iter()
             .map(|d| d.fare.as_ref().map(|f| f.price_minor))
             .collect();
-        let chosen = pick_day(&prices).and_then(|i| prices[i]);
+        let dates: Vec<&str> = days.iter().map(|d| d.query.depart_date.as_str()).collect();
+        let pick = choose_day(&dates, &prices, flight.route.target_date.as_deref());
+        let chosen = pick.and_then(|i| prices[i]);
         let mut alerted = false;
         let mut uow = self.storage.begin()?;
         if !offline {
@@ -93,7 +97,7 @@ impl Watch {
                 let previous = earlier.iter().copied().min().unwrap_or(price);
                 uow.insert_flight_alert(id, AlertKind::NewLow, price, previous, now)?;
                 alerted = true;
-            } else if let Some(i) = pick_day(&prices)
+            } else if let Some(i) = pick
                 && let Some(price) = prices[i]
                 && verdict_turned_low(before.as_deref(), days[i].verdict)
             {

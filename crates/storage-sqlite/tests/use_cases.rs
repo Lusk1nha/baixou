@@ -795,6 +795,7 @@ async fn a_flight_window_is_searched_date_by_date_and_the_early_pick_shown() {
         window_start: "2027-02-04".into(),
         window_end: "2027-02-05".into(),
         trip_days: Some(6),
+        target_date: Some("2027-02-04".into()),
         depart_after: Some("19:00".into()),
         passengers: 1,
     }));

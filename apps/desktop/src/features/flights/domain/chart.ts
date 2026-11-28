@@ -4,10 +4,14 @@ import { pickDay, type FlightCheck } from '@/domain';
 export type ChartRow = { at: number; best: number | null } & Record<`d${number}`, number | null>;
 
 /** One row per check. Dates are keyed by their position in the window, so a line follows one departure date. */
-export function chartRows(checks: FlightCheck[], dates: string[]): ChartRow[] {
+export function chartRows(
+  checks: FlightCheck[],
+  dates: string[],
+  targetDate: string | null,
+): ChartRow[] {
   return checks.map((check) => {
     const row: ChartRow = { at: Date.parse(check.at), best: null };
-    const chosen = pickDay(check.days)?.pick.fare?.price;
+    const chosen = pickDay(check.days, targetDate)?.pick.fare?.price;
     row.best = chosen === undefined ? null : chosen / 100;
     dates.forEach((date, i) => {
       const fare = check.days.find((d) => d.departDate === date)?.fare;

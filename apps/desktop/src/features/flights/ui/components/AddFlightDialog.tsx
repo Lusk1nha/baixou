@@ -25,7 +25,6 @@ import {
   FieldSet,
   FieldLegend,
 } from '@/components/ui/field';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import {
   Select,
   SelectContent,
@@ -35,10 +34,8 @@ import {
 } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
-  addDays,
-  MAX_WINDOW_DAYS,
+  MAX_FLEX_DAYS,
   validateFlight,
-  windowLength,
   type AddFlightInput,
   type FlightInputError,
 } from '@/domain';
@@ -47,6 +44,7 @@ import { errorText } from '@/shared/i18n/strings';
 
 import { useAddFlight } from '../../application/flight-queries';
 import { flightsStrings as s } from '../../strings';
+import { AirportPicker } from './AirportPicker';
 
 const f = s.form;
 // Calendar dates travel as `YYYY-MM-DD`; the day picker works with local midnight `Date`s.
@@ -117,7 +115,7 @@ function FlightForm({ onDone }: { onDone: () => void }) {
   const [destination, setDestination] = useState('');
   const [roundTrip, setRoundTrip] = useState(true);
   const [range, setRange] = useState<DateRange | undefined>();
-  const [tripDays, setTripDays] = useState(7);
+  const [flexDays, setFlexDays] = useState(0);
   const [departAfter, setDepartAfter] = useState(ANY);
   const [passengers, setPassengers] = useState(1);
   const [invalid, setInvalid] = useState<FlightInputError | null>(null);
@@ -131,17 +129,16 @@ function FlightForm({ onDone }: { onDone: () => void }) {
       add.reset();
     };
 
-  const windowStart = range?.from ? toDay(range.from) : '';
-  const windowEnd = range?.to ? toDay(range.to) : windowStart;
-  // The picker sets both ends on the first click; until a second, later day is picked the end is still open.
-  const picking = Boolean(windowStart) && windowEnd === windowStart;
-  const reach = picking ? addDays(windowStart, MAX_WINDOW_DAYS - 1) : null;
+  const departDate = range?.from ? toDay(range.from) : '';
+  const returnDate = range?.to ? toDay(range.to) : '';
+  // The picker sets both ends on the first click; until a later day is picked the return is still open.
+  const picking = roundTrip && Boolean(departDate) && returnDate === departDate;
   const input: AddFlightInput = {
-    origin: origin.trim(),
-    destination: destination.trim(),
-    windowStart,
-    windowEnd,
-    tripDays: roundTrip ? tripDays : null,
+    origin,
+    destination,
+    departDate,
+    returnDate: roundTrip ? returnDate : null,
+    flexDays,
     departAfter: departAfter === ANY ? null : departAfter,
     passengers,
   };
@@ -162,62 +159,61 @@ function FlightForm({ onDone }: { onDone: () => void }) {
   };
 
   const error = invalid ? f.errors[invalid] : add.error ? errorText(add.error) : null;
-  const summary = windowStart
+  const summary = departDate
     ? [
-        f.summary.window(formatCalendarDay(windowStart), formatCalendarDay(windowEnd)),
-        roundTrip ? f.summary.back(tripDays) : null,
-        f.summary.searches(windowLength(windowStart, windowEnd)),
+        f.summary.go(formatCalendarDay(departDate)),
+        roundTrip && returnDate && !picking ? f.summary.back(formatCalendarDay(returnDate)) : null,
+        f.summary.searches(flexDays * 2 + 1),
       ]
         .filter(Boolean)
         .join(' · ')
     : f.summary.none;
 
+  const calendar = {
+    locale: ptBR,
+    defaultMonth: range?.from,
+    startMonth: fromDay(today),
+    disabled: { before: fromDay(today) },
+    showOutsideDays: false,
+    className:
+      'bg-transparent p-0 [--cell-size:--spacing(9)] [&_.rdp-caption\\_label]:first-letter:uppercase',
+  } as const;
+
   return (
     <form onSubmit={onSubmit} className="contents" noValidate>
-      <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <FieldGroup className="gap-5">
+      <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-6">
+        {/* On a phone the dates come right after the trip kind: they are what matters most. */}
+        <FieldGroup className="gap-5 max-sm:contents">
           <FieldSet className="gap-2">
             <FieldLegend className="sr-only">{f.route}</FieldLegend>
             <div className="relative">
               <ButtonGroup orientation="vertical" className="w-full">
-                <InputGroup className="h-11 pr-10">
-                  <InputGroupAddon>
-                    <PlaneTakeoff />
-                  </InputGroupAddon>
-                  <InputGroupInput
-                    id="flight-origin"
-                    aria-label={f.origin}
-                    autoFocus
-                    autoComplete="off"
-                    placeholder={f.originPlaceholder}
-                    value={origin}
-                    onChange={(e) => edit(setOrigin)(e.target.value)}
-                  />
-                </InputGroup>
-                <InputGroup className="h-11 pr-10">
-                  <InputGroupAddon>
-                    <PlaneLanding />
-                  </InputGroupAddon>
-                  <InputGroupInput
-                    id="flight-destination"
-                    aria-label={f.destination}
-                    autoComplete="off"
-                    placeholder={f.destinationPlaceholder}
-                    value={destination}
-                    onChange={(e) => edit(setDestination)(e.target.value)}
-                  />
-                </InputGroup>
+                <AirportPicker
+                  label={f.origin}
+                  icon={<PlaneTakeoff />}
+                  value={origin}
+                  onChange={edit(setOrigin)}
+                  placeholder={f.originPlaceholder}
+                  autoFocus
+                />
+                <AirportPicker
+                  label={f.destination}
+                  icon={<PlaneLanding />}
+                  value={destination}
+                  onChange={edit(setDestination)}
+                  placeholder={f.destinationPlaceholder}
+                />
               </ButtonGroup>
               <Button
                 type="button"
                 variant="outline"
                 size="icon-sm"
                 aria-label={f.swap}
-                className="absolute top-1/2 right-2.5 z-10 -translate-y-1/2 rounded-full bg-popover shadow-sm transition-transform active:rotate-180 dark:bg-popover"
+                className="absolute top-1/2 right-9 z-10 -translate-y-1/2 rounded-full bg-popover shadow-sm transition-transform active:rotate-180 dark:bg-popover"
                 onClick={() => {
                   setOrigin(destination);
                   setDestination(origin);
-                  edit(setInvalid)(null);
+                  setInvalid(null);
                 }}
               >
                 <ArrowDownUp />
@@ -230,7 +226,9 @@ function FlightForm({ onDone }: { onDone: () => void }) {
             aria-label={f.trip}
             value={[roundTrip ? 'round' : 'one']}
             onValueChange={(value: string[]) => {
-              if (value[0]) edit(setRoundTrip)(value[0] === 'round');
+              if (!value[0]) return;
+              edit(setRoundTrip)(value[0] === 'round');
+              setRange(undefined);
             }}
             spacing={1}
             className="w-full rounded-xl bg-muted p-1"
@@ -249,16 +247,31 @@ function FlightForm({ onDone }: { onDone: () => void }) {
             </ToggleGroupItem>
           </ToggleGroup>
 
-          <div className="grid grid-cols-2 gap-3">
-            {roundTrip ? (
-              <Stepper
-                label={f.tripDays}
-                value={tripDays}
-                min={1}
-                max={60}
-                onChange={edit(setTripDays)}
-              />
-            ) : null}
+          <Field className="gap-2 max-sm:order-4">
+            <FieldLabel>{f.slack}</FieldLabel>
+            <ToggleGroup
+              aria-label={f.slack}
+              value={[String(flexDays)]}
+              onValueChange={(value: string[]) => {
+                if (value[0]) edit(setFlexDays)(Number(value[0]));
+              }}
+              spacing={1}
+              className="w-full rounded-xl bg-muted p-1"
+            >
+              {Array.from({ length: MAX_FLEX_DAYS + 1 }, (_, n) => (
+                <ToggleGroupItem
+                  key={n}
+                  value={String(n)}
+                  className="h-8 flex-1 text-muted-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs dark:aria-pressed:bg-input/60"
+                >
+                  {f.slackOption(n)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            <FieldDescription className="text-xs">{f.slackHint}</FieldDescription>
+          </Field>
+
+          <div className="grid grid-cols-2 gap-3 max-sm:order-5">
             <Stepper
               label={f.passengers}
               value={passengers}
@@ -266,52 +279,50 @@ function FlightForm({ onDone }: { onDone: () => void }) {
               max={9}
               onChange={edit(setPassengers)}
             />
+            <Field className="gap-2">
+              <FieldLabel htmlFor="flight-after">{f.departAfter}</FieldLabel>
+              <Select
+                items={timeItems}
+                value={departAfter}
+                onValueChange={(value) => {
+                  if (value) edit(setDepartAfter)(value);
+                }}
+              >
+                <SelectTrigger id="flight-after" className="h-9 w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {timeItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
           </div>
-
-          <Field className="gap-2">
-            <FieldLabel htmlFor="flight-after">{f.departAfter}</FieldLabel>
-            <Select
-              items={timeItems}
-              value={departAfter}
-              onValueChange={(value) => {
-                if (value) edit(setDepartAfter)(value);
-              }}
-            >
-              <SelectTrigger id="flight-after" className="h-9 w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {timeItems.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
         </FieldGroup>
 
-        <Field className="gap-2 rounded-xl border p-3 sm:w-fit">
+        <Field className="gap-2 rounded-xl border p-3 max-sm:order-3 sm:w-fit">
           <FieldLabel>{f.dates}</FieldLabel>
-          <Calendar
-            mode="range"
-            locale={ptBR}
-            selected={range}
-            onSelect={edit(setRange)}
-            defaultMonth={range?.from}
-            startMonth={fromDay(today)}
-            disabled={{ before: fromDay(today) }}
-            max={MAX_WINDOW_DAYS - 1}
-            excludeDisabled
-            showOutsideDays={false}
-            modifiers={{
-              outOfReach: (date) => reach !== null && toDay(date) > reach,
-            }}
-            modifiersClassNames={{ outOfReach: 'opacity-40' }}
-            className="bg-transparent p-0 [--cell-size:--spacing(9)] [&_.rdp-caption\_label]:first-letter:uppercase"
-          />
+          {roundTrip ? (
+            <Calendar
+              mode="range"
+              selected={range}
+              onSelect={edit(setRange)}
+              max={60}
+              {...calendar}
+            />
+          ) : (
+            <Calendar
+              mode="single"
+              selected={range?.from}
+              onSelect={(day) => edit(setRange)(day ? { from: day, to: day } : undefined)}
+              {...calendar}
+            />
+          )}
           <FieldDescription className="min-h-8 max-w-63 text-xs">
-            {!windowStart ? f.datesHint.empty : picking ? f.datesHint.picking : null}
+            {!departDate ? f.datesHint.empty : picking ? f.datesHint.picking : null}
           </FieldDescription>
         </Field>
       </div>
@@ -323,9 +334,7 @@ function FlightForm({ onDone }: { onDone: () => void }) {
           ) : (
             <p
               className={
-                windowStart
-                  ? 'text-sm font-medium text-foreground'
-                  : 'text-sm text-muted-foreground'
+                departDate ? 'text-sm font-medium text-foreground' : 'text-sm text-muted-foreground'
               }
             >
               {summary}
@@ -349,7 +358,7 @@ export function AddFlightDialog() {
         <Plus />
         {s.add}
       </DialogTrigger>
-      <DialogContent className="gap-5 p-5 sm:max-w-[44rem]">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto p-5 sm:max-w-[44rem]">
         <DialogHeader className="flex-row items-center gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
             <Plane className="size-5" aria-hidden />
