@@ -180,3 +180,12 @@ devices and breaks D1 (no server), so it is its own decision.
 5. UI for touch: back button, safe areas, bottom navigation, dialogs as sheets, no Ctrl K, store links through an intent.
 6. Distribution: a signed APK (keystore, CI job with SDK and NDK), sideloaded from the release; no Play Store.
 7. Tests on an emulator and a real device: add, check in the background, receive the alert.
+
+## D25 — An update notice, not an auto-updater
+
+The app asks GitHub's releases API once a day (`commands/update.rs`, cached in memory, one `wreq` GET) and, when the
+latest `vX.Y.Z` is newer than the running version, shows a banner on the watchlist with "Baixar" (opens the releases page)
+and "Depois" (hides that version, in `localStorage`). It installs nothing: the person swaps the AppImage (D13, D20).
+A self-updating build needs `tauri-plugin-updater`, a signing key kept as a CI secret and a `latest.json` per release.
+There is no setting to turn the check off. **Revisit when:** more than a handful of people use it (then the updater), or
+anyone minds the daily request (then a switch in Settings).

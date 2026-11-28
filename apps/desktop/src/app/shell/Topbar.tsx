@@ -78,7 +78,7 @@ function Logo() {
   return (
     <Link
       to="/"
-      className="flex items-center gap-2.5 rounded-xl font-heading text-xl font-extrabold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="flex shrink-0 items-center gap-2.5 rounded-xl font-heading text-xl font-extrabold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <img
         src={capivaraLogo}
@@ -98,9 +98,9 @@ function DesktopTopbar() {
   const toggleTheme = useToggleTheme();
 
   return (
-    <header className="hidden h-16 shrink-0 items-center gap-8 border-b bg-sidebar/80 px-6 backdrop-blur-xl md:flex">
+    <header className="hidden h-16 shrink-0 items-center gap-4 border-b bg-sidebar/80 px-6 backdrop-blur-xl md:flex lg:gap-8">
       <Logo />
-      <nav className="flex items-center gap-1">
+      <nav className="flex shrink-0 items-center gap-1">
         {navItems.map(({ to, label }) => {
           const active = isActive(to, path);
           return (
@@ -127,15 +127,18 @@ function DesktopTopbar() {
           );
         })}
       </nav>
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex min-w-0 shrink-0 items-center gap-2">
         <button
           type="button"
           onClick={() => openSearch(true)}
-          className="flex h-10 w-80 items-center gap-2 rounded-xl border bg-background px-3.5 text-sm text-muted-foreground transition-colors outline-none hover:border-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/50"
+          aria-label={strings.nav.search}
+          className="flex h-10 w-10 items-center justify-center gap-2 rounded-xl border bg-background text-sm text-muted-foreground transition-colors outline-none hover:border-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/50 lg:w-64 lg:justify-start lg:px-3.5 xl:w-80"
         >
           <Search className="size-4" aria-hidden />
-          <span>{strings.nav.search}</span>
-          <kbd className="ml-auto rounded border bg-muted px-1.5 font-sans text-[10px]">Ctrl K</kbd>
+          <span className="hidden lg:inline">{strings.nav.search}</span>
+          <kbd className="ml-auto hidden rounded border bg-muted px-1.5 font-sans text-[10px] lg:inline">
+            Ctrl K
+          </kbd>
         </button>
         <button
           type="button"

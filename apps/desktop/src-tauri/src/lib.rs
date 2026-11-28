@@ -23,7 +23,7 @@ use tauri_plugin_autostart::MacosLauncher;
 use watch::{Polite, Ports, Watch};
 
 use background::{Status, TauriEvents};
-use commands::{alerts, flights, items, pages, settings, settings::SavedJudge, stores};
+use commands::{alerts, flights, items, pages, settings, settings::SavedJudge, stores, update};
 use state::AppState;
 
 /// Started by the OS at login: stay in the tray.
@@ -141,6 +141,8 @@ pub fn run() -> tauri::Result<()> {
             settings::send_test_notification,
             settings::get_diagnostics,
             pages::open_page,
+            update::check_update,
+            update::open_update_page,
         ])
         .run(tauri::generate_context!())
 }

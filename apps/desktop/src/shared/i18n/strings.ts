@@ -8,6 +8,13 @@ export const strings = {
     settings: 'Configurações',
     search: 'Buscar',
   },
+  update: {
+    title: (latest: string) => `O Baixou ${latest} já está disponível`,
+    body: (current: string) =>
+      `Você está na ${current}. Baixe a nova, feche o Baixou pelo ícone da bandeja e troque o arquivo. Seus dados ficam.`,
+    download: 'Baixar',
+    later: 'Depois',
+  },
   theme: {
     label: 'Tema',
     system: 'Sistema',

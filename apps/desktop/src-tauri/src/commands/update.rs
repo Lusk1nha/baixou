@@ -1,0 +1,113 @@
+//! "Is there a newer version?": one GET to GitHub's releases API, at most once a day (cached in memory). It never
+//! downloads or installs anything: the person opens the releases page and swaps the file (docs/ENVIRONMENT.md, D25).
+
+use std::time::Duration;
+
+use kernel::DAY_MS;
+use serde::Serialize;
+use tauri::{AppHandle, State};
+use tauri_plugin_opener::OpenerExt;
+
+use crate::{
+    error::{AppError, CmdResult},
+    state::AppState,
+};
+
+const LATEST_API: &str = "https://api.github.com/repos/Lusk1nha/baixou/releases/latest";
+const RELEASES_PAGE: &str = "https://github.com/Lusk1nha/baixou/releases/latest";
+const CURRENT: &str = env!("CARGO_PKG_VERSION");
+
+/// A newer version than the one running.
+#[derive(Debug, Clone, Serialize)]
+pub struct AppUpdate {
+    pub current: String,
+    pub latest: String,
+}
+
+/// `Some` when GitHub's latest release is newer than this build. An unreachable GitHub is an error the screen
+/// ignores; it is asked again on the next call, not remembered as "up to date".
+#[tauri::command]
+pub async fn check_update(state: State<'_, AppState>) -> CmdResult<Option<AppUpdate>> {
+    let now = state.now();
+    // Held across the request on purpose: two callers at once make one request.
+    let mut cache = state.update.lock().await;
+    if let Some((at, found)) = cache.as_ref()
+        && now - at < DAY_MS
+    {
+        return Ok(found.clone());
+    }
+    let tag = latest_tag()
+        .await
+        .ok_or_else(|| AppError::new("update.unreachable", "github"))?;
+    let found = newer(&tag, CURRENT).then(|| AppUpdate {
+        current: CURRENT.to_owned(),
+        latest: tag.trim_start_matches('v').to_owned(),
+    });
+    *cache = Some((now, found.clone()));
+    Ok(found)
+}
+
+/// Opens the releases page; the address is ours, never one the webview or GitHub's answer chose.
+#[tauri::command]
+pub fn open_update_page(app: AppHandle) -> CmdResult<()> {
+    app.opener()
+        .open_url(RELEASES_PAGE, None::<&str>)
+        .map_err(|e| AppError::new("internal", e.to_string()))
+}
+
+async fn latest_tag() -> Option<String> {
+    let client = wreq::Client::builder()
+        .user_agent("baixou")
+        .timeout(Duration::from_secs(10))
+        .build()
+        .ok()?;
+    let response = client
+        .get(LATEST_API)
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .await
+        .ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    let body: serde_json::Value = serde_json::from_slice(&response.bytes().await.ok()?).ok()?;
+    let tag = body.get("tag_name")?.as_str()?;
+    // Only a plain `vX.Y.Z` is shown to the person: nothing else from the answer reaches the screen.
+    version(tag).map(|[a, b, c]| format!("{a}.{b}.{c}"))
+}
+
+/// `1.2.3` or `v1.2.3`, nothing else (a pre-release or a stray text is not a version to announce).
+fn version(text: &str) -> Option<[u64; 3]> {
+    let mut parts = text.trim().trim_start_matches('v').split('.');
+    let out = [
+        parts.next()?.parse().ok()?,
+        parts.next()?.parse().ok()?,
+        parts.next()?.parse().ok()?,
+    ];
+    parts.next().is_none().then_some(out)
+}
+
+/// Numeric, not alphabetical: 0.10.0 is newer than 0.9.9.
+fn newer(latest: &str, current: &str) -> bool {
+    matches!((version(latest), version(current)), (Some(l), Some(c)) if l > c)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::newer;
+
+    #[test]
+    fn only_a_higher_plain_version_is_news() {
+        assert!(newer("v0.1.1", "0.1.0"));
+        assert!(newer("0.10.0", "0.9.9"), "numbers, not letters");
+        assert!(newer("1.0.0", "0.99.99"));
+        assert!(!newer("0.1.0", "0.1.0"), "same version");
+        assert!(!newer("v0.0.9", "0.1.0"), "older release");
+        assert!(
+            !newer("0.2.0-rc1", "0.1.0"),
+            "a pre-release is not announced"
+        );
+        assert!(!newer("0.2", "0.1.0") && !newer("latest", "0.1.0") && !newer("", "0.1.0"));
+        assert!(!newer("1.0.0.0", "0.1.0"));
+    }
+}

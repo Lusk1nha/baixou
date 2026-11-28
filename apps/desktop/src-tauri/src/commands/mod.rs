@@ -8,3 +8,4 @@ pub mod items;
 pub mod pages;
 pub mod settings;
 pub mod stores;
+pub mod update;

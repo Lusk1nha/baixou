@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type {
   Alert,
+  AppUpdate,
   FlightDetail,
   FlightWatch,
   AlertRule,
@@ -235,6 +236,11 @@ export const diagnostics = z.object({
   pendingAlerts: z.number(),
   databaseBytes: z.number(),
 }) satisfies z.ZodType<Diagnostics>;
+
+export const appUpdate = z.object({
+  current: z.string(),
+  latest: z.string(),
+}) satisfies z.ZodType<AppUpdate>;
 
 /** Commands that return `()` in Rust. */
 export const unit = z.null();

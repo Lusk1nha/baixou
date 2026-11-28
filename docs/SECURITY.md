@@ -15,6 +15,8 @@ and the effort goes into the product instead. The basics that cost almost nothin
   write garbage into the history.
 - **Pages are never rendered as HTML** in the UI; show text only.
 - **A CSP is set** (`tauri.conf.json`): own scripts only, https images (store photos), IPC; `devCsp` adds what Vite needs.
+- **One request that is not to a store:** the daily update check (`GET api.github.com/.../releases/latest`, no data
+  sent). Only a plain `vX.Y.Z` from the answer is used; the page it opens is a constant, never GitHub's `html_url`.
 - **Keep Tauri's defaults** (no `shell`/`fs` plugins exposed to the webview) and add a plugin only when a feature needs it.
 - **Run `pnpm run audit` occasionally** (`pnpm audit --prod` + `cargo audit`; `pnpm audit` alone is pnpm's own command); no CI
   gate. Warnings from Tauri's GTK/DBus stack on Linux are expected and not ours to fix.
