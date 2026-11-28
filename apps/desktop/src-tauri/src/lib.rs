@@ -1,21 +1,35 @@
-//! Composition root of the desktop app: builds every adapter once, injects them into the `Watch` facade, and
-//! exposes use cases and queries as IPC commands (`commands/`). The scheduler and the tray arrive in Phase 4.
+//! Composition root of the desktop app: builds every adapter once, injects them into the `Watch` facade, starts the
+//! background tasks and the tray, and exposes use cases and queries as IPC commands (`commands/`).
 
+mod background;
 mod commands;
 mod error;
 mod logs;
 mod state;
+mod texts;
+mod tray;
 
-use std::{path::PathBuf, sync::Arc};
+use std::{
+    path::PathBuf,
+    sync::{Arc, Mutex},
+};
 
-use kernel::SystemClock;
-use source_store::StoreSource;
+use kernel::{Clock, SystemClock};
+use source_store::{StoreSource, TcpProbe};
 use storage_sqlite::Database;
-use tauri::Manager;
-use watch::{Polite, Watch};
+use tauri::{Manager, WindowEvent};
+use tauri_plugin_autostart::MacosLauncher;
+use watch::{Polite, Ports, Watch};
 
+use background::{Status, TauriEvents};
 use commands::{alerts, items, pages, settings, stores};
 use state::AppState;
+
+/// Started by the OS at login: stay in the tray.
+const HIDDEN_ARG: &str = "--hidden";
+
+/// The scheduler task, awaited on quit so the current check finishes.
+pub struct SchedulerHandle(pub Mutex<Option<tauri::async_runtime::JoinHandle<()>>>);
 
 fn data_dir(app: &tauri::App) -> Result<PathBuf, Box<dyn std::error::Error>> {
     // BAIXOU_DATA_DIR overrides the OS location for dev runs and tests (docs/ENVIRONMENT.md).
@@ -25,25 +39,66 @@ fn data_dir(app: &tauri::App) -> Result<PathBuf, Box<dyn std::error::Error>> {
     }
 }
 
-/// Wires the adapters behind the ports.
-fn compose(app: &tauri::App) -> Result<AppState, Box<dyn std::error::Error>> {
+/// Wires the adapters behind the ports and starts the background tasks.
+fn compose(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let dir = data_dir(app)?;
     app.manage(logs::init(&dir));
     tracing::info!(version = env!("CARGO_PKG_VERSION"), data_dir = %dir.display(), "starting");
     let db = Arc::new(Database::open(&dir.join("baixou.sqlite"))?);
-    let source = Arc::new(Polite::new(StoreSource::new()?));
-    let clock = Arc::new(SystemClock);
-    let watch = Watch::new(db.clone(), source, clock.clone());
-    Ok(AppState::new(watch, db, clock))
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    let status = Arc::new(Status::new());
+    let watch = Arc::new(Watch::new(Ports {
+        storage: db.clone(),
+        source: Arc::new(Polite::new(StoreSource::new()?)),
+        clock: clock.clone(),
+        probe: Arc::new(TcpProbe),
+        events: Arc::new(TauriEvents::new(app.handle().clone(), status.clone())),
+    }));
+    let scheduler_clock = clock.clone();
+    let scheduler = background::spawn(
+        app.handle(),
+        watch.clone(),
+        db.clone(),
+        status.clone(),
+        move || scheduler_clock.now_ms(),
+    );
+    app.manage(SchedulerHandle(Mutex::new(Some(scheduler))));
+    app.manage(status.clone());
+    app.manage(AppState::new(watch, db, status, clock));
+    tray::build(app)?;
+    if !std::env::args().any(|a| a == HIDDEN_ARG) {
+        tray::show_main_window(app.handle());
+    }
+    Ok(())
 }
 
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
+        // First: a second launch focuses this one instead of starting another scheduler on the same database.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            tray::show_main_window(app)
+        }))
         .plugin(tauri_plugin_opener::init())
-        .setup(|app| {
-            let state = compose(app)?;
-            app.manage(state);
-            Ok(())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            Some(vec![HIDDEN_ARG]),
+        ))
+        .setup(|app| compose(app))
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let close_to_tray = window
+                    .try_state::<AppState>()
+                    .and_then(|s| s.db.settings().ok())
+                    .is_none_or(|s| s.close_to_tray);
+                if close_to_tray {
+                    api.prevent_close();
+                    let _ = window.hide();
+                } else {
+                    tray::quit_gracefully(window.app_handle());
+                    api.prevent_close();
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             items::list_items,

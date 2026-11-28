@@ -1,0 +1,79 @@
+//! Checking one offer, shared by "check now" and the scheduler: fetch outside any transaction (through the ladder),
+//! ask the probe before blaming a store for a network error, record in one transaction, then publish events.
+
+use kernel::new_id;
+
+use crate::{
+    CheckOutcome, CheckRecord, ProductLink, Result, WatchError, WatchEvent, application::ladder,
+};
+
+use super::Watch;
+
+/// What happened to one offer check.
+pub(crate) enum Checked {
+    /// Recorded (any outcome).
+    Recorded,
+    /// The host's circuit breaker is open; nothing was requested.
+    StorePaused,
+    /// The store did not answer and neither did the internet; nothing was recorded.
+    Offline,
+}
+
+impl Watch {
+    pub(crate) async fn check_offer(
+        &self,
+        item_id: &str,
+        offer_id: &str,
+        link: &ProductLink,
+    ) -> Result<Checked> {
+        let fetched = self.fetch(link).await?;
+        if fetched.skipped {
+            tracing::info!(item_id, host = %link.host, "check skipped: store cooling down");
+            return Ok(Checked::StorePaused);
+        }
+        if matches!(fetched.outcome, CheckOutcome::Network) && !self.probe.is_online().await {
+            tracing::info!(item_id, host = %link.host, "offline: check not recorded");
+            return Ok(Checked::Offline);
+        }
+        let now = self.clock.now_ms();
+        let mut uow = self.storage.begin()?;
+        let mut item = uow.item(item_id)?.ok_or(WatchError::NotFound)?;
+        let window = uow.price_window(item_id, now)?;
+        ladder::learn(uow.as_mut(), &link.host, &fetched, now)?;
+        let recorded = item.record_outcome(offer_id, fetched.outcome, &window, now)?;
+        uow.insert_check(&CheckRecord {
+            id: new_id(),
+            item_id: item_id.to_owned(),
+            offer_id: offer_id.to_owned(),
+            kind: recorded.kind,
+            rung: fetched.rung,
+            duration_ms: fetched.duration_ms,
+            checked_at: now,
+            observation: recorded.observation,
+        })?;
+        for alert in &recorded.alerts {
+            uow.insert_alert(item_id, alert, now)?;
+        }
+        uow.save_item(&item)?;
+        uow.commit()?;
+        tracing::info!(
+            item_id,
+            host = %link.host,
+            rung = fetched.rung,
+            outcome = recorded.kind.as_str(),
+            duration_ms = fetched.duration_ms,
+            alerts = recorded.alerts.len(),
+            "checked"
+        );
+        self.events.publish(WatchEvent::ItemChecked {
+            item_id: item_id.to_owned(),
+        });
+        if !recorded.alerts.is_empty() {
+            self.events.publish(WatchEvent::AlertsRaised {
+                item_id: item_id.to_owned(),
+                count: recorded.alerts.len(),
+            });
+        }
+        Ok(Checked::Recorded)
+    }
+}

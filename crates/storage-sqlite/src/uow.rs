@@ -5,9 +5,9 @@ use std::sync::MutexGuard;
 use kernel::{DAY_MS, Money, new_id};
 use rusqlite::{Connection, OptionalExtension, params};
 use watch::{
-    AlertRule, Bought, CheckRecord, HostProfile, ItemStatus, NewAlert, Offer, OfferStatus,
-    OutcomeKind, Policy, PriceAt, PriceWindow, ProductIdentity, Result, Storage, UnitOfWork,
-    WatchError, WatchItem,
+    AlertKind, AlertNotice, AlertRule, Bought, CheckRecord, DueOffer, HostProfile, ItemStatus,
+    NewAlert, Offer, OfferStatus, OutcomeKind, Policy, PriceAt, PriceWindow, ProductIdentity,
+    ProductLink, Result, Storage, UnitOfWork, WatchError, WatchItem,
 };
 
 use crate::database::{Database, storage};
@@ -267,6 +267,79 @@ impl UnitOfWork for Uow<'_> {
             .execute(
                 "UPDATE alerts SET seen_at = ?1 WHERE seen_at IS NULL",
                 [now],
+            )
+            .map(drop)
+            .map_err(storage)
+    }
+
+    fn due_offers(&mut self, now: i64) -> Result<Vec<DueOffer>> {
+        let mut stmt = self
+            .conn
+            .prepare_cached(
+                "SELECT o.item_id, o.id, o.url, o.host FROM offers o JOIN watch_items i ON i.id = o.item_id
+                 WHERE i.status = 'active' AND o.status != 'dropped' AND o.next_check_at <= ?1
+                 ORDER BY o.next_check_at, o.rowid",
+            )
+            .map_err(storage)?;
+        stmt.query_map([now], |r| {
+            Ok(DueOffer {
+                item_id: r.get(0)?,
+                offer_id: r.get(1)?,
+                link: ProductLink {
+                    url: r.get(2)?,
+                    host: r.get(3)?,
+                },
+            })
+        })
+        .and_then(Iterator::collect)
+        .map_err(storage)
+    }
+
+    fn pending_alerts(&mut self, channel: &str, since: i64) -> Result<Vec<AlertNotice>> {
+        let mut stmt = self
+            .conn
+            .prepare_cached(
+                "SELECT a.id, a.item_id, i.name, COALESCE(NULLIF(o.store, ''), o.host, ''), a.kind, a.price_minor,
+                        (SELECT price_minor FROM observations WHERE item_id = a.item_id AND observed_at < a.created_at
+                         ORDER BY observed_at DESC, rowid DESC LIMIT 1),
+                        a.created_at
+                 FROM alerts a JOIN watch_items i ON i.id = a.item_id LEFT JOIN offers o ON o.id = a.offer_id
+                 WHERE a.created_at >= ?2 AND json_extract(a.delivered, '$.' || ?1) IS NULL
+                 ORDER BY a.created_at, a.rowid",
+            )
+            .map_err(storage)?;
+        stmt.query_map(params![channel, since], |r| {
+            let kind: String = r.get(4)?;
+            Ok(AlertNotice {
+                alert_id: r.get(0)?,
+                item_id: r.get(1)?,
+                item_name: r.get(2)?,
+                store: r.get(3)?,
+                kind: AlertKind::parse(&kind).ok_or(rusqlite::Error::InvalidQuery)?,
+                price_minor: r.get(5)?,
+                previous_minor: r.get(6)?,
+                created_at: r.get(7)?,
+            })
+        })
+        .and_then(Iterator::collect)
+        .map_err(storage)
+    }
+
+    fn mark_delivered(&mut self, alert_id: &str, channel: &str, at: i64) -> Result<()> {
+        self.conn
+            .execute(
+                "UPDATE alerts SET delivered = json_set(delivered, '$.' || ?2, ?3) WHERE id = ?1",
+                params![alert_id, channel, at],
+            )
+            .map(drop)
+            .map_err(storage)
+    }
+
+    fn set_interval_all(&mut self, minutes: i64) -> Result<()> {
+        self.conn
+            .execute(
+                "UPDATE offers SET interval_minutes = ?1 WHERE status != 'dropped'",
+                [minutes],
             )
             .map(drop)
             .map_err(storage)

@@ -5,8 +5,8 @@ use std::sync::Arc;
 use kernel::{FixedClock, HOUR_MS};
 use storage_sqlite::Database;
 use watch::{
-    CheckOutcome, NewItem, Watch, WatchError,
-    testing::{FakeSource, read},
+    CheckOutcome, NewItem, Ports, Watch, WatchError, WatchEvent,
+    testing::{FakeNotifier, FakeProbe, FakeSource, RecordingEvents, read},
 };
 
 const T0: i64 = 1_800_000_000_000;
@@ -16,6 +16,8 @@ struct World {
     db: Arc<Database>,
     source: Arc<FakeSource>,
     clock: Arc<FixedClock>,
+    probe: Arc<FakeProbe>,
+    events: Arc<RecordingEvents>,
     watch: Watch,
 }
 
@@ -23,14 +25,26 @@ fn world() -> World {
     let db = Arc::new(Database::in_memory().unwrap_or_else(|e| panic!("{e}")));
     let source = Arc::new(FakeSource::default());
     let clock = Arc::new(FixedClock::at(T0));
-    let watch = Watch::new(db.clone(), source.clone(), clock.clone());
+    let probe = Arc::new(FakeProbe::default());
+    let events = Arc::new(RecordingEvents::default());
+    let watch = Watch::new(Ports {
+        storage: db.clone(),
+        source: source.clone(),
+        clock: clock.clone(),
+        probe: probe.clone(),
+        events: events.clone(),
+    });
     World {
         db,
         source,
         clock,
+        probe,
+        events,
         watch,
     }
 }
+
+const NEVER_STOP: &(dyn Fn() -> bool + Sync) = &|| false;
 
 fn new_item(target: Option<i64>) -> NewItem {
     NewItem {
@@ -225,6 +239,132 @@ fn the_file_is_owner_only_and_reopens_without_migrating_twice() {
     }
     drop(db);
     let _ = std::fs::remove_dir_all(dir);
+}
+
+#[tokio::test]
+async fn the_scheduler_checks_only_what_is_due_and_catches_up_after_a_long_sleep() {
+    let w = world();
+    w.source.script(URL, 1, [read(428_900), read(399_000)]);
+    let id = ok(w.watch.add_item(new_item(Some(400_000)), None).await);
+    assert_eq!(
+        ok(w.watch.run_due_checks(NEVER_STOP).await).checked,
+        0,
+        "just checked when added"
+    );
+    // The laptop sleeps for three days: on wake, the overdue offer is checked once, not once per missed interval.
+    w.clock.advance(72 * HOUR_MS);
+    let report = ok(w.watch.run_due_checks(NEVER_STOP).await);
+    assert_eq!((report.checked, report.offline), (1, false));
+    assert_eq!(ok(w.watch.run_due_checks(NEVER_STOP).await).checked, 0);
+    let events = w.events.events();
+    assert!(events.contains(&WatchEvent::ItemChecked {
+        item_id: id.clone()
+    }));
+    assert!(
+        events.contains(&WatchEvent::AlertsRaised {
+            item_id: id,
+            count: 2
+        }),
+        "goal + new low"
+    );
+}
+
+#[tokio::test]
+async fn offline_runs_record_nothing_and_a_store_down_while_online_counts() {
+    let w = world();
+    w.source.script(URL, 1, [read(428_900)]);
+    let id = ok(w.watch.add_item(new_item(None), None).await);
+    w.source.script(URL, 1, [CheckOutcome::Network]);
+    w.source.script(URL, 2, [CheckOutcome::Network]);
+    w.probe.set_online(false);
+    w.clock.advance(7 * HOUR_MS);
+    assert!(ok(w.watch.run_due_checks(NEVER_STOP).await).offline);
+    assert_eq!(
+        ok(w.db.item_detail(&id, T0)).map(|d| d.checks.len()),
+        Some(1),
+        "nothing recorded offline"
+    );
+    assert!(matches!(
+        w.watch.check_item(&id).await,
+        Err(WatchError::Offline)
+    ));
+    w.probe.set_online(true);
+    ok(w.watch.check_item(&id).await);
+    let detail = ok(w.db.item_detail(&id, w.clock_now())).unwrap_or_else(|| panic!("item"));
+    assert_eq!(
+        detail.checks.last().map(|c| c.outcome),
+        Some("network"),
+        "store down while online is recorded"
+    );
+}
+
+#[tokio::test]
+async fn alerts_are_delivered_once_per_channel_retried_on_failure_and_held_in_quiet_hours() {
+    let w = world();
+    w.source.script(URL, 1, [read(428_900), read(399_000)]);
+    let id = ok(w.watch.add_item(new_item(Some(400_000)), None).await);
+    w.clock.advance(7 * HOUR_MS);
+    ok(w.watch.check_item(&id).await);
+    let desktop = FakeNotifier::default();
+
+    assert_eq!(
+        ok(w.watch.deliver_alerts(&[&desktop], true).await),
+        0,
+        "quiet hours hold them"
+    );
+    desktop.set_failing(true);
+    assert_eq!(ok(w.watch.deliver_alerts(&[&desktop], false).await), 0);
+    desktop.set_failing(false);
+    assert_eq!(
+        ok(w.watch.deliver_alerts(&[&desktop], false).await),
+        1,
+        "retried next round; the goal and the new low of one check go out as one"
+    );
+    assert_eq!(
+        ok(w.watch.deliver_alerts(&[&desktop], false).await),
+        0,
+        "never twice"
+    );
+    let sent = desktop.sent();
+    assert_eq!(
+        (sent[0].item_name.as_str(), sent[0].kind),
+        ("PS5 Slim Digital", watch::AlertKind::BelowTarget)
+    );
+    assert_eq!(
+        (sent[0].price_minor, sent[0].previous_minor),
+        (Some(399_000), Some(428_900))
+    );
+    assert_eq!(ok(w.db.diagnostics()).pending_alerts, 0);
+}
+
+#[tokio::test]
+async fn day_old_alerts_stay_in_the_feed_but_are_not_pushed() {
+    let w = world();
+    w.source.script(URL, 1, [read(428_900), read(399_000)]);
+    let id = ok(w.watch.add_item(new_item(Some(400_000)), None).await);
+    w.clock.advance(7 * HOUR_MS);
+    ok(w.watch.check_item(&id).await);
+    w.clock.advance(25 * HOUR_MS);
+    let desktop = FakeNotifier::default();
+    assert_eq!(ok(w.watch.deliver_alerts(&[&desktop], false).await), 0);
+    assert_eq!(ok(w.db.alerts_feed()).len(), 2);
+}
+
+#[tokio::test]
+async fn a_new_interval_applies_to_every_offer() {
+    let w = world();
+    w.source.script(URL, 1, [read(428_900), read(428_900)]);
+    let id = ok(w.watch.add_item(new_item(None), None).await);
+    ok(w.watch.change_check_interval(24));
+    w.clock.advance(7 * HOUR_MS);
+    ok(w.watch.check_item(&id).await);
+    w.clock.advance(7 * HOUR_MS);
+    assert_eq!(
+        ok(w.watch.run_due_checks(NEVER_STOP).await).checked,
+        0,
+        "next check is 24 h after the last"
+    );
+    assert!(w.watch.change_check_interval(0).is_err());
 }
 
 #[test]

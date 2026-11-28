@@ -1,4 +1,5 @@
-//! What every command receives: the use-case facade, the read side and a short-lived cache of link previews.
+//! What every command receives: the use-case facade, the read side, the background status and a short-lived cache
+//! of link previews.
 
 use std::{
     collections::HashMap,
@@ -9,24 +10,34 @@ use kernel::Clock;
 use storage_sqlite::Database;
 use watch::{Preview, Watch};
 
+use crate::background::Status;
+
 /// A preview is reused by "add" for this long, so adding right after previewing costs no second request.
 const PREVIEW_TTL_MS: i64 = 10 * 60 * 1000;
 
 /// Managed by Tauri: one instance, built in the composition root and injected into commands.
 pub struct AppState {
-    /// Use cases.
-    pub watch: Watch,
+    /// Use cases (shared with the background tasks).
+    pub watch: Arc<Watch>,
     /// Read-side queries and settings.
     pub db: Arc<Database>,
+    /// Scheduler status (online, last run).
+    pub status: Arc<Status>,
     clock: Arc<dyn Clock>,
     previews: Mutex<HashMap<String, Preview>>,
 }
 
 impl AppState {
-    pub fn new(watch: Watch, db: Arc<Database>, clock: Arc<dyn Clock>) -> Self {
+    pub fn new(
+        watch: Arc<Watch>,
+        db: Arc<Database>,
+        status: Arc<Status>,
+        clock: Arc<dyn Clock>,
+    ) -> Self {
         Self {
             watch,
             db,
+            status,
             clock,
             previews: Mutex::new(HashMap::new()),
         }

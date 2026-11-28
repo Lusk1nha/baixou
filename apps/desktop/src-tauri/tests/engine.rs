@@ -5,9 +5,15 @@
 use std::{sync::Arc, time::Duration};
 
 use kernel::{Clock, SystemClock};
-use source_store::StoreSource;
+use source_store::{StoreSource, TcpProbe};
 use storage_sqlite::Database;
-use watch::{NewItem, Polite, Watch};
+use watch::{EventSink, NewItem, Polite, Ports, Watch, WatchEvent};
+
+struct Quiet;
+
+impl EventSink for Quiet {
+    fn publish(&self, _event: WatchEvent) {}
+}
 
 #[tokio::test]
 #[ignore = "needs `pnpm fake-store` and the network"]
@@ -15,7 +21,12 @@ async fn fake_store_and_a_real_store_end_to_end() {
     let _ = tracing_subscriber::fmt()
         .with_env_filter("debug,wreq=info,hyper=info,rustls=info")
         .try_init();
-    let dir = std::env::temp_dir().join(format!("baixou-e2e-{}", kernel::new_id()));
+    // BAIXOU_DATA_DIR keeps the database (to open it in the app afterwards); otherwise a temporary one is removed.
+    let keep = std::env::var_os("BAIXOU_DATA_DIR");
+    let dir = keep.clone().map_or_else(
+        || std::env::temp_dir().join(format!("baixou-e2e-{}", kernel::new_id())),
+        std::path::PathBuf::from,
+    );
     let db = Arc::new(Database::open(&dir.join("baixou.sqlite")).unwrap_or_else(|e| panic!("{e}")));
     let source = Polite::with_gap(
         StoreSource::new().unwrap_or_else(|e| panic!("{e}")),
@@ -23,7 +34,13 @@ async fn fake_store_and_a_real_store_end_to_end() {
         Duration::ZERO,
     );
     let clock = Arc::new(SystemClock);
-    let watch = Watch::new(db.clone(), Arc::new(source), clock.clone());
+    let watch = Watch::new(Ports {
+        storage: db.clone(),
+        source: Arc::new(source),
+        clock: clock.clone(),
+        probe: Arc::new(TcpProbe),
+        events: Arc::new(Quiet),
+    });
     let ok = |r: watch::Result<String>| r.unwrap_or_else(|e| panic!("{e}"));
 
     let fake = |path: &str| format!("http://127.0.0.1:4545{path}");
@@ -77,7 +94,9 @@ async fn fake_store_and_a_real_store_end_to_end() {
     println!("ALERTS {}", json(&db.alerts_feed().unwrap_or_default()));
     println!("STORES {}", json(&db.stores(now).unwrap_or_default()));
     println!("DIAGNOSTICS {}", json(&db.diagnostics().ok()));
-    let _ = std::fs::remove_dir_all(dir);
+    if keep.is_none() {
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }
 
 mod erased {

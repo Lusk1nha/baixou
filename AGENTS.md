@@ -22,7 +22,8 @@ server. The design in `docs/` is the source of truth: start at `docs/README.md`;
 - A task is done when its check was **run and looked at**, not inferred from the code.
 - Wrong or outdated doc: fix it in the same commit as the code.
 - Conventional Commits in English (`feat(sources): …`, `fix(scheduler): …`, `docs: …`); one branch per phase.
-- English for code, comments, docs and commits; UI strings are pt-BR and live only in `strings.ts`.
+- English for code, comments, docs and commits; UI strings are pt-BR and live only in `strings.ts`
+  (the only exception: what the backend shows with the window closed, notifications and tray menu, in the shell's `texts.rs`).
 - **Speed and UI/UX quality come first.** Ship a visible, polished slice before building the next layer.
 - **Be gentle with stores.** Rate limits, jitter, the circuit breaker and low check frequency are product rules, not optimisations to remove.
 - Never commit tokens, `.env` files or a user's database. Security is intentionally light (`docs/SECURITY.md`).

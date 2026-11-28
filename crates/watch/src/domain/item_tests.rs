@@ -169,15 +169,12 @@ fn three_failures_break_an_offer_and_the_item_alerts_once_when_all_are_broken() 
 }
 
 #[test]
-fn network_errors_never_break_an_offer() {
+fn a_recorded_network_error_counts_because_the_probe_already_passed() {
     let mut it = item(&["kabum"], vec![]);
-    for _ in 0..5 {
+    for _ in 0..3 {
         record(&mut it, "kabum", CheckOutcome::Network, T0);
     }
-    assert_eq!(
-        (it.offers[0].status, it.offers[0].consecutive_failures),
-        (OfferStatus::Active, 0)
-    );
+    assert_eq!(it.offers[0].status, OfferStatus::Broken);
 }
 
 #[test]

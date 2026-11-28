@@ -43,7 +43,7 @@ export function TelegramSettings({ configured }: { configured: boolean }) {
             size="sm"
             variant="outline"
             onClick={() =>
-              test.mutate(undefined, { onSuccess: () => toast(s.notifications.testSent) })
+              test.mutate('telegram', { onSuccess: () => toast(s.notifications.testSent) })
             }
             disabled={test.isPending}
           >

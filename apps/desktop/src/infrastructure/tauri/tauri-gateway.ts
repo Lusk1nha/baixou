@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { z } from 'zod';
 
 import type { Gateway } from '@/domain';
@@ -41,9 +42,15 @@ export function createTauriGateway(): Gateway {
     },
     saveTelegram: async (token, chatId) =>
       void (await call(wire.unit, 'save_telegram', { token, chatId })),
-    sendTestNotification: async () => void (await call(wire.unit, 'send_test_notification')),
+    sendTestNotification: async (channel) =>
+      void (await call(wire.unit, 'send_test_notification', { channel })),
     getDiagnostics: () => call(wire.diagnostics, 'get_diagnostics'),
     openPage: async (url) => void (await call(wire.unit, 'open_page', { url })),
+    subscribe: (onChange) => {
+      // The shell emits this after every committed change it made on its own (background/events.rs).
+      const unlisten = listen('watch://changed', onChange);
+      return () => void unlisten.then((stop) => stop());
+    },
     demo: null,
   };
 }

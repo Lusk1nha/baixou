@@ -30,7 +30,8 @@ pnpm fake-store  # local store pages with scripted prices, blocks and failures (
 `pnpm fake-store` serves http://127.0.0.1:4545 with product pages whose prices change on each request, plus a blocked
 page, a bot page, a page without a price, one out of stock, a 404 and a redirect home. Paste those links into the desktop
 app to exercise the real engine with no store involved. `cargo test -p baixou --test engine -- --ignored --nocapture`
-runs the same wiring as the app against it (and one real store) and prints the DTOs the frontend receives;
+runs the same wiring as the app against it (and one real store) and prints the DTOs the frontend receives (with
+`BAIXOU_DATA_DIR=<dir>` it keeps that database, so the desktop app can be opened on it with the same variable);
 `cargo test -p source-store --test live -- --ignored --nocapture` reads the users' real stores once. Never loop them.
 For dev runs, `BAIXOU_DATA_DIR=.baixou-data pnpm dev` keeps the database out of the OS data folder.
 

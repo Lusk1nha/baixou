@@ -4,11 +4,13 @@
 //! - `fetchers/`: one `Fetcher` strategy per rung of the ladder (plain, Chrome emulation).
 //! - `stores/`: one `StoreAdapter` strategy per store, picked by host through the `StoreRegistry`.
 //! - `page`: the pipeline from a fetched page to an outcome.
+//! - `probe`: the connectivity probe (`NetworkProbe`).
 
 mod fetchers;
 mod html;
 mod page;
 mod price;
+mod probe;
 mod stores;
 
 use kernel::BoxFuture;
@@ -16,6 +18,7 @@ use watch::{CheckOutcome, PriceSource, ProductLink};
 
 pub use fetchers::{ChromeFetcher, Fetcher, PlainFetcher, Response};
 pub use page::{Page, read_page};
+pub use probe::TcpProbe;
 pub use stores::{Amazon, JsonLdStore, MercadoLivre, StoreAdapter, StoreRegistry};
 
 /// Reads store pages: the ladder of fetchers plus the store registry.

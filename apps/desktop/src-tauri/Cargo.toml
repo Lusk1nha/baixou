@@ -18,6 +18,11 @@ tauri-build = { workspace = true }
 [dependencies]
 tauri = { workspace = true }
 tauri-plugin-opener = { workspace = true }
+tauri-plugin-notification = { workspace = true }
+tauri-plugin-autostart = { workspace = true }
+tauri-plugin-single-instance = { workspace = true }
+jiff = { workspace = true }
+tokio = { workspace = true, features = ["sync", "time"] }
 kernel = { workspace = true }
 watch = { workspace = true }
 storage-sqlite = { workspace = true }
@@ -32,4 +37,4 @@ tracing-appender = { workspace = true }
 workspace = true
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "sync", "time"] }

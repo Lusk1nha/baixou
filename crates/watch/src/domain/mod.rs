@@ -5,6 +5,7 @@ pub mod host;
 pub mod identity;
 pub mod item;
 pub mod link;
+pub mod notice;
 pub mod offer;
 pub mod outcome;
 pub mod ports;

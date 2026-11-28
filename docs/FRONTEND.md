@@ -128,8 +128,9 @@ and Settings shows them only when the fake is in use. `create-gateway.ts` picks 
 
 ## Live updates
 
-A single bridge subscribes to typed backend events (`PriceObserved`, `CheckFinished`, `AlertTriggered`) and patches the Query
-cache. No polling. Resync on window focus.
+One subscription at the root (`app/providers/LiveUpdates` → `useLiveUpdates`) listens through `Gateway.subscribe` to the
+shell's `watch://changed` event and invalidates the affected queries (items, item pages, alerts, stores, diagnostics). No
+polling. Resync on window focus.
 
 ## Native integration
 

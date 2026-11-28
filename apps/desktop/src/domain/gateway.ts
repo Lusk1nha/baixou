@@ -10,6 +10,8 @@ import type { StoreHealth } from './store';
 export const demoScenarios = ['demo', 'healthy', 'empty', 'offline', 'error', 'slow'] as const;
 export type DemoScenario = (typeof demoScenarios)[number];
 
+export type NotificationChannel = 'desktop' | 'telegram';
+
 /** Present only on the fake gateway: switching scenarios reloads the app. */
 export type DemoControls = {
   current: DemoScenario;
@@ -38,10 +40,13 @@ export type Gateway = {
   getSettings(): Promise<Settings>;
   updateSettings(patch: Partial<Settings>): Promise<Settings>;
   saveTelegram(token: string, chatId: string): Promise<void>;
-  sendTestNotification(): Promise<void>;
+  /** Sends a sample alert through one channel. */
+  sendTestNotification(channel: NotificationChannel): Promise<void>;
   getDiagnostics(): Promise<Diagnostics>;
   /** Opens a store page in the default browser (only links the backend knows, in the desktop app). */
   openPage(url: string): Promise<void>;
+  /** Calls `onChange` whenever the backend changed something on its own (a scheduled check, an alert). */
+  subscribe(onChange: () => void): () => void;
   /** Demo data controls; `null` on the real backend. */
   demo: DemoControls | null;
 };

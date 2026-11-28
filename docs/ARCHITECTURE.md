@@ -163,7 +163,7 @@ Use cases are methods on the `Watch` facade (one method each; the names below ar
 3. Apply the sanity policy.
 4. In **one transaction**: insert the check row; insert the observation if there was a read; `item.record_outcome()`;
    evaluate rules on the new best price; insert one `alert` row per rule that fired (`delivered_at` empty); save the item.
-5. After commit (Phase 4): publish events to the UI and wake the notifier task.
+5. After commit: publish events (`EventSink`) to the UI and wake the notifier task.
 
 **Unit of Work.** `Storage::begin()` opens a SQLite transaction (`BEGIN IMMEDIATE`) and returns a `UnitOfWork` exposing the
 item repository and what is written with it (checks, observations, alerts, host profiles); dropping it without `commit()`
@@ -207,21 +207,37 @@ returns best price (and its store), offer count, change, sparkline points and he
 
 ## Background execution
 
+Two tokio tasks started by the shell (`apps/desktop/src-tauri/src/background/`):
+
 ```
-scheduler task (tick every minute)
-  └─▶ RunDueChecks: offers with next_check_at <= now, ordered, grouped by host
-        └─▶ CheckOffer per offer, through the breaker, the ladder and Polite
-              └─▶ tx: check + observation + item + alerts ─▶ commit ─▶ events ─▶ UI
-                                                                     └─▶ wake notifier task ─▶ DeliverAlerts
+scheduler (every minute, or woken)
+  └─▶ RunDueChecks: offers of active items with next_check_at <= now, most overdue first, alternating stores
+        └─▶ one offer at a time: breaker → ladder → Polite → fetch (no transaction open)
+              ├─▶ Network? ask the NetworkProbe: offline → stop the run, record nothing
+              └─▶ tx: check + observation + item + alerts (outbox) ─▶ commit ─▶ EventSink
+                                                                        ├─▶ UI: `watch://changed` → refresh
+                                                                        └─▶ wake the notifier
+notifier (when woken, or every minute)
+  └─▶ DeliverAlerts per enabled channel (desktop now, Telegram in Phase 5)
+        ├─▶ quiet hours (22:00–08:00 local, if on): hold
+        ├─▶ alerts older than a day: not pushed (they stay in the feed)
+        ├─▶ one notification per item per check, the most important goal first
+        └─▶ send, then mark delivered for that channel (retry next round on failure)
 ```
 
-- Concurrency across different hosts is small (default 3); the same host is serial.
-- **State lives in the database** (`next_check_at`, pending alerts), so a restart or a suspend loses nothing. On start and on wake,
-  overdue items are checked right away (catch-up).
-- **Connectivity probe:** before marking failures, one cheap request checks the connection. If the machine is offline, the run
-  stops, nothing is counted as a failure, and the UI shows the offline banner.
-- Closing the window hides it; the tray keeps the process alive. Quit stops both tasks gracefully (finish the current check, then exit).
-- On GNOME/Wayland the tray needs the AppIndicator extension; the fallback is a minimised window.
+- **State lives in the database** (`next_check_at`, `alerts.delivered`), so a restart or a suspend loses nothing: the first
+  tick after start or wake finds whatever became due meanwhile and checks it once (catch-up), not once per missed interval.
+- **Connectivity probe** (`source-store::TcpProbe`): a TCP connection to 1.1.1.1:443 or 8.8.8.8:443, nothing sent. Asked only
+  when a store did not answer. A recorded `Network` outcome therefore always means "store down while online" and counts.
+- One check at a time, interleaving stores; the per-host gap is paid only when one store dominates the list.
+- **Observer:** `Watch` publishes `WatchEvent`s through the `EventSink` port after each commit; the shell's `TauriEvents`
+  forwards them to the webview and wakes the notifier.
+- Closing the window hides it (Settings → close to tray); the tray menu has "Abrir o Baixou" and "Sair". Quit stops both
+  tasks and waits up to 25 s for the current check. A second launch focuses the running one (single instance). Started by
+  the OS at login (`--hidden`), the app stays in the tray. Autostart is read from and written to the OS
+  (tauri-plugin-autostart), never assumed.
+- On GNOME/Wayland the tray needs the AppIndicator extension; indicators there ignore clicks, so everything is in the menu.
+  The tooltip counts items that need attention.
 
 ## Error model
 
@@ -271,7 +287,7 @@ Each pattern is here because it solves a problem this app has; the right column 
 | Repository                 | `UnitOfWork::item` / `save_item` (one per aggregate root)                   | Aggregates load and save whole, no `find_all`              |
 | Read-side queries (CQRS)   | `storage-sqlite/src/queries.rs`                                             | Fast screens; aggregates stay about rules                  |
 | Dependency injection       | `apps/desktop/src-tauri/src/lib.rs` (`compose`), Tauri managed `AppState`   | One instance of each adapter without a Singleton           |
-| Observer (Phase 4)         | domain events published after commit to the UI and the notifier             | Background checks tell the screens and wake delivery       |
+| Observer                   | `EventSink` + `WatchEvent` → `TauriEvents` (UI, notifier); `subscribe` on the frontend port | Background checks refresh screens and wake delivery |
 | Fakes for every port       | `watch::testing::FakeSource`, in-memory SQLite, fake gateway, `fake-store`  | Whole app runs and is tested without network               |
 
 ## Planned evolution (do not build now, do not block)

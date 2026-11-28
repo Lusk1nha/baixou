@@ -6,6 +6,7 @@ use super::{
     host::HostProfile,
     item::{NewAlert, WatchItem},
     link::ProductLink,
+    notice::AlertNotice,
     offer::Observation,
     outcome::{CheckOutcome, OutcomeKind},
     rules::PriceWindow,
@@ -20,6 +21,57 @@ pub trait PriceSource: Send + Sync {
     fn store_name(&self, link: &ProductLink) -> String;
     /// Fetches `url` with the fetcher of `rung`.
     fn fetch<'a>(&'a self, url: &'a str, rung: u8) -> BoxFuture<'a, CheckOutcome>;
+}
+
+/// Tells whether the machine is online, so a store that does not answer is not blamed for the user's internet.
+pub trait NetworkProbe: Send + Sync {
+    /// One cheap reachability check.
+    fn is_online(&self) -> BoxFuture<'_, bool>;
+}
+
+/// Something that happened, published after its transaction committed (Observer).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WatchEvent {
+    /// An offer of the item was checked (screens refresh it).
+    ItemChecked {
+        /// Item.
+        item_id: String,
+    },
+    /// Alerts were written to the outbox (the notifier wakes up).
+    AlertsRaised {
+        /// Item.
+        item_id: String,
+        /// How many.
+        count: usize,
+    },
+}
+
+/// Receives events: the shell forwards them to the UI and wakes the notifier.
+pub trait EventSink: Send + Sync {
+    /// Called after commit, never inside a transaction.
+    fn publish(&self, event: WatchEvent);
+}
+
+/// A delivery channel for alerts (desktop, Telegram).
+pub trait Notifier: Send + Sync {
+    /// Stable channel name, the key in `alerts.delivered`.
+    fn channel(&self) -> &'static str;
+    /// Delivers one alert. An error leaves it in the outbox for the next round.
+    fn send<'a>(
+        &'a self,
+        notice: &'a AlertNotice,
+    ) -> BoxFuture<'a, std::result::Result<(), String>>;
+}
+
+/// An offer whose check is due.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DueOffer {
+    /// Item.
+    pub item_id: String,
+    /// Offer.
+    pub offer_id: String,
+    /// Its link.
+    pub link: ProductLink,
 }
 
 /// One check row, with the observation when the read was sane.
@@ -71,6 +123,14 @@ pub trait UnitOfWork {
     fn save_host_profile(&mut self, profile: &HostProfile) -> Result<()>;
     /// Marks every alert as seen.
     fn mark_alerts_seen(&mut self, now: i64) -> Result<()>;
+    /// Live offers of active items with `next_check_at <= now`, most overdue first.
+    fn due_offers(&mut self, now: i64) -> Result<Vec<DueOffer>>;
+    /// Alerts created since `since` that `channel` has not delivered, oldest first.
+    fn pending_alerts(&mut self, channel: &str, since: i64) -> Result<Vec<AlertNotice>>;
+    /// Records delivery of an alert on a channel.
+    fn mark_delivered(&mut self, alert_id: &str, channel: &str, at: i64) -> Result<()>;
+    /// Sets the check interval of every live offer (Settings → interval).
+    fn set_interval_all(&mut self, minutes: i64) -> Result<()>;
     /// Commits.
     fn commit(self: Box<Self>) -> Result<()>;
 }

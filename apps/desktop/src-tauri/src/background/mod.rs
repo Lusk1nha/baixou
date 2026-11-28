@@ -1,0 +1,133 @@
+//! Background tasks (docs/ARCHITECTURE.md, "Background execution"): the scheduler runs due checks every minute; the
+//! notifier delivers the outbox when woken by an `AlertsRaised` event or once a minute. Both stop on quit, after
+//! the current check.
+
+mod events;
+mod notifier;
+
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicI64, Ordering},
+    },
+    time::Duration,
+};
+
+use storage_sqlite::Database;
+use tauri::AppHandle;
+use tokio::sync::Notify;
+use watch::{Notifier, Watch, is_quiet_hour};
+
+pub use events::TauriEvents;
+pub use notifier::DesktopNotifier;
+
+const TICK: Duration = Duration::from_secs(60);
+
+/// What the background tasks share with commands (diagnostics) and with quit.
+#[derive(Default)]
+pub struct Status {
+    online: AtomicBool,
+    last_run_at: AtomicI64,
+    stopping: AtomicBool,
+    /// Wakes the notifier early (alerts raised) and both tasks on quit.
+    pub wake_notifier: Notify,
+    wake_scheduler: Notify,
+}
+
+impl Status {
+    pub fn new() -> Self {
+        Self {
+            online: AtomicBool::new(true),
+            ..Self::default()
+        }
+    }
+
+    pub fn online(&self) -> bool {
+        self.online.load(Ordering::Relaxed)
+    }
+
+    /// Unix ms of the last scheduler run, `None` before the first.
+    pub fn last_run_at(&self) -> Option<i64> {
+        Some(self.last_run_at.load(Ordering::Relaxed)).filter(|at| *at > 0)
+    }
+
+    pub fn is_stopping(&self) -> bool {
+        self.stopping.load(Ordering::Relaxed)
+    }
+
+    /// Asks both tasks to stop after what they are doing.
+    pub fn stop(&self) {
+        self.stopping.store(true, Ordering::Relaxed);
+        self.wake_scheduler.notify_one();
+        self.wake_notifier.notify_one();
+    }
+}
+
+/// Starts both tasks; returns the scheduler's handle so quit can wait for the current check.
+pub fn spawn(
+    app: &AppHandle,
+    watch: Arc<Watch>,
+    db: Arc<Database>,
+    status: Arc<Status>,
+    now_ms: impl Fn() -> i64 + Send + 'static,
+) -> tauri::async_runtime::JoinHandle<()> {
+    let desktop = DesktopNotifier::new(app.clone());
+    let (notifier_watch, notifier_status) = (watch.clone(), status.clone());
+    let (scheduler_db, scheduler_app) = (db.clone(), app.clone());
+    tauri::async_runtime::spawn(async move {
+        while !notifier_status.is_stopping() {
+            deliver(&notifier_watch, &db, &desktop).await;
+            let _ = tokio::time::timeout(TICK, notifier_status.wake_notifier.notified()).await;
+        }
+    });
+    tauri::async_runtime::spawn(async move {
+        while !status.is_stopping() {
+            let stopping = || status.is_stopping();
+            match watch.run_due_checks(&stopping).await {
+                Ok(report) => {
+                    status.online.store(!report.offline, Ordering::Relaxed);
+                    if report.checked > 0 || report.offline {
+                        tracing::info!(
+                            checked = report.checked,
+                            offline = report.offline,
+                            "scheduler run"
+                        );
+                    }
+                }
+                Err(e) => tracing::error!(code = e.code(), message = %e, "scheduler run failed"),
+            }
+            status.last_run_at.store(now_ms(), Ordering::Relaxed);
+            if let Ok(items) = scheduler_db.watchlist(now_ms()) {
+                let attention = items
+                    .iter()
+                    .filter(|i| {
+                        i.status == "broken"
+                            || matches!(i.health, "stale" | "blocked" | "price_not_found" | "gone")
+                    })
+                    .count();
+                crate::tray::set_attention(&scheduler_app, attention);
+            }
+            // A tick after a suspend simply finds everything that became due meanwhile (catch-up).
+            let _ = tokio::time::timeout(TICK, status.wake_scheduler.notified()).await;
+        }
+        tracing::info!("scheduler stopped");
+    })
+}
+
+async fn deliver(watch: &Watch, db: &Database, desktop: &DesktopNotifier) {
+    let settings = match db.settings() {
+        Ok(s) => s,
+        Err(e) => return tracing::error!(message = %e, "notifier: settings unreadable"),
+    };
+    let mut channels: Vec<&dyn Notifier> = Vec::new();
+    if settings.desktop_notifications {
+        channels.push(desktop);
+    }
+    let hour = jiff::ZonedDateTime::now().hour();
+    let quiet = settings.quiet_hours && u8::try_from(hour).is_ok_and(is_quiet_hour);
+    match watch.deliver_alerts(&channels, quiet).await {
+        Ok(0) => {}
+        Ok(sent) => tracing::info!(sent, "alerts delivered"),
+        Err(e) => tracing::error!(code = e.code(), message = %e, "delivery failed"),
+    }
+}

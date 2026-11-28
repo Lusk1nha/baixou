@@ -131,6 +131,20 @@ impl AlertKind {
             Self::ItemBroken => "item_broken",
         }
     }
+
+    /// Inverse of [`Self::as_str`].
+    #[must_use]
+    pub fn parse(text: &str) -> Option<Self> {
+        [
+            Self::BelowTarget,
+            Self::DropPercent,
+            Self::NewLow,
+            Self::BackInStock,
+            Self::ItemBroken,
+        ]
+        .into_iter()
+        .find(|k| k.as_str() == text)
+    }
 }
 
 #[cfg(test)]

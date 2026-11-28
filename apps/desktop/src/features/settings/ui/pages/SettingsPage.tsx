@@ -18,6 +18,7 @@ import { ErrorState } from '@/shared/ui/states/ErrorState';
 import { useThemeStore, type Theme } from '@/shared/state/theme';
 
 import { DemoSettings } from '../components/DemoSettings';
+import { DesktopTestButton } from '../components/DesktopTestButton';
 import { SettingRow, SettingsSection } from '../components/SettingRow';
 import { StoresSettings } from '../components/StoresSettings';
 import { TelegramSettings } from '../components/TelegramSettings';
@@ -133,11 +134,14 @@ export function SettingsPage() {
                 hint={s.notifications.desktopHint}
                 htmlFor="desktop-notif"
               >
-                <Switch
-                  id="desktop-notif"
-                  checked={settings.data.desktopNotifications}
-                  onCheckedChange={(checked) => update.mutate({ desktopNotifications: checked })}
-                />
+                <div className="flex items-center gap-3">
+                  {settings.data.desktopNotifications ? <DesktopTestButton /> : null}
+                  <Switch
+                    id="desktop-notif"
+                    checked={settings.data.desktopNotifications}
+                    onCheckedChange={(checked) => update.mutate({ desktopNotifications: checked })}
+                  />
+                </div>
               </SettingRow>
               <SettingRow
                 title={s.notifications.quiet}

@@ -15,6 +15,8 @@ export const settingsStrings = {
     title: 'Notificações',
     desktop: 'Avisos no computador',
     desktopHint: 'Uma notificação do sistema quando uma meta for atingida.',
+    desktopTest: 'Testar',
+    desktopTestSent: 'Notificação de teste enviada. Ela apareceu no canto da tela?',
     quiet: 'Silêncio à noite',
     quietHint: 'Nada de avisos entre 22h e 8h. Eles chegam de manhã.',
     telegram: 'Telegram',

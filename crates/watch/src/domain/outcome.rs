@@ -120,10 +120,13 @@ impl OutcomeKind {
         Self::ALL.into_iter().find(|k| k.as_str() == text)
     }
 
-    /// Counts toward `Broken`. `Network` does not until the connectivity probe lands with the scheduler (Phase 4),
-    /// so a machine without internet never breaks items.
+    /// Counts toward `Broken`. A `Network` outcome is only ever recorded after the connectivity probe passed (the
+    /// store is down, not the user's internet), so it counts too.
     #[must_use]
     pub const fn is_failure(self) -> bool {
-        matches!(self, Self::Blocked | Self::PriceNotFound | Self::Gone)
+        matches!(
+            self,
+            Self::Blocked | Self::PriceNotFound | Self::Gone | Self::Network
+        )
     }
 }

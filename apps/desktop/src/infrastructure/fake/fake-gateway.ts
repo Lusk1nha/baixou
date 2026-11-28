@@ -251,6 +251,9 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
       return Promise.resolve();
     },
 
+    // The fake backend never changes on its own.
+    subscribe: () => () => {},
+
     demo: demoControls(scenario),
   };
 }

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useGateway } from '@/shared/application/use-gateway';
 import { keys } from '@/shared/application/query-keys';
-import type { Settings } from '@/domain';
+import type { NotificationChannel, Settings } from '@/domain';
 
 export function useSettings() {
   const gateway = useGateway();
@@ -40,7 +40,9 @@ export function useSaveTelegram() {
 
 export function useSendTestNotification() {
   const gateway = useGateway();
-  return useMutation({ mutationFn: () => gateway.sendTestNotification() });
+  return useMutation({
+    mutationFn: (channel: NotificationChannel) => gateway.sendTestNotification(channel),
+  });
 }
 
 export function useStores() {

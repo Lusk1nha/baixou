@@ -76,7 +76,12 @@ export const strings = {
     'input.invalid': 'Confira os valores e tente de novo.',
     'storage.failed':
       'Não consegui salvar no seu computador. Tente de novo; se continuar, reinicie o Baixou.',
-    'notify.unavailable': 'As notificações chegam na próxima versão do Baixou.',
+    'notify.unavailable': 'O Telegram chega na próxima versão do Baixou.',
+    'notify.failed':
+      'O sistema não mostrou a notificação. Confira se o Baixou pode enviar notificações.',
+    'network.offline':
+      'Sem conexão com a internet. Nada foi marcado como erro; tente quando ela voltar.',
+    'settings.autostart_failed': 'Não consegui mudar a inicialização com o sistema.',
     generic: 'Algo deu errado. Tente de novo.',
   },
 } as const;

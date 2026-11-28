@@ -21,6 +21,12 @@ pub enum WatchError {
     /// An input failed validation.
     #[error("invalid input: {0}")]
     InvalidInput(&'static str),
+    /// The connectivity probe failed: the machine is offline, nothing was recorded.
+    #[error("offline")]
+    Offline,
+    /// A notification channel failed.
+    #[error("notify: {0}")]
+    Notify(String),
     /// The database failed.
     #[error("storage: {0}")]
     Storage(String),
@@ -36,6 +42,8 @@ impl WatchError {
             Self::InvalidLink => "link.invalid",
             Self::NotReadable(_) => "link.not_readable",
             Self::InvalidInput(_) => "input.invalid",
+            Self::Offline => "network.offline",
+            Self::Notify(_) => "notify.failed",
             Self::Storage(_) => "storage.failed",
         }
     }

@@ -1,12 +1,13 @@
 //! Live check against the users' real stores. Ignored by default: run by hand with
 //! `cargo test -p source-store --test live -- --ignored --nocapture`, and never in a loop (be gentle with stores).
 
-use source_store::StoreSource;
-use watch::{CheckOutcome, PriceSource};
+use source_store::{StoreSource, TcpProbe};
+use watch::{CheckOutcome, NetworkProbe, PriceSource};
 
 #[tokio::test]
 #[ignore = "touches real stores"]
 async fn real_stores_answer_as_the_spikes_found() {
+    assert!(TcpProbe.is_online().await, "the probe sees the internet");
     let source = StoreSource::new().unwrap_or_else(|e| panic!("{e}"));
     let pages = [
         (

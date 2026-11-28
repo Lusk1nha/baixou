@@ -1,10 +1,19 @@
 //! Fakes and builders for tests and for running without a network. Behind the `testing` feature.
 
-use std::{collections::HashMap, sync::Mutex};
+use std::{
+    collections::HashMap,
+    sync::{
+        Mutex, PoisonError,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use kernel::{BoxFuture, Money};
 
-use crate::{CheckOutcome, Listing, PriceSource, ProductLink};
+use crate::{
+    AlertNotice, CheckOutcome, EventSink, Listing, NetworkProbe, Notifier, PriceSource,
+    ProductLink, WatchEvent,
+};
 
 /// Scripted outcomes and whether the last one was already served.
 type Queue = (Vec<CheckOutcome>, bool);
@@ -82,5 +91,92 @@ pub fn read(minor: i64) -> CheckOutcome {
             title: Some("Produto".into()),
             ..Listing::default()
         },
+    }
+}
+
+/// A probe the test switches on and off. Online by default.
+pub struct FakeProbe(AtomicBool);
+
+impl Default for FakeProbe {
+    fn default() -> Self {
+        Self(AtomicBool::new(true))
+    }
+}
+
+impl FakeProbe {
+    /// Sets the answer.
+    pub fn set_online(&self, online: bool) {
+        self.0.store(online, Ordering::SeqCst);
+    }
+}
+
+impl NetworkProbe for FakeProbe {
+    fn is_online(&self) -> BoxFuture<'_, bool> {
+        let online = self.0.load(Ordering::SeqCst);
+        Box::pin(async move { online })
+    }
+}
+
+/// Records every event published.
+#[derive(Default)]
+pub struct RecordingEvents(Mutex<Vec<WatchEvent>>);
+
+impl RecordingEvents {
+    /// Events so far.
+    pub fn events(&self) -> Vec<WatchEvent> {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+}
+
+impl EventSink for RecordingEvents {
+    fn publish(&self, event: WatchEvent) {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(event);
+    }
+}
+
+/// A channel that records what it was asked to send, or fails on demand.
+#[derive(Default)]
+pub struct FakeNotifier {
+    sent: Mutex<Vec<AlertNotice>>,
+    failing: AtomicBool,
+}
+
+impl FakeNotifier {
+    /// Notices delivered so far.
+    pub fn sent(&self) -> Vec<AlertNotice> {
+        self.sent
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Makes every send fail (or succeed again).
+    pub fn set_failing(&self, failing: bool) {
+        self.failing.store(failing, Ordering::SeqCst);
+    }
+}
+
+impl Notifier for FakeNotifier {
+    fn channel(&self) -> &'static str {
+        "fake"
+    }
+
+    fn send<'a>(&'a self, notice: &'a AlertNotice) -> BoxFuture<'a, Result<(), String>> {
+        let result = if self.failing.load(Ordering::SeqCst) {
+            Err("fake failure".to_owned())
+        } else {
+            self.sent
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(notice.clone());
+            Ok(())
+        };
+        Box::pin(async move { result })
     }
 }

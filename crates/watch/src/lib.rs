@@ -9,7 +9,7 @@ mod error;
 pub mod testing;
 
 pub use application::{
-    NewItem, Preview, Watch,
+    NewItem, Ports, Preview, RunReport, Watch,
     polite::{HOST_GAP, HOST_JITTER, Polite},
 };
 pub use domain::{
@@ -18,9 +18,13 @@ pub use domain::{
     identity::{ProductIdentity, valid_gtin},
     item::{Bought, ItemStatus, NewAlert, Recorded, WatchItem},
     link::ProductLink,
+    notice::{AlertNotice, DELIVERY_MAX_AGE_MS, QUIET_FROM_HOUR, QUIET_UNTIL_HOUR, is_quiet_hour},
     offer::{BROKEN_AFTER, Observation, Offer, OfferStatus, PriceAt},
     outcome::{CheckOutcome, Listing, OutcomeKind},
-    ports::{CheckRecord, PriceSource, Storage, UnitOfWork},
+    ports::{
+        CheckRecord, DueOffer, EventSink, NetworkProbe, Notifier, PriceSource, Storage, UnitOfWork,
+        WatchEvent,
+    },
     rules::{AlertKind, AlertRule, Policy, PriceWindow},
 };
 pub use error::{Result, WatchError};

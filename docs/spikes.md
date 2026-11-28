@@ -9,7 +9,7 @@ the finding written here is what lasts. Each entry: date, what was tried, result
 | S2  | Rust impersonating client against blocking stores | 2026-11-27: `wreq` (Chrome emulation) passes Amazon; ML still asks for login |
 | S3  | Reading Google Flights for one real route         | pending |
 | S4  | Mercado Livre API: endpoints, auth, user setup    | partial: every endpoint tried needs an OAuth token; app setup not done yet |
-| S5  | Tray + autostart on the author's desktop and Windows | pending |
+| S5  | Tray + autostart on the author's desktop and Windows | partial: on Manjaro GNOME/Wayland the tray registers with AppIndicator and desktop notifications arrive (D-Bus captured, 2026-11-27); autostart and Windows not tried yet |
 | S6  | Same product in other stores: search + matching   | started: VTEX EAN search works (Samsung, 2026-11-27) |
 
 ## Store table (S1/S2)

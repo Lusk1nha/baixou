@@ -11,6 +11,7 @@ import { GatewayProvider } from './providers/GatewayProvider';
 import { errorText } from '@/shared/i18n/strings';
 import { syncTheme } from '@/shared/state/theme';
 
+import { LiveUpdates } from './providers/LiveUpdates';
 import { router } from './router';
 
 export function App() {
@@ -30,6 +31,7 @@ export function App() {
       <QueryClientProvider client={queryClient}>
         <MotionConfig reducedMotion="user">
           <TooltipProvider>
+            <LiveUpdates />
             <RouterProvider router={router} />
             <Toaster position="bottom-right" />
           </TooltipProvider>
