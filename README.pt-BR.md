@@ -41,10 +41,11 @@ Escolha o que combina com o seu sistema. Todos os arquivos estão na [página de
 > [!NOTE]
 > O `.deb`, o `.rpm` e o pacote do AUR chegam com a primeira versão gerada pelo pipeline novo. Até lá, o AppImage é a opção.
 
-**Arch, CachyOS, Manjaro, EndeavourOS** (AUR):
+**Arch, CachyOS, Manjaro, EndeavourOS** (AUR, ainda não publicado: o cadastro de novas contas no AUR está fechado por
+enquanto, então use o AppImage abaixo até lá):
 
 ```bash
-yay -S baixou-bin    # ou paru
+yay -S baixou-bin    # ou paru; funciona quando o pacote existir
 ```
 
 **Debian, Ubuntu e derivadas** (`.deb`), **Fedora e derivadas** (`.rpm`):

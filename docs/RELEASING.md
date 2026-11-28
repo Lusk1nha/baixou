@@ -34,7 +34,8 @@ announces a new version).
 glib). `aur.yml` runs when a release is published: it sets `pkgver`, fills the checksums with `updpkgsums`, writes
 `.SRCINFO` and pushes both to `ssh://aur@aur.archlinux.org/baixou-bin.git`.
 
-One-time setup, by the maintainer:
+One-time setup, by the maintainer (as of 2026-11-28 the AUR has registration closed for everyone, HTTP 503; watch
+aur-general or the Arch news, and keep the README's "not published yet" note until the package exists):
 
 1. Create an account on aur.archlinux.org.
 2. `ssh-keygen -t ed25519 -f aur_key -N ''`. Put `aur_key.pub` in the AUR account (My Account → SSH Public Key).
