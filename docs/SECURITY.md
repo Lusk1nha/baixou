@@ -14,6 +14,7 @@ and the effort goes into the product instead. The basics that cost almost nothin
 - **Parsed prices are sanity-checked** (positive, finite, known currency) before being stored, so a broken page cannot
   write garbage into the history.
 - **Pages are never rendered as HTML** in the UI; show text only.
+- **A CSP is set** (`tauri.conf.json`): own scripts only, https images (store photos), IPC; `devCsp` adds what Vite needs.
 - **Keep Tauri's defaults** (no `shell`/`fs` plugins exposed to the webview) and add a plugin only when a feature needs it.
 - **Run `pnpm run audit` occasionally** (`pnpm audit --prod` + `cargo audit`; `pnpm audit` alone is pnpm's own command); no CI
   gate. Warnings from Tauri's GTK/DBus stack on Linux are expected and not ours to fix.

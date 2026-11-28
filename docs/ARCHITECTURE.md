@@ -255,7 +255,7 @@ notifier (when woken, or every minute)
 - One check at a time, interleaving stores; the per-host gap is paid only when one store dominates the list.
 - **Observer:** `Watch` publishes `WatchEvent`s through the `EventSink` port after each commit; the shell's `TauriEvents`
   forwards them to the webview and wakes the notifier.
-- Closing the window hides it (Settings → close to tray); the tray menu has "Abrir o Baixou" and "Sair". Quit stops both
+- Closing the window hides it (Settings → close to tray); the tray menu has two disabled lines (what needs attention, the clock time of the last check), "Checar agora" (every item, one after the other, through the usual per-store gap), "Abrir o Baixou" and "Sair"; the icon gets a red dot while something needs attention (`icons/tray.png`, `tray-attention.png`, embedded with the `image-png` feature). Quit stops both
   tasks and waits up to 25 s for the current check. A second launch focuses the running one (single instance). Started by
   the OS at login (`--hidden`), the app stays in the tray. Autostart is read from and written to the OS
   (tauri-plugin-autostart), never assumed.

@@ -165,3 +165,18 @@ periodic background fetching like this. Until then, Telegram (D20) is how alerts
 **Revisit when:** someone wants to read the list or get alerts on a phone and Telegram is not enough, then start with
 `pnpm tauri android init` and the WorkManager job. If a phone only needs to *view* the list, that needs sync between
 devices and breaks D1 (no server), so it is its own decision.
+
+**What is missing for Android** (in risk order; nothing below is started):
+
+1. Prove it runs: the shell crate (`baixou`), `judge-llm` and `source-flights` for the Android target (only four crates
+   were `cargo check`ed); a link that closes; `wreq` TLS and root certificates at runtime on a device.
+2. The WorkManager job (Kotlin, 15 min at best, inexact, Doze and battery saver) that calls one check run in Rust and then
+   delivers the outbox. The scheduler loop only runs while the app is open; opening it already catches up (state is in the
+   database).
+3. `pnpm tauri android init` (`gen/android`), identifier, `minSdk`, icons, permissions (`INTERNET`, `POST_NOTIFICATIONS`
+   on Android 13+).
+4. `cfg(desktop)` around what does not exist on a phone (`lib.rs`, `tray.rs`): tray, close to tray, autostart, single
+   instance; the desktop notifier replaced by the mobile notification plugin.
+5. UI for touch: back button, safe areas, bottom navigation, dialogs as sheets, no Ctrl K, store links through an intent.
+6. Distribution: a signed APK (keystore, CI job with SDK and NDK), sideloaded from the release; no Play Store.
+7. Tests on an emulator and a real device: add, check in the background, receive the alert.
