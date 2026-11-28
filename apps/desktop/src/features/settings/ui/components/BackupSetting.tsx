@@ -1,11 +1,15 @@
-import { Loader2 } from 'lucide-react';
+import { FolderOpen, Loader2 } from 'lucide-react';
 import { useState, type SubmitEvent } from 'react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-import { useExportBackup, useImportBackup } from '../../application/settings-queries';
+import {
+  useExportBackup,
+  useImportBackup,
+  usePickBackupFile,
+} from '../../application/settings-queries';
 import { settingsStrings as s } from '../../strings';
 import { SettingRow } from './SettingRow';
 
@@ -15,6 +19,7 @@ const t = s.backup;
 export function BackupSetting() {
   const exporter = useExportBackup();
   const importer = useImportBackup();
+  const picker = usePickBackupFile();
   const [path, setPath] = useState('');
   const [confirm, setConfirm] = useState(false);
 
@@ -33,6 +38,16 @@ export function BackupSetting() {
       },
     });
   };
+
+  const onPick = () =>
+    picker.mutate(t.pickerLabel, {
+      onSuccess: (picked) => {
+        if (!picked) return;
+        setPath(picked);
+        setConfirm(false);
+        importer.reset();
+      },
+    });
 
   return (
     <>
@@ -69,6 +84,10 @@ export function BackupSetting() {
             }}
             className="min-w-0 flex-1 basis-64"
           />
+          <Button type="button" variant="outline" disabled={picker.isPending} onClick={onPick}>
+            <FolderOpen aria-hidden />
+            {t.pick}
+          </Button>
           <Button
             type="submit"
             variant={confirm ? 'destructive' : 'outline'}

@@ -9,6 +9,14 @@ use crate::{
     state::AppState,
 };
 
+/// Opens the author's portfolio; the address is ours, never one the webview chose.
+#[tauri::command]
+pub fn open_author_page(app: AppHandle) -> CmdResult<()> {
+    app.opener()
+        .open_url("https://lucaspedro.dev", None::<&str>)
+        .map_err(|e| AppError::new("internal", e.to_string()))
+}
+
 /// Opens a store page: only a link stored on an offer or a search result, or just previewed, never any URL the
 /// webview asks for.
 #[tauri::command]

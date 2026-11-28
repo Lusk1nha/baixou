@@ -1,7 +1,7 @@
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { MotionConfig } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 
 import { toast } from 'sonner';
 
@@ -15,7 +15,14 @@ import { syncTheme } from '@/shared/state/theme';
 import { LiveUpdates } from './providers/LiveUpdates';
 import { router } from './router';
 
-export function App() {
+const Passthrough = ({ children }: { children: ReactNode }) => children;
+
+/** `gate` wraps the screens (the welcome flow); it sits inside the providers because its steps use settings. */
+export function App({
+  gate: Gate = Passthrough,
+}: {
+  gate?: ComponentType<{ children: ReactNode }>;
+}) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -39,7 +46,9 @@ export function App() {
         <MotionConfig reducedMotion="user">
           <TooltipProvider>
             <LiveUpdates />
-            <RouterProvider router={router} />
+            <Gate>
+              <RouterProvider router={router} />
+            </Gate>
             <Toaster position="bottom-right" />
           </TooltipProvider>
         </MotionConfig>

@@ -552,6 +552,7 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
 
     // The fake backend writes no files.
     exportBackup: () => wait('/home/voce/Downloads/baixou-backup-20261128-120000.sqlite'),
+    pickBackupFile: () => wait('/home/voce/Downloads/baixou-backup-20261128-120000.sqlite'),
     importBackup: (path) =>
       path.trim() ? wait(undefined) : Promise.reject(new Error('input.invalid')),
 
@@ -580,6 +581,11 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
         '_blank',
         'noopener,noreferrer',
       );
+      return Promise.resolve();
+    },
+
+    openAuthorPage: () => {
+      window.open('https://lucaspedro.dev', '_blank', 'noopener,noreferrer');
       return Promise.resolve();
     },
 

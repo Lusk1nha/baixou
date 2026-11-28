@@ -3,7 +3,7 @@ import { createRootRoute, createRoute, createRouter } from '@tanstack/react-rout
 import { AlertsPage } from '@/features/alerts';
 import { FlightPage, FlightsPage } from '@/features/flights';
 import { ItemPage } from '@/features/item';
-import { SettingsPage } from '@/features/settings';
+import { DiagnosticsPage, SettingsPage } from '@/features/settings';
 import { WatchlistPage } from '@/features/watchlist';
 
 import { AppShell } from './shell/AppShell';
@@ -37,6 +37,11 @@ const routeTree = rootRoute.addChildren([
   flightRoute,
   createRoute({ getParentRoute: () => rootRoute, path: '/alerts', component: AlertsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/settings', component: SettingsPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/settings/diagnostics',
+    component: DiagnosticsPage,
+  }),
 ]);
 
 export const router = createRouter({ routeTree, scrollRestoration: true });

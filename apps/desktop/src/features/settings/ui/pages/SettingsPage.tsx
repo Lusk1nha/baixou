@@ -21,12 +21,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Link } from '@tanstack/react-router';
+
+import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { PageHeader } from '@/shared/ui/PageHeader';
-import { formatBytes, formatRelative } from '@/shared/format/format';
 import type { CheckInterval } from '@/domain';
+import { useOpenAuthorPage } from '@/shared/application/use-open-page';
 import { strings } from '@/shared/i18n/strings';
 import { ErrorState } from '@/shared/ui/states/ErrorState';
 import { palettes, usePaletteStore, type Palette } from '@/shared/state/palette';
@@ -42,7 +45,7 @@ import { SettingRow, SettingsSection } from '../components/SettingRow';
 import { sectionId } from '../components/section-id';
 import { StoresSettings } from '../components/StoresSettings';
 import { TelegramSettings } from '../components/TelegramSettings';
-import { useDiagnostics, useSettings, useUpdateSettings } from '../../application/settings-queries';
+import { useSettings, useUpdateSettings } from '../../application/settings-queries';
 import { settingsStrings as s } from '../../strings';
 
 const themeOptions: { value: Theme; label: string; icon: typeof Sun }[] = [
@@ -80,6 +83,7 @@ function ThemePicker() {
 
 const swatch: Record<Palette, string> = {
   volt: 'bg-[var(--swatch-volt)]',
+  ayu: 'bg-[var(--swatch-ayu)]',
   ocean: 'bg-[var(--swatch-ocean)]',
   indigo: 'bg-[var(--swatch-indigo)]',
   aurora: 'bg-[var(--swatch-aurora)]',
@@ -114,7 +118,6 @@ const sections: { title: string; icon: LucideIcon }[] = [
   { title: s.judge.title, icon: Sparkles },
   { title: s.system.title, icon: Power },
   { title: s.stores.title, icon: Store },
-  { title: s.diagnostics.title, icon: Activity },
 ];
 
 /** The section being read: the last one whose top has passed the upper part of the window. */
@@ -181,32 +184,10 @@ function SectionNav() {
   );
 }
 
-function Diagnostics() {
-  const { data, isError, refetch } = useDiagnostics();
-  if (isError) return <ErrorState onRetry={() => void refetch()} />;
-  if (!data) return <Skeleton className="my-3 h-24" />;
-  const rows: [string, string][] = [
-    [s.diagnostics.connection, data.online ? s.diagnostics.online : s.diagnostics.offline],
-    [s.diagnostics.lastRun, data.lastRunAt ? formatRelative(data.lastRunAt) : '—'],
-    [s.diagnostics.nextRun, data.nextRunAt ? formatRelative(data.nextRunAt) : '—'],
-    [s.diagnostics.pending, String(data.pendingAlerts)],
-    [s.diagnostics.database, formatBytes(data.databaseBytes)],
-  ];
-  return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-2 py-3.5 text-sm sm:grid-cols-[auto_1fr]">
-      {rows.map(([label, value]) => (
-        <div key={label} className="contents">
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd className="font-medium tabular-nums">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 export function SettingsPage() {
   const settings = useSettings();
   const update = useUpdateSettings();
+  const openAuthor = useOpenAuthorPage();
 
   return (
     <>
@@ -325,21 +306,34 @@ export function SettingsPage() {
                 </SettingRow>
                 <ImagesSetting enabled={settings.data.productImages} />
                 <BackupSetting />
+                <SettingRow title={s.diagnostics.title} hint={s.diagnostics.link}>
+                  <Link
+                    to="/settings/diagnostics"
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  >
+                    <Activity aria-hidden />
+                    {s.diagnostics.open}
+                  </Link>
+                </SettingRow>
               </SettingsSection>
             </>
           )}
 
           <StoresSettings />
 
-          <SettingsSection
-            title={s.diagnostics.title}
-            description={s.diagnostics.body}
-            icon={Activity}
-          >
-            <Diagnostics />
-          </SettingsSection>
-
           <DemoSettings />
+
+          <p className="pb-2 text-center text-sm text-muted-foreground">
+            {s.madeBy} {s.author} ·{' '}
+            <button
+              type="button"
+              aria-label={s.authorLinkLabel}
+              onClick={openAuthor}
+              className="rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {s.authorLink}
+            </button>
+          </p>
         </div>
       </div>
     </>

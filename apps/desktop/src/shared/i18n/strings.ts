@@ -40,7 +40,14 @@ export const strings = {
     needAttention: (count: number) => (count === 1 ? '1 pede atenção' : `${count} pedem atenção`),
     hints: { navigate: 'navegar', open: 'abrir', close: 'fechar' },
   },
-  palette: { label: 'Paleta', volt: 'Volt', ocean: 'Oceano', indigo: 'Índigo', aurora: 'Aurora' },
+  palette: {
+    label: 'Paleta',
+    volt: 'Volt',
+    ayu: 'Ayu',
+    ocean: 'Oceano',
+    indigo: 'Índigo',
+    aurora: 'Aurora',
+  },
   health: {
     healthy: { label: 'Atualizado', hint: 'Preço lido na última checagem.' },
     stale: {

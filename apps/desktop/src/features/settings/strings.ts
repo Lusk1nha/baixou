@@ -1,4 +1,8 @@
 export const settingsStrings = {
+  madeBy: 'Feito por',
+  author: 'Lucas Pedro da Hora',
+  authorLink: 'lucaspedro.dev',
+  authorLinkLabel: 'Abrir o portfólio de Lucas Pedro da Hora no navegador',
   title: 'Configurações',
   description: 'Aparência, notificações e como o Baixou roda no seu computador.',
   appearance: {
@@ -136,7 +140,9 @@ export const settingsStrings = {
     exported: (path: string) => `Cópia salva em ${path}`,
     importLabel: 'Restaurar de um arquivo',
     importHint:
-      'Cole o caminho do arquivo de cópia. Isso troca tudo o que está no Baixou pelo conteúdo dele; antes, o Baixou guarda uma cópia dos dados de agora ao lado do banco.',
+      'Escolha o arquivo da cópia (ou cole o caminho). Isso troca tudo o que está no Baixou pelo conteúdo dele; antes, o Baixou guarda uma cópia dos dados de agora ao lado do banco.',
+    pick: 'Escolher arquivo',
+    pickerLabel: 'Cópia do Baixou',
     importPlaceholder: '/home/voce/Downloads/baixou-backup-….sqlite',
     importButton: 'Restaurar',
     importConfirm: 'Confirmar: substituir tudo',
@@ -163,6 +169,9 @@ export const settingsStrings = {
   },
   diagnostics: {
     title: 'Diagnóstico',
+    link: 'Para saber se está tudo funcionando, sem abrir nenhum arquivo de log.',
+    open: 'Abrir diagnóstico',
+    back: 'Configurações',
     body: 'Um resumo para saber se está tudo funcionando, sem abrir nenhum arquivo de log.',
     connection: 'Conexão',
     online: 'Online',
