@@ -36,7 +36,7 @@ export function AddItemDialog() {
           <DialogTitle>{s.add}</DialogTitle>
           <DialogDescription>{s.addHint}</DialogDescription>
         </DialogHeader>
-        <AddItemBar autoFocus onDone={() => setOpen(false)} />
+        <AddItemBar bare autoFocus onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );

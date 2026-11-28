@@ -74,7 +74,7 @@ export function PriceChart({
   const ticks = [0, 1, 2, 3].map((i) => Math.round(lo + ((hi - lo) * i) / 3));
 
   return (
-    <section className={cn('tile p-5', className)}>
+    <section className={cn('@container tile p-5', className)}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-medium">{s.chartTitle}</h2>
         <div
@@ -101,7 +101,7 @@ export function PriceChart({
       </div>
 
       {stats ? (
-        <div className="mb-5 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+        <div className="mb-5 grid grid-cols-2 gap-x-4 gap-y-3 @lg:grid-cols-4">
           <Stat label={s.stats.min} tone="text-price-down">
             {reais(stats.min)}
           </Stat>

@@ -4,6 +4,7 @@ import type { KeyboardEvent } from 'react';
 import { cn } from '@/lib/utils';
 import { formatMoney } from '@/shared/format/format';
 import { strings } from '@/shared/i18n/strings';
+import { ItemActionsMenu } from '@/features/item';
 import { PriceDelta } from '@/shared/ui/PriceDelta';
 import { ProductImage } from '@/shared/ui/ProductImage';
 import { Sparkline } from '@/shared/ui/Sparkline';
@@ -13,7 +14,7 @@ import { watchlistStrings as s } from '../../strings';
 import { GoalBadge } from './WatchCard';
 
 const grid =
-  'grid grid-cols-[minmax(0,1fr)_100px_88px_132px] items-center gap-4 lg:grid-cols-[minmax(0,1fr)_104px_88px_104px_148px]';
+  'grid grid-cols-[minmax(0,1fr)_100px_88px_132px_32px] items-center gap-4 lg:grid-cols-[minmax(0,1fr)_104px_88px_104px_148px_32px]';
 
 type WatchTableProps = {
   items: WatchItemSummary[];
@@ -53,6 +54,7 @@ export function WatchTable({ items, selectedId, onSelect, onOpen }: WatchTablePr
         <span className="text-right">{s.columns.week}</span>
         <span className="hidden lg:block">{s.columns.trend}</span>
         <span>{s.columns.state}</span>
+        <span />
       </div>
       <div
         role="listbox"
@@ -121,6 +123,13 @@ export function WatchTable({ items, selectedId, onSelect, onOpen }: WatchTablePr
               </div>
               <div className="relative min-w-0 overflow-hidden">
                 <GoalBadge item={item} />
+              </div>
+              <div
+                className="relative z-10"
+                onClick={(event) => event.stopPropagation()}
+                onDoubleClick={(event) => event.stopPropagation()}
+              >
+                <ItemActionsMenu item={item} />
               </div>
             </motion.div>
           );

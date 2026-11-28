@@ -195,7 +195,16 @@ function PreviewReady({
 }
 
 /** Paste a link → preview with the price we just read → choose a goal → watch. */
-export function AddItemBar({ autoFocus, onDone }: { autoFocus?: boolean; onDone?: () => void }) {
+export function AddItemBar({
+  autoFocus,
+  onDone,
+  bare,
+}: {
+  autoFocus?: boolean;
+  onDone?: () => void;
+  /** Inside a dialog: no panel of its own. */
+  bare?: boolean;
+}) {
   const preview = usePreviewLink();
   const [url, setUrl] = useState('');
   const [error, setError] = useState(false);
@@ -223,7 +232,7 @@ export function AddItemBar({ autoFocus, onDone }: { autoFocus?: boolean; onDone?
   const open = preview.isPending || preview.data !== undefined;
 
   return (
-    <div className="tile transition-colors focus-within:border-ring">
+    <div className={cn(!bare && 'tile transition-colors focus-within:border-ring')}>
       <form onSubmit={onSubmit} className="flex gap-2 p-2">
         <div className="relative flex-1">
           <Link2
@@ -251,9 +260,11 @@ export function AddItemBar({ autoFocus, onDone }: { autoFocus?: boolean; onDone?
             className="h-10 border-transparent bg-transparent pl-9 shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent"
           />
         </div>
-        <Button type="submit" className="h-10 px-4" disabled={preview.isPending}>
-          {s.addButton}
-        </Button>
+        {preview.data?.ok ? null : (
+          <Button type="submit" className="h-10 px-4" disabled={preview.isPending}>
+            {s.addButton}
+          </Button>
+        )}
       </form>
       {error ? <p className="px-4 pb-3 text-xs text-destructive">{s.pasteEmpty}</p> : null}
       <AnimatePresence initial={false}>
