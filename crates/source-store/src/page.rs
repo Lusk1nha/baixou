@@ -85,7 +85,7 @@ pub fn read_page(registry: &StoreRegistry, page: &Page<'_>) -> CheckOutcome {
     let host = ProductLink::parse(page.final_url)
         .map(|l| l.host)
         .unwrap_or_default();
-    registry
+    let read = registry
         .for_host(&host)
         .extract(page)
         .or_else(|| json_ld::extract(body))
@@ -95,7 +95,32 @@ pub fn read_page(registry: &StoreRegistry, page: &Page<'_>) -> CheckOutcome {
                 image_url: html::og(body, "image"),
                 ..Listing::default()
             })
-        })
+        });
+    // No price on a page the store sent us elsewhere (a retired product goes to the offers page): the link is dead.
+    if matches!(read, CheckOutcome::PriceNotFound(_))
+        && moved_elsewhere(page.requested, page.final_url)
+    {
+        return CheckOutcome::Gone;
+    }
+    read
+}
+
+/// The final URL shares no meaningful path word with the requested one (`/dp/ASIN` → `/Name/dp/ASIN` does).
+fn moved_elsewhere(requested: &str, final_url: &str) -> bool {
+    let words = |url: &str| -> Vec<String> {
+        url.split_once("://")
+            .map_or("", |(_, rest)| rest)
+            .split('?')
+            .next()
+            .unwrap_or_default()
+            .split('/')
+            .skip(1)
+            .filter(|s| s.len() > 2)
+            .map(str::to_lowercase)
+            .collect()
+    };
+    let (asked, got) = (words(requested), words(final_url));
+    !asked.is_empty() && !got.is_empty() && !asked.iter().any(|w| got.contains(w))
 }
 
 /// Reads a search results page with the store's adapter; candidates get the store's display name.

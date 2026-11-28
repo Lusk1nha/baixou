@@ -428,8 +428,28 @@ fn a_category_page_is_not_a_product() {
         "kabum-category.html",
         "https://www.kabum.com.br/gamer/nintendo",
     );
-    assert!(
-        matches!(out, CheckOutcome::PriceNotFound(_)),
-        "got {out:?}"
-    );
+    assert!(matches!(out, CheckOutcome::PriceNotFound(_)), "got {out:?}");
+}
+
+#[test]
+fn a_product_page_that_sends_you_to_the_offers_page_is_gone() {
+    let page = |final_url| Page {
+        status: 200,
+        requested: "https://shop.samsung.com/br/galaxy-s25-512gb/p",
+        final_url,
+        body: "<html><head><title>Ofertas</title></head><body></body></html>",
+    };
+    let registry = StoreRegistry::default();
+    assert!(matches!(
+        read_page(&registry, &page("https://www.samsung.com/br/offer/deals/")),
+        CheckOutcome::Gone
+    ));
+    // the same page, even with another query, without a price is not "gone"
+    assert!(matches!(
+        read_page(
+            &registry,
+            &page("https://shop.samsung.com/br/galaxy-s25-512gb/p?skuId=1")
+        ),
+        CheckOutcome::PriceNotFound(_)
+    ));
 }

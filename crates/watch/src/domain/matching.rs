@@ -192,7 +192,6 @@ const NOISE: &[&str] = &[
 const ACCESSORY: &[&str] = &[
     "compativel",
     "compativeis",
-    "para",
     "capa",
     "case",
     "estojo",
@@ -300,9 +299,49 @@ pub fn judge(seed: Seed<'_>, candidate: &Candidate, by_gtin: bool) -> Match {
             reasons,
             opinion: None,
         }
+    } else if shares_code(&ours, &theirs) {
+        // A long marketing title can bury the one thing that names the product: its model code.
+        Match {
+            verdict: Verdict::Probable,
+            reasons: vec!["code_shared"],
+            opinion: None,
+        }
     } else {
         different("title_different")
     }
+}
+
+/// Words that mix letters and digits but are specs, not model codes.
+const SPEC_PREFIXES: &[&str] = &[
+    "hdr",
+    "usb",
+    "pcie",
+    "ddr",
+    "gen",
+    "wifi",
+    "bluetooth",
+    "ips",
+];
+
+/// Both titles carry the same model-code-like word (`snv3s`, `ls32cg552elmzd`).
+fn shares_code(ours: &str, theirs: &str) -> bool {
+    let codes = |text: &str| -> Vec<String> {
+        text.split(|c: char| !c.is_ascii_alphanumeric())
+            .filter(|w| {
+                w.len() >= 5
+                    && w.chars().filter(char::is_ascii_alphabetic).count() >= 2
+                    && w.chars().any(|c| c.is_ascii_digit())
+                    && !["hz", "gb", "tb", "mb", "mah", "pol", "fps"]
+                        .iter()
+                        .any(|u| w.ends_with(u))
+                    && !SPEC_PREFIXES.iter().any(|p| w.starts_with(p))
+                    && w.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
+            })
+            .map(str::to_owned)
+            .collect()
+    };
+    let theirs = codes(theirs);
+    codes(ours).iter().any(|c| theirs.contains(c))
 }
 
 /// Lowercase, accents out, inch marks as a word, synonyms folded, units joined to their number.
@@ -336,7 +375,7 @@ fn words(text: &str) -> Vec<String> {
         .collect();
     let mut out: Vec<String> = Vec::with_capacity(raw.len());
     for w in raw {
-        let unit = matches!(w, "hz" | "gb" | "tb" | "w");
+        let unit = matches!(w, "hz" | "gb" | "tb" | "w" | "v");
         match out.last_mut() {
             Some(prev) if unit && prev.chars().all(|c| c.is_ascii_digit()) => prev.push_str(w),
             _ => out.push(w.to_owned()),
@@ -351,13 +390,17 @@ const LINE: usize = 5;
 const EDITIONS: &[&str] = &["pro", "fe", "plus", "ultra", "lite", "mini"];
 
 /// Attributes that make two listings different products when both state them and they differ.
-fn attributes(words: &[String]) -> [(&'static str, Vec<String>); 6] {
+fn attributes(words: &[String]) -> [(&'static str, Vec<String>); 10] {
     let mut inch = Vec::new();
     let mut hz = Vec::new();
     let mut res = Vec::new();
     let mut channels = Vec::new();
     let mut oled = Vec::new();
     let mut line = Vec::new();
+    let mut capacity: Vec<u32> = Vec::new();
+    let mut voltage = Vec::new();
+    let mut model_number = Vec::new();
+    let mut model_code = Vec::new();
     for (i, w) in words.iter().enumerate() {
         let next = words.get(i + 1).map(String::as_str);
         let digits = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit());
@@ -381,7 +424,28 @@ fn attributes(words: &[String]) -> [(&'static str, Vec<String>); 6] {
         if EDITIONS.contains(&w.as_str()) {
             line.push(w.clone());
         }
+        if let Some(gb) = capacity_gb(w) {
+            capacity.push(gb);
+        }
+        if matches!(w.as_str(), "110v" | "127v" | "220v") {
+            voltage.push(w.clone());
+        } else if w == "bivolt" {
+            voltage.extend(["110v", "127v", "220v"].map(str::to_owned));
+        }
+        if is_model_number(w) {
+            model_number.push(w.clone());
+        }
+        if let Some(code) = model_family(w) {
+            model_code.push(code);
+        }
     }
+    // Storage is the biggest capacity a title states (RAM is smaller); 1 TB and 1024 GB are the same size.
+    let capacity: Vec<String> = capacity
+        .into_iter()
+        .max()
+        .map(|gb| gb.to_string())
+        .into_iter()
+        .collect();
     [
         ("inch_conflict", inch),
         ("hz_conflict", hz),
@@ -389,7 +453,50 @@ fn attributes(words: &[String]) -> [(&'static str, Vec<String>); 6] {
         ("channels_conflict", channels),
         ("edition_conflict", oled),
         ("edition_conflict", line),
+        ("capacity_conflict", capacity),
+        ("voltage_conflict", voltage),
+        ("model_number_conflict", model_number),
+        ("model_code_conflict", model_code),
     ]
+}
+
+/// `256gb` → 256, `1tb` → 1000 (and `1024gb` → 1000, `2048gb` → 2000).
+fn capacity_gb(word: &str) -> Option<u32> {
+    let (digits, factor) = word
+        .strip_suffix("tb")
+        .map(|d| (d, 1000))
+        .or_else(|| word.strip_suffix("gb").map(|d| (d, 1)))?;
+    let n: u32 = digits.parse().ok().filter(|n| *n > 0)?;
+    Some(match n * factor {
+        1024 => 1000,
+        2048 => 2000,
+        gb => gb,
+    })
+}
+
+/// A short family and generation: `s25`, `buds3`, `ps5`, `ddr5`, `g5`.
+fn is_model_number(word: &str) -> bool {
+    let letters = word.chars().take_while(char::is_ascii_lowercase).count();
+    let digits = &word[letters..];
+    (1..=6).contains(&letters)
+        && (1..=2).contains(&digits.len())
+        && digits.chars().all(|c| c.is_ascii_digit())
+        && !matches!(word, "hz" | "gb" | "tb")
+}
+
+/// The stable start of a hyphenated model code: `afn-40-bi` → `afn-40`, `hw-q600h` → `hw-q600`.
+fn model_family(word: &str) -> Option<String> {
+    let (head, rest) = word.split_once('-')?;
+    if !(2..=5).contains(&head.len()) || !head.chars().all(|c| c.is_ascii_lowercase()) {
+        return None;
+    }
+    let skip = usize::from(rest.starts_with(|c: char| c.is_ascii_lowercase()));
+    let digits: String = rest
+        .chars()
+        .skip(skip)
+        .take_while(char::is_ascii_digit)
+        .collect();
+    (digits.len() >= 2).then(|| format!("{head}-{}", &rest[..skip + digits.len()]))
 }
 
 /// `SM-R630/ZD` → `smr630zd`.
@@ -675,5 +782,83 @@ mod tests {
         assert!(!same_code("smr630", "smr640"));
         assert!(is_model_code("hwq600h") && is_model_code("cfi2114b"));
         assert!(!is_model_code("ls24f320galmzd") && !is_model_code("27"));
+    }
+
+    /// QA of 2026-11-28 on real results: what the first search left as `probable` or lost.
+    #[test]
+    fn same_model_other_capacity_voltage_or_generation_is_a_different_product() {
+        let identity = ProductIdentity::default();
+        let verdict = |ours: &str, theirs: &str| {
+            let seed = Seed {
+                name: ours,
+                identity: &identity,
+                price_minor: None,
+            };
+            let candidate = Candidate {
+                url: String::new(),
+                host: String::new(),
+                store: String::new(),
+                title: theirs.into(),
+                price_minor: None,
+                seller: None,
+            };
+            judge(seed, &candidate, false)
+        };
+        let nv3 =
+            "SSD Kingston NV3, 1TB, M.2 2280, PCIe 4.0 x4, NVMe, Leitura: 6000 MB/s - SNV3S/1000G";
+        assert_eq!(
+            verdict(
+                nv3,
+                "Kingston NV3 2TB M.2 2280 NVMe SSD | PCIe 4.0 Gen 4x4 | SNV3S/2000G"
+            )
+            .reasons,
+            ["capacity_conflict"]
+        );
+        // "para" in a marketing title is not an accessory (it vetoed the real product)
+        let buried = verdict(
+            nv3,
+            "SSD Kingston NV3 1TB M.2 2280 NVMe Gen4, Desempenho e Eficiência para Upgrade de PC – SNV3S/1000G",
+        );
+        assert_eq!(buried.verdict, Verdict::Probable);
+        let s25 = "Celular Samsung Galaxy S25 5G, 256GB, 12GB RAM, Tela Grande de 6.2\"";
+        assert_eq!(
+            verdict(
+                s25,
+                "Celular Samsung Galaxy S26 5G, 256GB, 12GB RAM, Tela Grande de 6.3\""
+            )
+            .reasons,
+            ["model_number_conflict"]
+        );
+        assert_eq!(
+            verdict(
+                s25,
+                "Celular Samsung Galaxy S25 5G, 512GB, 12GB RAM, Tela Grande de 6.2\""
+            )
+            .reasons,
+            ["capacity_conflict"]
+        );
+        let fryer = "MONDIAL Fritadeira Sem Oleo Air Fryer 4L, Preto/Inox, 1500W, 110V - AFN-40-BI";
+        assert_eq!(
+            verdict(
+                fryer,
+                "Fritadeira Air Fryer 4l Mondial Preto/inox 1500w 220v AFN-40-BI"
+            )
+            .reasons,
+            ["voltage_conflict"]
+        );
+        assert_eq!(
+            verdict(fryer, "Fritadeira Sem Oleo Com Divisoria Air Fryer 4l Mondial Preto/inox 1500w Afd-40-bi 110v").reasons,
+            ["model_code_conflict"]
+        );
+        // bivolt fits both voltages; a title that states no capacity is not held against
+        assert_ne!(
+            verdict(
+                fryer,
+                "Fritadeira Air Fryer 4L Mondial Preto/Inox 1500W Bivolt AFN-40-BI"
+            )
+            .verdict,
+            Verdict::Different
+        );
+        assert_eq!(capacity_gb("1024gb"), Some(1000));
     }
 }
