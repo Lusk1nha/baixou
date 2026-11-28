@@ -132,19 +132,24 @@ fn check_all(app: &AppHandle) {
     });
 }
 
+/// Stops the background tasks and lets the current check finish (bounded).
+pub async fn stop_background(app: &AppHandle) {
+    if let Some(status) = app.try_state::<std::sync::Arc<Status>>() {
+        status.stop();
+    }
+    if let Some(scheduler) = app.try_state::<crate::SchedulerHandle>() {
+        let handle = scheduler.0.lock().ok().and_then(|mut h| h.take());
+        if let Some(handle) = handle {
+            let _ = tokio::time::timeout(std::time::Duration::from_secs(25), handle).await;
+        }
+    }
+}
+
 /// Quit: stop the background tasks, let the current check finish (bounded), then exit.
 pub fn quit_gracefully(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        if let Some(status) = app.try_state::<std::sync::Arc<Status>>() {
-            status.stop();
-        }
-        if let Some(scheduler) = app.try_state::<crate::SchedulerHandle>() {
-            let handle = scheduler.0.lock().ok().and_then(|mut h| h.take());
-            if let Some(handle) = handle {
-                let _ = tokio::time::timeout(std::time::Duration::from_secs(25), handle).await;
-            }
-        }
+        stop_background(&app).await;
         tracing::info!("quitting");
         app.exit(0);
     });

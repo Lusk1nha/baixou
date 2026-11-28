@@ -574,7 +574,7 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
 
     // The demo scenario shows the notice so it can be designed and checked; the others are "up to date".
     checkUpdate: () =>
-      wait(scenario === 'demo' ? { current: '0.1.0', latest: '0.2.0', appimage: true } : null),
+      wait(scenario === 'demo' ? { current: '0.1.0', latest: '0.2.0', installable: true } : null),
 
     openUpdatePage: () => {
       window.open(
@@ -583,6 +583,15 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
         'noopener,noreferrer',
       );
       return Promise.resolve();
+    },
+
+    // The fake backend cannot restart: it shows the progress, then fails like a missing signed release would.
+    installUpdate: async (onProgress) => {
+      for (const percent of [0, 20, 55, 90, 100]) {
+        onProgress(percent);
+        await new Promise((resolve) => setTimeout(resolve, 350));
+      }
+      throw new Error('update.failed');
     },
 
     openAuthorPage: () => {

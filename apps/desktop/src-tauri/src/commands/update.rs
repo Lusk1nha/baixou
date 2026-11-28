@@ -1,12 +1,15 @@
-//! "Is there a newer version?": one GET to GitHub's releases API, at most once a day (cached in memory). It never
-//! downloads or installs anything: the person opens the releases page and swaps the file (docs/ENVIRONMENT.md, D25).
+//! "Is there a newer version?": one GET to GitHub's releases API, at most once a day (cached in memory). Installing is
+//! a separate, explicit command: only an AppImage or a Windows install can replace itself (the signed `latest.json` of
+//! the latest release, via the updater plugin); a package manager owns the other installs, and the person opens the
+//! releases page (docs/ENVIRONMENT.md, D25).
 
 use std::time::Duration;
 
 use kernel::DAY_MS;
 use serde::Serialize;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_opener::OpenerExt;
+use tauri_plugin_updater::UpdaterExt;
 
 use crate::{
     error::{AppError, CmdResult},
@@ -22,8 +25,19 @@ const CURRENT: &str = env!("CARGO_PKG_VERSION");
 pub struct AppUpdate {
     pub current: String,
     pub latest: String,
-    /// Running from an AppImage (the person swaps the file); otherwise a package manager owns the install.
-    pub appimage: bool,
+    /// This install can replace itself (AppImage, Windows); otherwise a package manager owns it.
+    pub installable: bool,
+}
+
+/// How far the download is, sent as `app://update-progress` while `install_update` runs.
+#[derive(Clone, Serialize)]
+struct Progress {
+    downloaded: u64,
+    total: Option<u64>,
+}
+
+fn installable() -> bool {
+    cfg!(windows) || std::env::var_os("APPIMAGE").is_some()
 }
 
 /// `Some` when GitHub's latest release is newer than this build. An unreachable GitHub is an error the screen
@@ -44,7 +58,7 @@ pub async fn check_update(state: State<'_, AppState>) -> CmdResult<Option<AppUpd
     let found = newer(&tag, CURRENT).then(|| AppUpdate {
         current: CURRENT.to_owned(),
         latest: tag.trim_start_matches('v').to_owned(),
-        appimage: std::env::var_os("APPIMAGE").is_some(),
+        installable: installable(),
     });
     *cache = Some((now, found.clone()));
     Ok(found)
@@ -56,6 +70,40 @@ pub fn open_update_page(app: AppHandle) -> CmdResult<()> {
     app.opener()
         .open_url(RELEASES_PAGE, None::<&str>)
         .map_err(|e| AppError::new("internal", e.to_string()))
+}
+
+/// Downloads the latest release's installer, checks its signature, stops the background work and installs it, then
+/// restarts the app. Refuses on installs a package manager owns.
+#[tauri::command]
+pub async fn install_update(app: AppHandle) -> CmdResult<()> {
+    if !installable() {
+        return Err(AppError::new("update.unsupported", "package install"));
+    }
+    let failed = |e: tauri_plugin_updater::Error| {
+        tracing::warn!(error = %e, "update failed");
+        AppError::new("update.failed", e.to_string())
+    };
+    let update = app
+        .updater()
+        .map_err(failed)?
+        .check()
+        .await
+        .map_err(failed)?
+        .ok_or_else(|| AppError::new("update.failed", "no signed update published yet"))?;
+    let mut downloaded = 0u64;
+    let bytes = update
+        .download(
+            |chunk, total| {
+                downloaded += chunk as u64;
+                let _ = app.emit("app://update-progress", Progress { downloaded, total });
+            },
+            || {},
+        )
+        .await
+        .map_err(failed)?;
+    crate::tray::stop_background(&app).await;
+    update.install(bytes).map_err(failed)?;
+    app.restart()
 }
 
 async fn latest_tag() -> Option<String> {

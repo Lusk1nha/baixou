@@ -26,6 +26,13 @@
       "devCsp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ws://localhost:1420 http://localhost:1420 ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'"
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQ4QzcwRTcxODc2NTdCQkIKUldTN2UyV0hjUTdIMkU0YUhSV0tMTFNKd3NhcG9JV3g4OFA4Y3NsNGF1eWl0NU00UzhWUm03YWkK",
+      "endpoints": ["https://github.com/Lusk1nha/baixou/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": ["appimage", "deb", "rpm"],

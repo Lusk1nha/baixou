@@ -12,7 +12,7 @@ import { ease } from '@/shared/ui/ease';
  * the same in light and dark), a light sweeps its top edge once, and the icon bobs now and then.
  */
 export function UpdateBanner() {
-  const { update, download, dismiss } = useUpdateNotice();
+  const { update, download, install, installing, percent, dismiss } = useUpdateNotice();
   return (
     <AnimatePresence initial={false}>
       {update ? (
@@ -51,22 +51,30 @@ export function UpdateBanner() {
                 <Sparkles className="size-3.5 text-primary" aria-hidden />
               </span>
               <span className="mt-0.5 block text-muted-foreground">
-                {update.appimage
-                  ? strings.update.bodyAppImage(update.current)
+                {update.installable
+                  ? strings.update.bodyInstall(update.current)
                   : strings.update.bodyPackage(update.current)}
               </span>
             </p>
             <div className="flex gap-2">
               <Button
                 size="sm"
+                disabled={installing}
                 className="gap-1.5 shadow-sm transition-transform hover:-translate-y-px active:scale-95 max-md:h-11 max-md:px-4"
-                onClick={download}
+                onClick={update.installable ? install : download}
               >
-                {strings.update.download}
+                {!update.installable
+                  ? strings.update.download
+                  : installing
+                    ? percent === 100
+                      ? strings.update.restarting
+                      : strings.update.downloading(percent)
+                    : strings.update.install}
               </Button>
               <Button
                 size="sm"
                 variant="ghost"
+                disabled={installing}
                 className="max-md:h-11 max-md:px-4"
                 onClick={dismiss}
               >

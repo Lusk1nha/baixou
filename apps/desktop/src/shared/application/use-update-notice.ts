@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { keys } from './query-keys';
@@ -18,10 +18,13 @@ function dismissedVersion(): string | null {
 /**
  * The newer release, asked once a day. `update` is null when there is none, when it was dismissed ("Depois", per
  * version, so the next release shows again) or when GitHub could not be reached (never an error on screen).
+ * `install` updates in place where the install can (AppImage, Windows) and restarts the app; `percent` is the
+ * download progress while it runs (null: size unknown). A failed install shows a toast and leaves `download`.
  */
 export function useUpdateNotice() {
   const gateway = useGateway();
   const [dismissed, setDismissed] = useState(dismissedVersion);
+  const [percent, setPercent] = useState<number | null>(0);
   const { data } = useQuery({
     queryKey: keys.update,
     queryFn: () => gateway.checkUpdate(),
@@ -29,9 +32,18 @@ export function useUpdateNotice() {
     refetchInterval: DAY_MS,
     retry: false,
   });
+  const installer = useMutation({
+    mutationFn: () => {
+      setPercent(0);
+      return gateway.installUpdate(setPercent);
+    },
+  });
   return {
     update: data && data.latest !== dismissed ? data : null,
     download: () => void gateway.openUpdatePage(),
+    install: () => installer.mutate(),
+    installing: installer.isPending,
+    percent,
     dismiss: () => {
       if (!data) return;
       try {

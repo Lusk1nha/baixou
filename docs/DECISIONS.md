@@ -181,14 +181,20 @@ devices and breaks D1 (no server), so it is its own decision.
 6. Distribution: a signed APK (keystore, CI job with SDK and NDK), sideloaded from the release; no Play Store.
 7. Tests on an emulator and a real device: add, check in the background, receive the alert.
 
-## D25 — An update notice, not an auto-updater
+## D25 — An update notice, and an in-place update where the install can replace itself
 
 The app asks GitHub's releases API once a day (`commands/update.rs`, cached in memory, one `wreq` GET) and, when the
-latest `vX.Y.Z` is newer than the running version, shows a strip under the topbar, on every screen, with "Baixar" (opens the releases page)
-and "Depois" (hides that version, in `localStorage`). It installs nothing: the person swaps the AppImage (D13, D20).
-A self-updating build needs `tauri-plugin-updater`, a signing key kept as a CI secret and a `latest.json` per release.
-There is no setting to turn the check off. **Revisit when:** more than a handful of people use it (then the updater), or
-anyone minds the daily request (then a switch in Settings).
+latest `vX.Y.Z` is newer than the running version, shows a strip under the topbar, on every screen, with the action and
+"Depois" (hides that version, in `localStorage`). There is no setting to turn the check off.
+
+**Update in place (revised 2026-11-28).** On an AppImage or a Windows install the action is "Atualizar agora": the
+`install_update` command (`tauri-plugin-updater`, used from Rust only) reads the signed `latest.json` of the latest release,
+downloads the installer with progress, verifies its signature against the public key in `tauri.conf.json`, stops the
+background work, installs and restarts. On `.deb`, `.rpm` and the AUR package a package manager owns the files, so the action
+stays "Baixar" (opens the releases page). The plugin brings its own `reqwest`; our code still uses `wreq` only (D17).
+The release job signs with `TAURI_SIGNING_PRIVATE_KEY` (a repository secret; **if it is lost, installed apps can never update
+themselves again**) and attaches `latest.json`; without the secret it builds unsigned and the app falls back to the page.
+**Revisit when:** anyone minds the daily request (then a switch in Settings).
 
 ## D26 — Shipping is typed by the person and only compares stores
 

@@ -98,6 +98,18 @@ export function createTauriGateway(): Gateway {
     getDiagnostics: () => call(wire.diagnostics, 'get_diagnostics'),
     checkUpdate: () => call(wire.appUpdate.nullable(), 'check_update'),
     openUpdatePage: async () => void (await call(wire.unit, 'open_update_page')),
+    installUpdate: async (onProgress) => {
+      const stop = await listen<{ downloaded: number; total: number | null }>(
+        'app://update-progress',
+        ({ payload }) =>
+          onProgress(payload.total ? Math.round((payload.downloaded / payload.total) * 100) : null),
+      );
+      try {
+        await call(wire.unit, 'install_update');
+      } finally {
+        stop();
+      }
+    },
     openAuthorPage: async () => void (await call(wire.unit, 'open_author_page')),
     openPage: async (url) => void (await call(wire.unit, 'open_page', { url })),
     subscribe: (onChange) => {
