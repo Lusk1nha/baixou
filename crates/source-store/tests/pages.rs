@@ -420,3 +420,16 @@ mod generic {
         assert!(!source.can_search("magazineluiza.com.br"));
     }
 }
+
+#[test]
+fn a_category_page_is_not_a_product() {
+    // Its JSON-LD lists the products on the page; the first one's price must not become the item's.
+    let out = read(
+        "kabum-category.html",
+        "https://www.kabum.com.br/gamer/nintendo",
+    );
+    assert!(
+        matches!(out, CheckOutcome::PriceNotFound(_)),
+        "got {out:?}"
+    );
+}
