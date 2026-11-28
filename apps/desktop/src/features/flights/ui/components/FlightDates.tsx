@@ -8,14 +8,18 @@ import { flightsStrings as s } from '../../strings';
 export function FlightDates({
   days,
   departAfter,
+  targetDate,
 }: {
   days: FlightDay[];
   departAfter: string | null;
+  targetDate: string | null;
 }) {
-  const chosen = pickDay(days);
+  const chosen = pickDay(days, targetDate);
   return (
     <section className="tile">
-      <h2 className="px-5 pt-5 pb-2 font-medium">{s.lastCheck}</h2>
+      <h2 className="px-5 pt-5 pb-2 font-medium">
+        {targetDate === null ? s.lastCheck : s.nearby.title}
+      </h2>
       <ul className="divide-y">
         {days.map((d) => {
           const picked = d.departDate === chosen?.pick.departDate;

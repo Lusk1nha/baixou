@@ -2,6 +2,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import fixture from './contract.fixture.json';
+import { pickDay } from '@/domain';
+
 import { createTauriGateway } from './tauri-gateway';
 
 // The fixture is what the Rust shell returned in a real run (`cargo test -p baixou --test engine -- --ignored`).
@@ -62,6 +64,17 @@ describe('tauri gateway', () => {
     expect(flightPage.days[0]?.options.length).toBeGreaterThan(1);
     // the second store was cheaper: a new low on top of the goal alerts
     expect((await gateway.getDiagnostics()).pendingAlerts).toBe(4);
+  });
+
+  it("reads the owner's exact-date trip from a real run: the wanted date is the pick, a neighbour is cheaper", async () => {
+    // GRU→CJC out 4 Feb, back 10 Feb 2027, one day of slack, picked by airport code (spike S8)
+    invokeMock.mockResolvedValueOnce(fixture.flightExact);
+    const flight = await createTauriGateway().getFlight(fixture.flightExact.id);
+    expect(flight.targetDate).toBe('2027-02-04');
+    expect(flight.days.map((d) => d.outcome)).toEqual(['read', 'read', 'read']);
+    const chosen = pickDay(flight.days, flight.targetDate);
+    expect(chosen?.pick.fare?.price).toBe(312_400);
+    expect(chosen?.cheapest.departDate).toBe('2027-02-03');
   });
 
   it('rejects a reply that drifted from the contract', async () => {

@@ -48,9 +48,27 @@ pub fn search_url(q: &FlightQuery) -> String {
         Some(back) => format!("on {} through {back}", q.depart_date),
         None => format!("on {} oneway", q.depart_date),
     };
-    let text = format!("Flights to {} from {} {when}", q.destination, q.origin);
+    let text = format!(
+        "Flights to {} from {} {when}",
+        place_query(&q.destination),
+        place_query(&q.origin)
+    );
     let encoded: String = byte_serialize(text.as_bytes()).collect();
     format!("https://www.google.com/travel/flights?q={encoded}&hl=pt-BR&gl=BR&curr=BRL")
+}
+
+/// How a place is written in the query. A picked airport (`São Paulo (GRU)`) goes as `GRU airport`: spike S8 showed
+/// a city name can mean another place (`Roma` found no fares, `Rome` did), a bare `CJC` is not understood but
+/// `CJC airport` is. Free text from older watches goes as typed.
+#[must_use]
+pub fn place_query(place: &str) -> String {
+    let code = place
+        .trim()
+        .strip_suffix(')')
+        .and_then(|rest| rest.rsplit_once('('))
+        .map(|(_, code)| code)
+        .filter(|code| code.len() == 3 && code.bytes().all(|b| b.is_ascii_uppercase()));
+    code.map_or_else(|| place.trim().to_owned(), |c| format!("{c} airport"))
 }
 
 /// Fares and the "cheaper than usual" amount for `adults` travelling together: the page prices one adult, and the

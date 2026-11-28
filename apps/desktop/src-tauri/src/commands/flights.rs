@@ -3,7 +3,7 @@
 use serde::Deserialize;
 use storage_sqlite::{FlightDetail, FlightView};
 use tauri::State;
-use watch::{NewFlight, WatchError};
+use watch::{NewFlight, Trip, WatchError};
 
 use crate::{error::CmdResult, state::AppState};
 
@@ -13,9 +13,9 @@ use crate::{error::CmdResult, state::AppState};
 pub struct AddFlightInput {
     origin: String,
     destination: String,
-    window_start: String,
-    window_end: String,
-    trip_days: Option<u16>,
+    depart_date: String,
+    return_date: Option<String>,
+    flex_days: u8,
     depart_after: Option<String>,
     passengers: u8,
 }
@@ -29,15 +29,18 @@ pub fn list_flights(state: State<'_, AppState>) -> CmdResult<Vec<FlightView>> {
 /// background and the screen refreshes when it ends.
 #[tauri::command]
 pub fn add_flight(state: State<'_, AppState>, input: AddFlightInput) -> CmdResult<FlightView> {
-    let id = state.watch.add_flight(NewFlight {
-        origin: input.origin,
-        destination: input.destination,
-        window_start: input.window_start,
-        window_end: input.window_end,
-        trip_days: input.trip_days,
-        depart_after: input.depart_after,
-        passengers: input.passengers,
-    })?;
+    let id = state.watch.add_flight(NewFlight::around(
+        Trip {
+            origin: input.origin,
+            destination: input.destination,
+            depart_date: input.depart_date,
+            return_date: input.return_date,
+            flex_days: input.flex_days,
+            depart_after: input.depart_after,
+            passengers: input.passengers,
+        },
+        state.now(),
+    )?)?;
     let (watch, flight_id) = (state.watch.clone(), id.clone());
     tauri::async_runtime::spawn(async move {
         if let Err(e) = watch.check_flight(&flight_id).await {

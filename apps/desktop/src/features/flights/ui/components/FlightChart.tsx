@@ -19,12 +19,17 @@ import {
 import { chartRows } from '../../domain/chart';
 import { flightsStrings as s } from '../../strings';
 
-type FlightChartProps = { checks: FlightCheck[]; dates: string[]; picked: string | null };
+type FlightChartProps = {
+  checks: FlightCheck[];
+  dates: string[];
+  picked: string | null;
+  targetDate: string | null;
+};
 
 /** The chosen price over checks; "Ver por data" adds a thin line per departure date, the chosen one in the accent. */
-export function FlightChart({ checks, dates, picked }: FlightChartProps) {
+export function FlightChart({ checks, dates, picked, targetDate }: FlightChartProps) {
   const [byDate, setByDate] = useState(false);
-  const data = chartRows(checks, dates);
+  const data = chartRows(checks, dates, targetDate);
   const shown = byDate ? dates : [];
   const config: ChartConfig = {
     best: { label: s.chartBest, color: 'var(--foreground)' },

@@ -9,7 +9,7 @@ use rusqlite::Connection;
 use watch::{Result, WatchError};
 
 /// Embedded migrations, in order. Never edit an applied one: add the next.
-pub(crate) const MIGRATIONS: [&str; 10] = [
+pub(crate) const MIGRATIONS: [&str; 11] = [
     include_str!("../migrations/0001_init.sql"),
     include_str!("../migrations/0002_offer_store_name.sql"),
     include_str!("../migrations/0003_candidates.sql"),
@@ -20,6 +20,7 @@ pub(crate) const MIGRATIONS: [&str; 10] = [
     include_str!("../migrations/0008_item_images.sql"),
     include_str!("../migrations/0009_offer_shipping.sql"),
     include_str!("../migrations/0010_flight_options.sql"),
+    include_str!("../migrations/0011_flight_target.sql"),
 ];
 
 /// The one SQLite connection of the app.

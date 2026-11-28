@@ -16,8 +16,8 @@ not authentication, see D6) and, only on the first run, a 6-step tour (name, the
 | `/settings`     | Settings        | General (theme, tray, autostart, intervals), Notifications (desktop, Telegram + test), Comparar com IA, Stores, Export | 2     | ✅    |
 | `/settings/diagnostics` | Diagnostics | Connection, last and next round, alerts waiting, database size; opened from Settings → Sistema | 2 | ✅ |
 | `Ctrl K`        | Command palette | Add link, search items, jump to an item or screen, toggle theme                                                 | 2     | ✅    |
-| `/flights`      | Flights         | A card per route: best pick (earliest date within 3% of the cheapest), day strip of the window, Google's verdict, history; add dialog (route, trip, window ≤ 7 days, leave after, adults) | 7     | ⚠️    |
-| `/flight/:id`   | Flight          | Best pick and Google's verdict, price over checks ("Ver por data": a line per departure date), the last check per date, the route's alerts | 7     | ✅    |
+| `/flights`      | Flights         | A card per route: the price of the person's own dates with a deal badge (Google's verdict and the Baixou's own history), the nearby days as a strip, history; add dialog (airports picked from a list, departure and return dates, slack 0–3 days, leave after, adults) | 7     | ⚠️    |
+| `/flight/:id`   | Flight          | The price of the wanted dates and whether it is a deal, price over checks ("Ver por data": a line per departure date), the last check per date, the route's alerts | 7     | ✅    |
 
 Empty state of `/`: the paste field centred with an example link and one sentence on what happens next.
 

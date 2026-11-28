@@ -322,3 +322,30 @@ by itself. Results of the review card (`probable` / `different`):
   The strict prompt ("compare only attributes both titles state", reasons naming only written values) made both worse:
   longer instructions confuse small models. The 14B model with the person's verdicts missed only the PS5 bundle
   ("specifies each item separately"), ~1.6 s per pair after loading. Settings now suggests it.
+
+## S8 — Flights: how to name a place, and how far ahead Google sells (2026-11-28)
+
+Question: why did GRU → "Roma" in October 2027 find nothing, and what should the app send for a place? Method: 18 plain
+requests to the same results page as S3, 12 s apart, round trips of 10 days (a few after a burst got the `sgsync`
+"Verifying…" page, which the parser reads as `Blocked`; keep the gap).
+
+| Query for the destination / origin                | Fares | Title                  |
+| ------------------------------------------------- | ----- | ---------------------- |
+| `Roma` from `São Paulo`, 4–14 Oct 2027            | 0     | de São Paulo a Roma    |
+| `Rome` from `São Paulo`                           | 22    | de São Paulo a Roma    |
+| `FCO` / `Rome` from `GRU`                         | 18    | de São Paulo a Roma    |
+| `FCO airport` from `GRU airport`                  | 18    | de São Paulo a Roma    |
+| `Calama` / `Calama, Chile` / `CJC airport`        | 12    | de São Paulo a Calama  |
+| `El Loa Airport`                                  | 0     | the home page          |
+| `CJC airport` from `CGH airport` (no such flights) | 0    | de São Paulo a Calama  |
+
+- **The Roma bug is the name, not the date.** The pt-BR name resolves to a place with a page and no flights; the English
+  name and the airport code do not. Dates in October 2027 (310 days ahead) were listed.
+- **`XXX airport` is the form that works for both ends** (a bare code failed for CJC in S3, and the airport's name failed).
+  So the app stores `São Paulo (GRU)` and sends `GRU airport`; older watches go as typed.
+- **A page with no fares says nothing about why.** Unknown route, a date Google does not sell yet and a route with no flights
+  all give the same 2 MB page with no message. Listed: departing 4 Oct 2027 (310 days). Not listed: 15 Nov 2027 (352), 15
+  Dec 2027, Mar 2028. Between is unknown, so the app guesses 330 days and says "ainda não abriu" for an empty date beyond it.
+- **End to end:** the engine test searched GRU → CJC, 4 Feb back 10 Feb 2027, ±1 day, after 18h: 3 dates read, the wanted
+  one R$ 3.124 (LATAM, 1 stop, 19:30), 3 Feb R$ 2.880, 5 Feb R$ 3.318, verdict "normais".
+
