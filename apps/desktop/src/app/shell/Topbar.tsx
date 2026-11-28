@@ -3,6 +3,7 @@ import {
   Bell,
   List,
   Moon,
+  Plane,
   Search,
   Settings,
   Sun,
@@ -19,11 +20,12 @@ import { useThemeStore } from '@/shared/state/theme';
 import { useUiStore } from '@/shared/state/ui';
 import { healthView } from '@/shared/ui/health-view';
 
-type To = '/' | '/alerts' | '/settings';
+type To = '/' | '/flights' | '/alerts' | '/settings';
 type NavItem = { to: To; label: string; icon: LucideIcon };
 
 const navItems: NavItem[] = [
   { to: '/', label: strings.nav.watchlist, icon: List },
+  { to: '/flights', label: strings.nav.flights, icon: Plane },
   { to: '/alerts', label: strings.nav.alerts, icon: Bell },
   { to: '/settings', label: strings.nav.settings, icon: Settings },
 ];
@@ -40,6 +42,7 @@ function useBadges(): Record<To, { value: number; bad: boolean }> {
   const attention = items?.filter((i) => healthView(i.health).needsAttention).length ?? 0;
   return {
     '/': { value: attention, bad: true },
+    '/flights': { value: 0, bad: false },
     '/alerts': { value: unseen, bad: false },
     '/settings': { value: 0, bad: false },
   };

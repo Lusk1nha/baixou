@@ -1,4 +1,5 @@
 import type { Alert } from './alert';
+import type { AddFlightInput, FlightWatch } from './flight';
 import type { WatchItemDetail, WatchItemSummary } from './item';
 import type { AddItemInput, LinkPreview } from './link';
 import type { Money } from './money';
@@ -42,6 +43,12 @@ export type Gateway = {
   archiveItem(id: string): Promise<void>;
   markBought(id: string, pricePaid: Money): Promise<void>;
   updateRules(id: string, rules: AlertRule[]): Promise<void>;
+  /** Watched flights, soonest window first. */
+  listFlights(): Promise<FlightWatch[]>;
+  /** Searches every date of the window once, then keeps checking it. */
+  addFlight(input: AddFlightInput): Promise<FlightWatch>;
+  /** Stops watching a flight; its history stays. */
+  archiveFlight(id: string): Promise<void>;
   listAlerts(): Promise<Alert[]>;
   markAlertsSeen(): Promise<void>;
   listStores(): Promise<StoreHealth[]>;

@@ -3,6 +3,7 @@ export const keys = {
   items: ['items'] as const,
   item: (id: string) => ['item', id] as const,
   alerts: ['alerts'] as const,
+  flights: ['flights'] as const,
   stores: ['stores'] as const,
   settings: ['settings'] as const,
   diagnostics: ['diagnostics'] as const,

@@ -14,7 +14,7 @@ No login, so no route guards.
 | `/alerts`       | Alerts          | Feed: drops, goals reached, back in stock, items that need attention                                            | 2     | ✅    |
 | `/settings`     | Settings        | General (theme, tray, autostart, intervals), Notifications (desktop, Telegram + test), Comparar com IA, Stores, Export | 2     | ✅    |
 | `Ctrl K`        | Command palette | Add link, search items, jump to an item or screen, toggle theme                                                 | 2     | ✅    |
-| `/flights`      | Flights         | Form (origin, destination, date window, passengers), cheapest day found, trend                                  | 7     | ❌    |
+| `/flights`      | Flights         | A card per route: best pick (earliest date within 3% of the cheapest), day strip of the window, Google's verdict, history; add dialog (route, trip, window ≤ 7 days, leave after, adults) | 7     | ⚠️    |
 
 Empty state of `/`: the paste field centred with an example link and one sentence on what happens next.
 

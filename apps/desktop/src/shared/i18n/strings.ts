@@ -3,6 +3,7 @@ export const strings = {
   tagline: 'De olho nos preços',
   nav: {
     watchlist: 'Lista',
+    flights: 'Voos',
     alerts: 'Alertas',
     settings: 'Configurações',
     search: 'Buscar',
@@ -88,6 +89,7 @@ export const strings = {
     'notify.telegram_offline':
       'Não consegui falar com o Telegram agora. Confira a internet e tente de novo.',
     'notify.telegram_failed': 'O Telegram recusou a mensagem. Tente de novo em alguns minutos.',
+    'flights.not_ready': 'O acompanhamento de voos chega na próxima versão do app.',
     'judge.unreachable':
       'Nada respondeu nesse endereço. Se for o Ollama, confira se ele está aberto (ollama serve) e tente de novo.',
     'judge.unauthorized':

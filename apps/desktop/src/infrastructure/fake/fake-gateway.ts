@@ -12,6 +12,7 @@ import {
   type WatchItemSummary,
 } from '@/domain';
 
+import { searchFlight, seedFlights } from './flights';
 import { demoControls } from './scenario';
 import {
   bestSeries,
@@ -52,6 +53,7 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
   const rand = random(7);
   let items: WatchItemDetail[] = scenario === 'empty' ? [] : seedItems(now);
   let alerts: Alert[] = scenario === 'empty' ? [] : seedAlerts(items, now);
+  let flights = scenario === 'empty' ? [] : seedFlights(rand, now);
   if (scenario === 'healthy') {
     items = items.map((i) =>
       i.health === 'healthy' ? i : { ...i, health: 'healthy', status: 'active' },
@@ -358,6 +360,21 @@ export function createFakeGateway(scenario: DemoScenario): Gateway {
 
     updateRules: async (id, rules) => {
       replace(summarise({ ...find(id), rules }));
+      return wait(undefined);
+    },
+
+    listFlights: () => wait(flights.toSorted((a, b) => a.windowStart.localeCompare(b.windowStart))),
+
+    // Searching every date of the window takes a while: two waits.
+    addFlight: async (input) => {
+      await wait(undefined);
+      const flight = searchFlight(rand, Date.now(), input);
+      flights = [...flights, flight];
+      return wait(flight);
+    },
+
+    archiveFlight: async (id) => {
+      flights = flights.filter((f) => f.id !== id);
       return wait(undefined);
     },
 

@@ -2,6 +2,7 @@
 // framework. Mirrors the Rust `watch` context (docs/ARCHITECTURE.md).
 export * from './alert';
 export * from './category';
+export * from './flight';
 export * from './gateway';
 export * from './health';
 export * from './item';

@@ -71,7 +71,7 @@ src/
 │   ├── create-gateway.ts     #   factory: Tauri in the desktop window, fake in a browser
 │   ├── tauri/                #   schemas.ts (wire format, zod) · mappers.ts (wire → domain) · tauri-gateway.ts (invoke)
 │   └── fake/                 #   in-memory backend, seeded PRNG, demo scenarios
-├── features/<context>/       # watchlist, item, alerts, settings (+ flights later): one bounded context each
+├── features/<context>/       # watchlist, item, alerts, settings, flights: one bounded context each
 │   ├── domain/               #   this context's pure rules (filters, chart points, grouping); imports only @/domain
 │   ├── application/          #   use cases as hooks: TanStack queries, mutations, orchestration (toast, navigation)
 │   ├── ui/pages/             #   thin screens, one per route
