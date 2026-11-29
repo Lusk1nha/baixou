@@ -10,6 +10,15 @@ Goal: **clone, run one command, and it works**. Dev and production use the same 
 | Windows 10/11          | ✅ (dev)   | none yet (D27)              |
 | macOS                  | ⏳ later   | dmg                         |
 
+### Linux webview and NVIDIA
+
+On the NVIDIA driver the app restarts itself once at launch with `WEBKIT_DISABLE_DMABUF_RENDERER=1` (D32); launch with
+`WEBKIT_DISABLE_DMABUF_RENDERER=0` to keep WebKit's default renderer (any value you set is left alone). If the window ever freezes, get the web
+process's stack: `ptrace_scope=1` only allows tracing your own children, so launch with a preload that calls
+`prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY)` in a constructor, then
+`gdb -p <WebKitWebProcess pid> -batch -ex "thread apply all bt"` (symbols for the AppImage's WebKit are Ubuntu's
+`libwebkit2gtk-4.1-0-dbgsym` / `libjavascriptcoregtk-4.1-0-dbgsym` of the same version, from ddebs.ubuntu.com).
+
 ## Pinned in the repository
 
 `rust-toolchain.toml`, `.nvmrc` + `packageManager`, `Cargo.lock` and `pnpm-lock.yaml` committed, a central

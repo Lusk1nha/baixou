@@ -40,7 +40,7 @@ export function UpdateBanner() {
             <motion.span
               className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-md shadow-primary/30"
               animate={{ y: [0, -2.5, 0] }}
-              transition={{ duration: 1.4, ease: 'easeInOut', repeat: Infinity, repeatDelay: 3 }}
+              transition={{ duration: 1.4, ease: 'easeInOut', repeat: 2, repeatDelay: 3 }}
               aria-hidden
             >
               <Download className="size-[18px]" />

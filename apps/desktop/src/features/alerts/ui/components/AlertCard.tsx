@@ -73,7 +73,7 @@ export function AlertCard({ alert, index }: { alert: Alert; index: number }) {
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.15 } }}
-      transition={{ duration: 0.4, ease, delay: Math.min(index, 8) * 0.04 }}
+      transition={{ duration: 0.25, ease, delay: Math.min(index, 8) * 0.02 }}
       className={cn(
         'group relative flex items-start gap-4 overflow-hidden rounded-2xl border bg-card py-4 pr-4 pl-5 transition-[border-color,background-color,transform] duration-200 hover:-translate-y-px hover:border-foreground/25 motion-reduce:transition-none',
         !alert.seen && 'border-primary/30 bg-primary/[0.05]',
@@ -85,7 +85,8 @@ export function AlertCard({ alert, index }: { alert: Alert; index: number }) {
           <motion.span
             className={cn('absolute inset-0 rounded-xl', view.chip)}
             animate={{ scale: [1, 1.28], opacity: [0.45, 0] }}
-            transition={{ duration: 1.8, ease: 'easeOut', repeat: Infinity }}
+            // A few pulses, then still: an endless one keeps the compositor busy for as long as the page is open.
+            transition={{ duration: 1.8, ease: 'easeOut', repeat: 2 }}
             aria-hidden
           />
         ) : null}

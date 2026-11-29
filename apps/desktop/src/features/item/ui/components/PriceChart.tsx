@@ -183,7 +183,7 @@ export function PriceChart({ history, target, offers, className }: PriceChartPro
           key={`${period}-${stores.length}`}
           initial={still ? false : { clipPath: 'inset(0 100% 0 0)' }}
           animate={{ clipPath: 'inset(0 0% 0 0)' }}
-          transition={{ duration: 1, ease }}
+          transition={{ duration: 0.45, ease }}
         >
           <ChartContainer
             config={config}
