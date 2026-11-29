@@ -49,7 +49,12 @@ fn data_dir(app: &tauri::App) -> Result<PathBuf, Box<dyn std::error::Error>> {
 fn compose(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let dir = data_dir(app)?;
     app.manage(logs::init(&dir));
-    tracing::info!(version = env!("CARGO_PKG_VERSION"), data_dir = %dir.display(), "starting");
+    tracing::info!(
+        version = env!("CARGO_PKG_VERSION"),
+        data_dir = %dir.display(),
+        dmabuf_off = std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_some(),
+        "starting"
+    );
     desktop_entry::install_for_appimage();
     let db = Arc::new(Database::open(&dir.join("baixou.sqlite"))?);
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);

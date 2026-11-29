@@ -93,7 +93,7 @@ function DesktopTopbar() {
   const toggleTheme = useToggleTheme();
 
   return (
-    <header className="hidden h-16 shrink-0 items-center gap-4 border-b bg-sidebar/80 px-6 backdrop-blur-xl md:flex lg:gap-8">
+    <header className="hidden h-16 shrink-0 items-center gap-4 border-b bg-sidebar/80 px-6 md:flex lg:gap-8">
       <Logo />
       <nav className="flex shrink-0 items-center gap-1">
         {navItems.map(({ to, label }) => {

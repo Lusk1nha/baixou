@@ -25,9 +25,9 @@ export function AppShell() {
         >
           <motion.div
             key={workbench ? 'workbench' : (path.split('/')[1] ?? '')}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, ease }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.15, ease }}
             className={
               workbench
                 ? 'h-full'

@@ -116,13 +116,14 @@ function StoreSnack({
       transition={{ type: 'spring', stiffness: 360, damping: 24, mass: 0.9 }}
       className="pointer-events-auto relative w-full max-w-sm overflow-hidden rounded-2xl border bg-card/95 text-card-foreground shadow-2xl shadow-status-warn/20 backdrop-blur-xl"
     >
-      {/* A light that keeps sweeping the top edge: this card is asking for attention. */}
+      {/* A light that sweeps the top edge a few times: this card is asking for attention (not forever: an endless
+          animation keeps the compositor busy while the card stays open). */}
       {done ? null : (
         <span className="absolute inset-x-0 top-0 h-0.5 overflow-hidden" aria-hidden>
           <motion.span
             className="block h-full w-1/2 bg-gradient-to-r from-transparent via-status-warn to-transparent"
             animate={{ x: ['-100%', '200%'] }}
-            transition={{ duration: 2.2, ease: 'linear', repeat: Infinity }}
+            transition={{ duration: 2.2, ease: 'linear', repeat: 2 }}
           />
         </span>
       )}
@@ -135,7 +136,7 @@ function StoreSnack({
             <motion.span
               className="absolute inset-0 rounded-xl border-2 border-status-warn"
               animate={{ scale: [1, 1.6], opacity: [0.55, 0] }}
-              transition={{ duration: 1.8, ease: 'easeOut', repeat: Infinity }}
+              transition={{ duration: 1.8, ease: 'easeOut', repeat: 2 }}
               aria-hidden
             />
           )}

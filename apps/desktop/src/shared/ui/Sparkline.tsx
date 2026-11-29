@@ -87,7 +87,7 @@ export function Sparkline({
               fill={`url(#${gradient})`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.8, delay: 0.3 }}
+              transition={{ duration: 0.35, delay: 0.1 }}
             />
             <motion.path
               d={line(seg)}
@@ -98,7 +98,7 @@ export function Sparkline({
               strokeLinejoin="round"
               initial={{ pathLength: 0 }}
               animate={{ pathLength: 1 }}
-              transition={{ duration: 1, ease }}
+              transition={{ duration: 0.45, ease }}
             />
           </g>
         ) : null,

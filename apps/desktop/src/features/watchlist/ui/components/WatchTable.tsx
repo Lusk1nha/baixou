@@ -168,7 +168,7 @@ export function WatchTable({ items, selectedId, onSelect, onOpen, sort, onSort }
               aria-selected={selected}
               initial={{ opacity: 0, x: -8 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.3, delay: Math.min(i, 10) * 0.03 }}
+              transition={{ duration: 0.2, delay: Math.min(i, 10) * 0.015 }}
               onClick={() => onSelect(item.id)}
               onDoubleClick={() => onOpen(item.id)}
               className={cn(

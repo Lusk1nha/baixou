@@ -81,7 +81,7 @@ export function AlertsPage() {
                 {unseen > 0 ? (
                   <>
                     <span className="relative flex size-2">
-                      <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60 motion-reduce:animate-none" />
+                      <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60 [animation-iteration-count:3] motion-reduce:animate-none" />
                       <span className="relative inline-flex size-2 rounded-full bg-primary" />
                     </span>
                     {s.newCount(unseen)}

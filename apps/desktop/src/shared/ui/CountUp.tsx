@@ -7,7 +7,7 @@ import { ease } from './ease';
 export function CountUp({
   value,
   format = (n) => String(Math.round(n)),
-  duration = 0.9,
+  duration = 0.45,
 }: {
   value: number;
   format?: (n: number) => string;
