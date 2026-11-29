@@ -272,3 +272,18 @@ is not understood, `CJC airport` is). Watches made before keep the early-pick ru
 list lacks an airport people need (then a free-text fallback sent as typed), Google changes how it reads `XXX airport`, or
 the sales horizon is measured (now 330 days, a guess between 310 listed and 352 not).
 
+
+## D32 — On NVIDIA (Linux) the webview runs without WebKit's DMA-BUF renderer
+
+The owner's 0.4.0 AppImage (bundled WebKitGTK 2.52.6) froze for good on the item page: the backend idle, one
+`WebKitWebProcess` thread at 100%. On the same machine (RTX 3060, driver 580, GNOME Wayland) the DMA-BUF renderer cost
+~35% CPU for one spinning element, 14% of it on the window's main thread (the thread that handles clicks and IPC); without
+it ~8%, 1% on that thread. Navigation timings are the same either way. Its Skia GL contexts also crash inside
+`libnvidia-eglcore` when the web process exits (`GrDirectContext::~GrDirectContext`, seen in every few test runs). WebKit
+reads the switch only from the environment and `set_var` is `unsafe` (forbidden in the workspace), so the shell `exec`s
+itself with `WEBKIT_DISABLE_DMABUF_RENDERER=1` when `/proc/driver/nvidia/version` exists and the variable is unset (a
+value the person set wins; the startup log says `dmabuf_off`). Other GPUs keep the default. The freeze itself was never
+reproduced on demand (`tauri-driver`, hundreds of clicks on the same data, ~40 min of randomized runs), so this is the
+most likely cause removed, not a proven one. **Revisit when:** a freeze happens with `dmabuf_off=true` in the log (then
+take its stack, see ENVIRONMENT.md), WebKitGTK or the NVIDIA driver fix explicit sync with DMA-BUF, or the bundled
+WebKit moves past 2.52.

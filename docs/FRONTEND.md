@@ -20,7 +20,9 @@ cost of the first.
 - **Charts that read at a glance:** a clean line, the goal as a dashed line, the lowest point marked, a 7d/30d/90d/all
   switch, hover values. Periods where the app did not see the price are drawn as gaps (dashed or grey), never interpolated.
 - **Looks:** light and dark following the OS, one accent colour, generous spacing, rounded cards, tabular figures for
-  prices, short purposeful motion that respects reduced motion.
+  prices, short purposeful motion that respects reduced motion. Motion budget: a screen's entrance settles in about half
+  a second (each visit plays it), animate `transform`/`opacity`, never a size, and nothing loops forever on a screen that
+  stays open (attention cues repeat a few times; `motion-budget.test.ts`): an endless animation keeps WebKit painting.
 - **Words:** short, human pt-BR ("Caiu R$ 120", "Menor preço dos últimos 30 dias"), never error codes.
 - **Fake data is a design tool:** the fake gateway can force every state so each one can be polished.
 
