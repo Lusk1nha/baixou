@@ -282,8 +282,12 @@ it ~8%, 1% on that thread. Navigation timings are the same either way. Its Skia 
 `libnvidia-eglcore` when the web process exits (`GrDirectContext::~GrDirectContext`, seen in every few test runs). WebKit
 reads the switch only from the environment and `set_var` is `unsafe` (forbidden in the workspace), so the shell `exec`s
 itself with `WEBKIT_DISABLE_DMABUF_RENDERER=1` when `/proc/driver/nvidia/version` exists and the variable is unset (a
-value the person set wins; the startup log says `dmabuf_off`). Other GPUs keep the default. The freeze itself was never
+value the person set wins; the startup log says `dmabuf_off`). Other GPUs keep the default. Without DMA-BUF the window
+has no accelerated backing store, so anything that makes the page *enter* accelerated compositing later kills the app
+(`AcceleratedBackingStore::update` on a null `this`): the theme switch's view transition did, on the first try, and the
+owner hit it within a day; WebKitGTK now gets the colour fade instead (`isWebKitGtk`, tested), and 30 switches pass. The freeze itself was never
 reproduced on demand (`tauri-driver` on a copy of the data: the owner's two scenarios repeated, 46 min of randomized runs on both builds), so this is the
-most likely cause removed, not a proven one. **Revisit when:** a freeze happens with `dmabuf_off=true` in the log (then
+most likely cause removed, not a proven one. **Revisit when:** the app dies or freezes with `dmabuf_off=true` in the log (a crash core in `AcceleratedBackingStore` means
+another way into compositing: find it, as with the view transition) (then
 take its stack, see ENVIRONMENT.md), WebKitGTK or the NVIDIA driver fix explicit sync with DMA-BUF, or the bundled
 WebKit moves past 2.52.
