@@ -283,7 +283,7 @@ it ~8%, 1% on that thread. Navigation timings are the same either way. Its Skia 
 reads the switch only from the environment and `set_var` is `unsafe` (forbidden in the workspace), so the shell `exec`s
 itself with `WEBKIT_DISABLE_DMABUF_RENDERER=1` when `/proc/driver/nvidia/version` exists and the variable is unset (a
 value the person set wins; the startup log says `dmabuf_off`). Other GPUs keep the default. The freeze itself was never
-reproduced on demand (`tauri-driver`, hundreds of clicks on the same data, ~40 min of randomized runs), so this is the
+reproduced on demand (`tauri-driver` on a copy of the data: the owner's two scenarios repeated, 46 min of randomized runs on both builds), so this is the
 most likely cause removed, not a proven one. **Revisit when:** a freeze happens with `dmabuf_off=true` in the log (then
 take its stack, see ENVIRONMENT.md), WebKitGTK or the NVIDIA driver fix explicit sync with DMA-BUF, or the bundled
 WebKit moves past 2.52.
