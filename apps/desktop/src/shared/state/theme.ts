@@ -27,12 +27,20 @@ let origin = { x: 0, y: 0 };
 
 const isDark = (theme: Theme) => theme === 'dark' || (theme === 'system' && darkQuery().matches);
 
+/** The Linux desktop webview. A view transition makes WebKitGTK 2.52 enter accelerated compositing mid-page: without
+ * the DMA-BUF renderer (D32) that dereferences a missing backing store and kills the app (AcceleratedBackingStore::update),
+ * so it gets the fade. Chrome and Firefox on Linux keep the reveal. */
+export const isWebKitGtk = (userAgent: string) =>
+  /Linux/.test(userAgent) &&
+  /AppleWebKit/.test(userAgent) &&
+  !/Chrome|Chromium|Android/.test(userAgent);
+
 /** Switches theme with a circular reveal from the last press; falls back to a colour fade, or nothing. */
 function transitionTheme(theme: Theme) {
   const root = document.documentElement;
   if (root.classList.contains('dark') === isDark(theme)) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return applyTheme(theme);
-  if (!document.startViewTransition) {
+  if (!document.startViewTransition || isWebKitGtk(navigator.userAgent)) {
     root.classList.add('theme-fade');
     applyTheme(theme);
     window.setTimeout(() => root.classList.remove('theme-fade'), 350);
